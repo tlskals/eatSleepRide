@@ -3,6 +3,8 @@
 전국 스키장 실시간 설질 정보 공유 및 슬로프 라이딩/영상 촬영 동행 모바일 플랫폼  
 Flutter & Firebase 기반 풀스택 1인 개발 | App Store & Google Play 정식 출시 및 운영 중 (v1.1.2)
 
+![같이타요 앱 아이콘 및 네이티브 스플래시 브랜딩](docs/images/branding_banner.png)
+
 ---
 
 ## 1. 프로젝트 개요 (Overview)
@@ -162,6 +164,12 @@ Flutter & Firebase 기반 풀스택 1인 개발 | App Store & Google Play 정식
 7. **커뮤니티 안전 정책 (UGC Security)**:
    - ContentFilterService 24시간 실시간 무인 비속어/도박/연락처 정규식 필터링.
    - 4단계 누적 제재(24h -> 72h -> 144h -> 영구 정지) 및 3회 신고 시 자동 블라인드.
+
+### 🖼️ 주요 앱 화면 미리보기 (UI Screenshots)
+
+![실시간 설질 피드 홈 대시보드 및 전국 13개 스키장 실시간 대시보드](docs/images/showcase_main_resorts.png)
+
+![실시간 날씨 5일 강설 예보와 설질 톡 및 동행 모집글 세부 종목 익명 모드](docs/images/showcase_weather_ride.png)
 
 ---
 
