@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
+import 'screens/newbie_zone_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -436,6 +437,14 @@ class RidePost {
   bool isCustomMatch;
   List<String> matchFilterAgeGroups;
 
+  // 🌱 뉴비존 (뉴비끼리 / 일일제자 / 일일스승) 메타데이터 & 7일 일정
+  final bool isNewbiePost;
+  final String newbieMode; // 'buddy' | 'mentee' | 'mentor' | ''
+  final String currentAbility;
+  final String growthGoal;
+  final DateTime? targetDate;
+  int pendingApplicationCount;
+
   RidePost({
     required this.id,
     this.authorUid,
@@ -468,6 +477,12 @@ class RidePost {
     this.isAnonymous = true,
     this.isCustomMatch = false,
     List<String>? matchFilterAgeGroups,
+    this.isNewbiePost = false,
+    this.newbieMode = '',
+    this.currentAbility = '',
+    this.growthGoal = '',
+    this.targetDate,
+    this.pendingApplicationCount = 0,
   })  : createdAt = createdAt ?? DateTime.now(),
         participantNames = participantNames ?? [authorName],
         participantUids = participantUids ?? (authorUid != null ? [authorUid] : []),
@@ -483,6 +498,14 @@ class RidePost {
   }
 
   DateTime get expiresAt {
+    if (isNewbiePost) {
+      if (targetDate != null) {
+        final nextDay = DateTime(targetDate!.year, targetDate!.month, targetDate!.day).add(const Duration(days: 1));
+        return DateTime(nextDay.year, nextDay.month, nextDay.day, 2, 0, 0);
+      }
+      final weekLater = createdAt.add(const Duration(days: 7));
+      return DateTime(weekLater.year, weekLater.month, weekLater.day, 2, 0, 0);
+    }
     final base = createdAt;
     if (base.hour < 2) {
       // 00:00 ~ 01:59에 작성된 경우 -> 당일 02:00 만료
@@ -540,14 +563,37 @@ class RidePost {
       !isBlinded;
 
   // 🛡️ Apple Guideline 1.2: 로컬 피드 즉시 숨김(Immediate Removal) 및 신고 즉시 숨김
-  // ❄️ 당일글이 아니면 자동 숨김처리 (isToday == false)
+  // ❄️ 일반 모집글은 당일 외 숨김, 뉴비존은 7일 일정 만료(isExpired) 기준 적용
   bool get shouldHide =>
       isBlinded ||
       reportCount >= 3 ||
       isExpired ||
-      !isToday ||
+      (!isNewbiePost && !isToday) ||
       (!isMyPost && gCurrentUser != null && reportedUserIds.contains(gCurrentUser!.id)) ||
       (!isMyPost && gHiddenContentIds.contains(id));
+}
+
+// 🌱 뉴비존 참여 신청서 모델 (작성자 검토 후 수락/거절)
+class NewbieApplication {
+  final String id;
+  final String applicantUid;
+  final String applicantName;
+  final String discipline;
+  final String ability;
+  final String message;
+  final String status; // 'pending' | 'accepted' | 'rejected'
+  final DateTime createdAt;
+
+  const NewbieApplication({
+    required this.id,
+    required this.applicantUid,
+    required this.applicantName,
+    required this.discipline,
+    required this.ability,
+    required this.message,
+    required this.status,
+    required this.createdAt,
+  });
 }
 
 // 🛡️ Apple Guideline 1.2: 피드에서 즉시 숨김(Immediate Removal) 처리된 항목 ID 세트 및 영구 로컬 캐시
@@ -1418,6 +1464,27 @@ class ContentFilterService {
     '씨발', '시발', '병신', '지랄', '개새끼', '존나', '좆', '새끼', '미친년', '미친놈', '등신', '호구',
   ];
 
+  // 🚫 성별 언급/헌팅 방지 금칙어 (건전한 라이딩 커뮤니티 유지)
+  static const List<String> _genderKeywords = [
+    '남성', '여성', '남자', '여자', '남성분', '여성분', '남자분', '여자분',
+    '남보더', '여보더', '남스키', '여스키', '남제자', '여제자', '남스승', '여스승',
+    '남초보', '여초보', '남뉴비', '여뉴비', '보더남', '보더녀', '스키남', '스키녀',
+    '훈남', '훈녀', '미남', '미녀', '솔로남', '솔로녀', '이성친구', '헌팅',
+    '남자만', '여자만', '남성만', '여성만', '남친', '여친', '남자친구', '여자친구',
+  ];
+
+  // 🚫 성별 축약 표현 정밀 정규식 (경남/강남/여유/여름 등 정상 단어 오탐 방지)
+  static final List<RegExp> _genderRegexes = [
+    RegExp(r'(?:[1-6]0대|초보|뉴비|제자|스승|보더|스키어?)\s*[남녀여](?![가-힣])'),
+    RegExp(r'(?<![가-힣])[남녀여]\s*(?:분|만|환영|우대|구함|구해요|모집|제자|스승|초보|뉴비|동행|메이트|라이더)'),
+  ];
+
+  // 🚫 불법 유료 강습·금전 요구 차단 키워드
+  static const List<String> _paidLessonKeywords = [
+    '강습비', '레슨비', '강습료', '레슨료', '시간당', '유료강습', '유료레슨',
+    '사설강습', '선입금', '계좌이체', '강습문의',
+  ];
+
   // 외부 링크 및 연락처 패턴
   static final RegExp _phoneRegex = RegExp(r'01[0-9]-?[0-9]{3,4}-?[0-9]{4}|010\s?[0-9]{4}\s?[0-9]{4}');
   static final RegExp _urlRegex = RegExp(r'https?:\/\/[^\s]+|t\.me\/|open\.kakao\.com');
@@ -1425,7 +1492,7 @@ class ContentFilterService {
     '카톡id', '카카오톡id', '라인id', '텔레그램', '오픈카톡', '오픈채팅', 't.me/', 'open.kakao',
   ];
 
-  /// 텍스트 검증: 금칙어 또는 외부 링크가 포함되어 있으면 사유 반환, 정상일 경우 null 반환
+  /// 텍스트 검증: 금칙어, 성별 언급, 유료 강습, 외부 링크가 포함되어 있으면 사유 반환, 정상일 경우 null 반환
   static String? validate(String text) {
     if (text.isEmpty) return null;
     final lower = text.toLowerCase();
@@ -1437,19 +1504,39 @@ class ContentFilterService {
       }
     }
 
-    // 2. 외부 연락처 키워드 검사
+    // 2. 성별 언급 차단 검사
+    for (final gWord in _genderKeywords) {
+      if (text.contains(gWord)) {
+        return '건전한 라이딩 커뮤니티 운영을 위해 성별 언급("$gWord")은 제한됩니다.';
+      }
+    }
+    for (final regex in _genderRegexes) {
+      final match = regex.firstMatch(text);
+      if (match != null) {
+        return '건전한 라이딩 커뮤니티 운영을 위해 성별 언급("${match.group(0)}")은 제한됩니다.';
+      }
+    }
+
+    // 3. 유료 강습 / 금전 유도 차단 검사
+    for (final paid in _paidLessonKeywords) {
+      if (lower.contains(paid)) {
+        return '유료 강습 및 금전 유도("$paid")는 안전 정책상 제한됩니다. 순수 무료 동행만 이용해 주세요.';
+      }
+    }
+
+    // 4. 외부 연락처 키워드 검사
     for (final contact in _externalContactKeywords) {
       if (lower.contains(contact.toLowerCase())) {
         return '외부 메신저/연락처("$contact") 유도는 안전 정책상 제한됩니다.';
       }
     }
 
-    // 3. 휴대폰 번호 정규식 검사
+    // 5. 휴대폰 번호 정규식 검사
     if (_phoneRegex.hasMatch(text)) {
       return '개인정보 보호를 위해 전화번호 노출은 제한됩니다. 안전한 인앱 대화방을 이용해주세요.';
     }
 
-    // 4. URL 링크 정규식 검사
+    // 6. URL 링크 정규식 검사
     if (_urlRegex.hasMatch(text)) {
       return '외부 웹사이트 링크는 보안 정책상 등록할 수 없습니다.';
     }
@@ -2350,7 +2437,7 @@ class WeatherService {
       );
       final response = await http.get(
         url,
-        headers: {'User-Agent': 'eatSleepRide/1.1.1 (Flutter App)'},
+        headers: {'User-Agent': 'eatSleepRide/1.2.0 (Flutter App)'},
       ).timeout(const Duration(seconds: 4));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -2605,6 +2692,7 @@ class _MainScreenState extends State<MainScreen> {
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,
       ),
+      const NewbieZoneScreen(),
       const ResortInfoScreen(),
       const SettingsScreen(),
     ];
@@ -2617,7 +2705,7 @@ class _MainScreenState extends State<MainScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
-          if (index == 3 && gCurrentUser != null) {
+          if (index == 4 && gCurrentUser != null) {
             unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
           }
           setState(() {
@@ -2634,6 +2722,11 @@ class _MainScreenState extends State<MainScreen> {
             icon: Icon(Icons.snowboarding_outlined),
             selectedIcon: Icon(Icons.snowboarding_rounded),
             label: '같이타요',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.eco_outlined),
+            selectedIcon: Icon(Icons.eco_rounded),
+            label: '뉴비존',
           ),
           NavigationDestination(
             icon: Icon(Icons.landscape_outlined),
@@ -2694,6 +2787,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, currentPosts, _) {
         final recentPosts = currentPosts.where((post) {
           if (post.purpose.contains('랜덤')) return false;
+          if (post.isNewbiePost) return false;
           if (post.shouldHide) return false;
           // 내 글은 절대 차단되지 않음
           if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) return true;
@@ -2791,7 +2885,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       // -------------------------------------------------------
                       _buildRandomMatchingLiveCard(),
 
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 16),
+
+                      // -------------------------------------------------------
+                      // 1-2. 🌱 뉴비존 (초보끼리 · 일일스승 · 일일제자) 바로가기 카드
+                      // -------------------------------------------------------
+                      _buildNewbieZonePromoCard(),
+
+                      const SizedBox(height: 24),
 
                       // -------------------------------------------------------
                       // 2. 🏂 실시간 같이 타요 최신 등록 항목들
@@ -3004,7 +3105,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 InkWell(
-                  onTap: () => widget.onNavigateToTab(2),
+                  onTap: () => widget.onNavigateToTab(3),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -3658,6 +3759,83 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // -------------------------------------------------------------
+  // 위젯 1-2: 🌱 뉴비존 (일일스승·일일제자) 바로가기 배너
+  // -------------------------------------------------------------
+  Widget _buildNewbieZonePromoCard() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => widget.onNavigateToTab(2),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFECFDF5), Color(0xFFF0FDFA)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFF059669).withValues(alpha: 0.3), width: 1.2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF059669),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.eco_rounded, color: Colors.white, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text(
+                          '뉴비존 오픈',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF065F46),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF059669),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            '일일스승·제자',
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '초보끼리 으쌰으쌰 · 숙련자와 무료 1:1 동행 조언',
+                      style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Color(0xFF059669)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------
   // 위젯 2: 같이 타요 최신 등록 항목 섹션
   // -------------------------------------------------------------
   Widget _buildRecentPostsSection(List<RidePost> posts) {
@@ -3859,7 +4037,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             TextButton(
               onPressed: () {
-                widget.onNavigateToTab(2); // 스키장 정보 탭으로 이동
+                widget.onNavigateToTab(3); // 스키장 정보 탭으로 이동
               },
               child: const Row(
                 children: [
@@ -4203,6 +4381,7 @@ class _RidePostListViewState extends State<RidePostListView> {
   int _getPostCountForResort(String resortShortName) {
     return gRidePosts.where((post) {
       if (post.purpose.contains('랜덤')) return false;
+      if (post.isNewbiePost) return false;
       if (post.shouldHide) return false;
       if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
         // 내 글은 항상 카운트
@@ -4839,6 +5018,7 @@ class _RidePostListViewState extends State<RidePostListView> {
       builder: (context, currentPosts, _) {
         final visiblePosts = currentPosts.where((post) {
           if (post.purpose.contains('랜덤')) return false; // 🚫 4인 랜덤매칭 대화방은 일반 모집글 피드에서 제외
+          if (post.isNewbiePost) return false; // 🌱 뉴비존 글은 뉴비존 탭에서 전용 표시
           if (post.shouldHide) return false;
           if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
             // 내 글은 항상 표시
@@ -11002,7 +11182,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             const SizedBox(height: 30),
                             Center(
                               child: Text(
-                                '같이타요 v1.1.1 • 26/27 시즌\n카카오 • Apple 공식 OAuth 연동',
+                                '같이타요 v1.2.0 • 26/27 시즌\n카카오 • Apple 공식 OAuth 연동',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(fontSize: 11.5, color: Colors.grey.shade400, height: 1.4),
                               ),
@@ -12614,10 +12794,16 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final post = widget.post;
-    final bool canEnterChat = post.canAccessChat;
+    return ValueListenableBuilder<List<RidePost>>(
+      valueListenable: gRidePostsNotifier,
+      builder: (context, allPosts, _) {
+        final post = allPosts.firstWhere(
+          (p) => p.id.isNotEmpty && p.id == widget.post.id,
+          orElse: () => widget.post,
+        );
+        final bool canEnterChat = post.canAccessChat;
 
-    return Scaffold(
+        return Scaffold(
       appBar: AppBar(
         title: const Text('모집글 상세 정보'),
         actions: [
@@ -12808,6 +12994,26 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
             ),
 
             const SizedBox(height: 18),
+            if (post.isNewbiePost) ...[
+              Builder(
+                builder: (_) {
+                  final mode = getNewbieModeInfo(post.newbieMode);
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: mode.bgColor,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: mode.color.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      '${mode.emoji} ${mode.label}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: mode.color),
+                    ),
+                  );
+                },
+              ),
+            ],
             Text(
               post.title,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, height: 1.3),
@@ -12829,14 +13035,47 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   const Divider(height: 16),
                   _buildInfoRow('종목/스타일', '${post.discipline} (${post.style})'),
                   const Divider(height: 16),
-                  _buildInfoRow('실력 레벨', post.skillLevel),
-                  const Divider(height: 16),
+                  if (post.isNewbiePost && post.currentAbility.isNotEmpty) ...[
+                    _buildInfoRow(post.newbieMode == 'mentor' ? '스승 실력' : '현재 실력', post.currentAbility),
+                    const Divider(height: 16),
+                  ] else ...[
+                    _buildInfoRow('실력 레벨', post.skillLevel),
+                    const Divider(height: 16),
+                  ],
+                  if (post.isNewbiePost && post.growthGoal.isNotEmpty) ...[
+                    _buildInfoRow(post.newbieMode == 'mentor' ? '조언 가능' : '성장 방향성', post.growthGoal),
+                    const Divider(height: 16),
+                  ],
                   _buildInfoRow('모집 목적', post.purpose),
                   const Divider(height: 16),
                   _buildInfoRow('일정/시간대', '${post.dateText} • ${post.timeSlot}'),
                 ],
               ),
             ),
+            if (post.isNewbiePost) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.verified_user_outlined, size: 17, color: Color(0xFF059669)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '100% 무료 순수 동행·조언 전용입니다. 유료 강습·금전 요구나 성별 편향 언행 발견 시 즉시 신고해 주세요.',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF065F46), fontWeight: FontWeight.w600, height: 1.35),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             const Text('상세 설명 및 라이딩 계획', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
@@ -12853,6 +13092,13 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                 style: TextStyle(fontSize: 13.5, color: Colors.grey.shade800, height: 1.45),
               ),
             ),
+            if (post.isNewbiePost)
+              NewbieApplicationsSection(
+                post: post,
+                onStateChanged: () {
+                  if (mounted) setState(() {});
+                },
+              ),
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(12),
@@ -12873,7 +13119,9 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                     child: Text(
                       canEnterChat
                           ? '현재 참여 중입니다. 하단 버튼이나 우측 플로팅 말풍선 아이콘으로 만남 위치/착장을 조율하세요!'
-                          : '만남 장소와 착장 조율은 참가자 전용 대화방에서 비공개로 진행됩니다. [참가하기] 후 입장할 수 있습니다.',
+                          : (post.isNewbiePost
+                              ? '뉴비존은 승인제로 운영됩니다. 하단 [신청서 보내기] 후 글 작성자가 실력과 방향성을 확인하고 수락하면 전용 대화방이 열립니다.'
+                              : '만남 장소와 착장 조율은 참가자 전용 대화방에서 비공개로 진행됩니다. [참가하기] 후 입장할 수 있습니다.'),
                       style: TextStyle(
                         fontSize: 12,
                         color: canEnterChat ? Colors.green.shade800 : Colors.blue.shade900,
@@ -12956,20 +13204,111 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                         ),
                       ],
                     )
-                  : FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: post.isFull ? Colors.grey : const Color(0xFF2563EB),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: post.isFull ? null : _joinRide,
-                      child: Text(
-                        post.isFull ? '모집이 마감되었습니다' : '같이 타기 참가하기 (${post.currentMembers}/${post.maxMembers + 1}명)',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                  : (post.isNewbiePost
+                      ? StreamBuilder<List<NewbieApplication>>(
+                          stream: AppFirebaseService.instance.streamNewbieApplications(post.id),
+                          builder: (context, snap) {
+                            final myUid = gCurrentUser?.id ?? '';
+                            final apps = snap.data ?? [];
+                            final myMatches = myUid.isNotEmpty
+                                ? apps.where((a) => a.applicantUid == myUid).toList()
+                                : <NewbieApplication>[];
+                            final myApp = myMatches.isNotEmpty ? myMatches.first : null;
+                            final mode = getNewbieModeInfo(post.newbieMode);
+
+                            if (myApp != null && myApp.status == 'pending') {
+                              return OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: const Color(0xFFB45309),
+                                  side: const BorderSide(color: Color(0xFFF59E0B), width: 1.5),
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                onPressed: () async {
+                                  await AppFirebaseService.instance.cancelNewbieApplication(
+                                    postId: post.id,
+                                    applicantUid: myUid,
+                                  );
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('참여 신청을 취소했습니다.')),
+                                    );
+                                  }
+                                },
+                                icon: const Icon(Icons.hourglass_top_rounded, size: 18),
+                                label: const Text(
+                                  '작성자 수락 대기 중 (터치 시 신청 취소)',
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                              );
+                            }
+
+                            if (myApp != null && myApp.status == 'rejected') {
+                              return FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.grey.shade400,
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                                onPressed: null,
+                                child: const Text(
+                                  '이번 동행은 성사되지 않았습니다',
+                                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+                                ),
+                              );
+                            }
+
+                            return FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: post.isFull ? Colors.grey : mode.color,
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              onPressed: post.isFull
+                                  ? null
+                                  : () async {
+                                      final sent = await showNewbieApplicationSheet(
+                                        context: context,
+                                        post: post,
+                                      );
+                                      if (sent && context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(
+                                            backgroundColor: mode.color,
+                                            content: const Text('📩 신청서를 보냈습니다! 작성자가 수락하면 대화방이 열립니다.'),
+                                          ),
+                                        );
+                                      }
+                                    },
+                              child: Text(
+                                post.isFull
+                                    ? '모집이 마감되었습니다'
+                                    : (post.newbieMode == 'mentee'
+                                        ? '🤝 일일스승 신청서 보내기 (승인제)'
+                                        : (post.newbieMode == 'mentor'
+                                            ? '🙋‍♂️ 일일제자 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
+                                            : '🐣 뉴비끼리 참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)')),
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                            );
+                          },
+                        )
+                      : FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: post.isFull ? Colors.grey : const Color(0xFF2563EB),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: post.isFull ? null : _joinRide,
+                          child: Text(
+                            post.isFull ? '모집이 마감되었습니다' : '같이 타기 참가하기 (${post.currentMembers}/${post.maxMembers + 1}명)',
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                          ),
+                        )),
         ),
       ),
+    );
+      },
     );
   }
 

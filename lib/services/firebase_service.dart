@@ -670,6 +670,10 @@ class AppFirebaseService {
         if (data['bumpedAt'] != null && data['bumpedAt'] is Timestamp) {
           bumpedAt = (data['bumpedAt'] as Timestamp).toDate();
         }
+        DateTime? targetDate;
+        if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
+          targetDate = (data['targetDate'] as Timestamp).toDate();
+        }
 
         return RidePost(
           id: doc.id,
@@ -702,6 +706,12 @@ class AppFirebaseService {
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
           createdAt: createdAt,
           bumpedAt: bumpedAt,
+          isNewbiePost: data['isNewbiePost'] as bool? ?? false,
+          newbieMode: data['newbieMode'] as String? ?? '',
+          currentAbility: data['currentAbility'] as String? ?? '',
+          growthGoal: data['growthGoal'] as String? ?? '',
+          targetDate: targetDate,
+          pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
         );
       }).toList();
     });
@@ -732,6 +742,10 @@ class AppFirebaseService {
         if (data['bumpedAt'] != null && data['bumpedAt'] is Timestamp) {
           bumpedAt = (data['bumpedAt'] as Timestamp).toDate();
         }
+        DateTime? targetDate;
+        if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
+          targetDate = (data['targetDate'] as Timestamp).toDate();
+        }
 
         return RidePost(
           id: doc.id,
@@ -764,6 +778,12 @@ class AppFirebaseService {
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
           createdAt: createdAt,
           bumpedAt: bumpedAt,
+          isNewbiePost: data['isNewbiePost'] as bool? ?? false,
+          newbieMode: data['newbieMode'] as String? ?? '',
+          currentAbility: data['currentAbility'] as String? ?? '',
+          growthGoal: data['growthGoal'] as String? ?? '',
+          targetDate: targetDate,
+          pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
         );
       }).toList();
     } catch (e) {
@@ -797,6 +817,10 @@ class AppFirebaseService {
       if (data['bumpedAt'] != null && data['bumpedAt'] is Timestamp) {
         bumpedAt = (data['bumpedAt'] as Timestamp).toDate();
       }
+      DateTime? targetDate;
+      if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
+        targetDate = (data['targetDate'] as Timestamp).toDate();
+      }
 
       return RidePost(
         id: doc.id,
@@ -827,6 +851,12 @@ class AppFirebaseService {
         reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
         createdAt: createdAt,
         bumpedAt: bumpedAt,
+        isNewbiePost: data['isNewbiePost'] as bool? ?? false,
+        newbieMode: data['newbieMode'] as String? ?? '',
+        currentAbility: data['currentAbility'] as String? ?? '',
+        growthGoal: data['growthGoal'] as String? ?? '',
+        targetDate: targetDate,
+        pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
       );
     } catch (e) {
       debugPrint('Firebase getRidePostById error: $e');
@@ -864,6 +894,12 @@ class AppFirebaseService {
         'reportedUserIds': [],
         'createdAt': Timestamp.fromDate(post.createdAt),
         'bumpedAt': post.bumpedAt != null ? Timestamp.fromDate(post.bumpedAt!) : null,
+        'isNewbiePost': post.isNewbiePost,
+        'newbieMode': post.newbieMode,
+        'currentAbility': post.currentAbility,
+        'growthGoal': post.growthGoal,
+        'targetDate': post.targetDate != null ? Timestamp.fromDate(post.targetDate!) : null,
+        'pendingApplicationCount': 0,
       };
 
       DocumentReference docRef;
@@ -877,7 +913,9 @@ class AppFirebaseService {
       // 개설 안내 시스템 메시지 추가
       await docRef.collection('messages').add({
         'sender': '시스템',
-        'text': '🎉 [${post.authorName}]님이 같이타요 슬로프 방을 개설했습니다! 안전하고 즐거운 라이딩 되세요.',
+        'text': post.isNewbiePost
+            ? '🌱 [${post.authorName}]님이 뉴비존(${post.purpose}) 대화방을 개설했습니다! 순수 무료 동행·조언 공간이며 유료 강습·금전 요구 및 성별 편향 대화는 금지됩니다.'
+            : '🎉 [${post.authorName}]님이 같이타요 슬로프 방을 개설했습니다! 안전하고 즐거운 라이딩 되세요.',
         'time': FieldValue.serverTimestamp(),
         'isMe': false,
         'isSystem': true,
@@ -892,6 +930,217 @@ class AppFirebaseService {
       debugPrint('Firebase createRidePost error: $e');
       rethrow;
     }
+  }
+
+  // -------------------------------------------------------------
+  // 2-1. 🌱 뉴비존 참여 신청서 (작성자 검토 -> 수락/거절 승인제)
+  // -------------------------------------------------------------
+  Stream<List<NewbieApplication>> streamNewbieApplications(String postId) {
+    if (postId.isEmpty) return Stream.value([]);
+    return _firestore
+        .collection('gatherings')
+        .doc(postId)
+        .collection('applications')
+        .snapshots()
+        .map((snapshot) {
+      final list = snapshot.docs.map((doc) {
+        final data = doc.data();
+        DateTime createdAt = DateTime.now();
+        if (data['createdAt'] != null && data['createdAt'] is Timestamp) {
+          createdAt = (data['createdAt'] as Timestamp).toDate();
+        }
+        return NewbieApplication(
+          id: doc.id,
+          applicantUid: data['applicantUid'] as String? ?? doc.id,
+          applicantName: data['applicantName'] as String? ?? '라이더',
+          discipline: data['discipline'] as String? ?? '스노보드',
+          ability: data['ability'] as String? ?? '',
+          message: data['message'] as String? ?? '',
+          status: data['status'] as String? ?? 'pending',
+          createdAt: createdAt,
+        );
+      }).toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
+  }
+
+  Future<void> _syncPendingApplicationCount(String postId) async {
+    try {
+      final snap = await _firestore
+          .collection('gatherings')
+          .doc(postId)
+          .collection('applications')
+          .where('status', isEqualTo: 'pending')
+          .get();
+      await _firestore.collection('gatherings').doc(postId).update({
+        'pendingApplicationCount': snap.docs.length,
+      });
+    } catch (e) {
+      debugPrint('Firebase _syncPendingApplicationCount error: $e');
+    }
+  }
+
+  Future<void> submitNewbieApplication({
+    required String postId,
+    required String applicantUid,
+    required String applicantName,
+    required String discipline,
+    required String ability,
+    required String message,
+  }) async {
+    final appRef = _firestore
+        .collection('gatherings')
+        .doc(postId)
+        .collection('applications')
+        .doc(applicantUid);
+
+    await appRef.set({
+      'applicantUid': applicantUid,
+      'applicantName': applicantName,
+      'discipline': discipline,
+      'ability': ability,
+      'message': message,
+      'status': 'pending',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await _syncPendingApplicationCount(postId);
+
+    // 🔔 글 작성자에게 실시간 FCM 푸시 알림 발송 (기존 Cloud Function sendPushOnNotification 활용)
+    try {
+      final postDoc = await _firestore.collection('gatherings').doc(postId).get();
+      final postData = postDoc.data();
+      final authorUid = postData?['authorUid'] as String? ?? '';
+      final postTitle = postData?['title'] as String? ?? '뉴비존 모집글';
+      if (authorUid.isNotEmpty && authorUid != applicantUid) {
+        await _firestore.collection('notifications').add({
+          'type': 'newbie_application',
+          'postId': postId,
+          'senderUid': applicantUid,
+          'targetUids': [authorUid],
+          'title': '🌱 새 뉴비존 참여 신청서가 도착했어요!',
+          'body': '[$postTitle] $discipline · $ability — 신청서를 확인하고 수락 여부를 선택해 주세요.',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e) {
+      debugPrint('Firebase submitNewbieApplication notification error: $e');
+    }
+  }
+
+  Future<void> cancelNewbieApplication({
+    required String postId,
+    required String applicantUid,
+  }) async {
+    await _firestore
+        .collection('gatherings')
+        .doc(postId)
+        .collection('applications')
+        .doc(applicantUid)
+        .delete();
+    await _syncPendingApplicationCount(postId);
+  }
+
+  /// 작성자가 신청서를 수락 -> 정원 확인 후 participantUids/participantNames 추가 & 대화방 환영 메시지 발송
+  /// 성공 시 null 반환, 실패 사유가 있으면 에러 문자열 반환
+  Future<String?> acceptNewbieApplication({
+    required String postId,
+    required NewbieApplication app,
+  }) async {
+    try {
+      final docRef = _firestore.collection('gatherings').doc(postId);
+      final doc = await docRef.get();
+      if (!doc.exists || doc.data() == null) return '게시글을 찾을 수 없습니다.';
+
+      final data = doc.data()!;
+      final List<String> participants = List<String>.from(data['participantNames'] ?? []);
+      final List<String> participantUids = List<String>.from(data['participantUids'] ?? []);
+      final int maxMembers = (data['maxMembers'] as num?)?.toInt() ?? 1;
+      final bool isAnonymous = data['isAnonymous'] as bool? ?? true;
+
+      if (participantUids.contains(app.applicantUid)) {
+        await docRef.collection('applications').doc(app.applicantUid).update({'status': 'accepted'});
+        await _syncPendingApplicationCount(postId);
+        return null;
+      }
+
+      if (participants.length >= maxMembers + 1) {
+        return '모집 정원이 이미 마감되었습니다.';
+      }
+
+      String displayName;
+      if (isAnonymous) {
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        displayName = '익명의라이더 ${letters[participants.length % letters.length]}';
+      } else {
+        displayName = app.applicantName;
+      }
+
+      participants.add(displayName);
+      participantUids.add(app.applicantUid);
+
+      await docRef.collection('applications').doc(app.applicantUid).update({
+        'status': 'accepted',
+        'acceptedAt': FieldValue.serverTimestamp(),
+      });
+
+      await docRef.update({
+        'participantNames': participants,
+        'participantUids': participantUids,
+        'currentMembers': participants.length,
+      });
+
+      await docRef.collection('messages').add({
+        'sender': '시스템',
+        'text': '🎉 [$displayName]님의 신청이 수락되어 대화방에 합류했습니다! (${app.discipline} · ${app.ability})\n만남 위치와 착장을 편하게 조율해보세요.',
+        'time': FieldValue.serverTimestamp(),
+        'isMe': false,
+        'isSystem': true,
+      });
+
+      await _syncPendingApplicationCount(postId);
+
+      // 🔔 수락된 신청자에게 실시간 FCM 푸시 알림 발송
+      try {
+        final authorUid = data['authorUid'] as String? ?? '';
+        final postTitle = data['title'] as String? ?? '뉴비존 동행';
+        if (app.applicantUid.isNotEmpty && app.applicantUid != authorUid) {
+          await _firestore.collection('notifications').add({
+            'type': 'newbie_accepted',
+            'postId': postId,
+            'senderUid': authorUid,
+            'targetUids': [app.applicantUid],
+            'title': '🎉 뉴비존 참여 신청이 수락되었습니다!',
+            'body': '[$postTitle] 전용 대화방이 열렸어요. 만남 위치와 착장을 조율해보세요!',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
+      } catch (e) {
+        debugPrint('Firebase acceptNewbieApplication notification error: $e');
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint('Firebase acceptNewbieApplication error: $e');
+      return '수락 처리 중 오류가 발생했습니다.';
+    }
+  }
+
+  Future<void> rejectNewbieApplication({
+    required String postId,
+    required String applicantUid,
+  }) async {
+    await _firestore
+        .collection('gatherings')
+        .doc(postId)
+        .collection('applications')
+        .doc(applicantUid)
+        .update({
+      'status': 'rejected',
+      'rejectedAt': FieldValue.serverTimestamp(),
+    });
+    await _syncPendingApplicationCount(postId);
   }
 
   Future<void> toggleJoinRidePost(String postId, String userName) async {

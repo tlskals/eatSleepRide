@@ -75,3 +75,4 @@ releases/**/*.aab
 releases/**/*.ipa
 releases/**/*.xcarchive
 releases/**/*.zip
+releases/**/mapping.txt
