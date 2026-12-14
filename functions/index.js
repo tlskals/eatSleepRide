@@ -89,6 +89,19 @@ exports.sendPushOnNotification = functions
       const userDoc = await db.collection("users").doc(uid).get();
       if (userDoc.exists) {
         const userData = userDoc.data();
+        // 🔕 사용자 개인설정 알림 토글 반영 (필드 미존재 시 기본 허용)
+        if (type === "chat_message" && userData?.chatNotification === false) {
+          logger.info(`[Push Skip] 채팅 알림 OFF 유저 제외: uid=${uid}`);
+          continue;
+        }
+        if (
+          type !== "chat_message" &&
+          type !== "event" &&
+          userData?.matchNotification === false
+        ) {
+          logger.info(`[Push Skip] 매칭·뉴비존 알림 OFF 유저 제외: uid=${uid}, type=${type}`);
+          continue;
+        }
         const fcmToken = userData?.fcmToken;
         if (fcmToken && typeof fcmToken === "string" && fcmToken.length > 10) {
           tokens.push(fcmToken);

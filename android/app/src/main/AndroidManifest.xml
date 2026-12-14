@@ -42,6 +42,11 @@
                 <data android:scheme="kakaoc6a747117409de895acefc4b77fa969c" android:host="oauth"/>
             </intent-filter>
         </activity>
+        <!-- 🔔 Android FCM 기본 고우선순위 알림 채널 지정 -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="eatsleepride_high_channel" />
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

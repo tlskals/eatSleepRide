@@ -19,6 +19,7 @@
 • 뉴비존 히어로 카드 내 '모집 중 N건' 실시간 LIVE 뱃지 및 3가지 모드(뉴비끼리 · 일일제자 · 일일스승) 원터치 퀵 진입 칩을 추가했습니다.
 • 홈 화면에서 현재 올라온 '실시간 뉴비존 모집글'을 바로 확인하고 탭하여 상세 확인 및 참여 신청을 진행할 수 있습니다.
 • 하단 '뉴비존' 탭 아이콘에 실시간 모집 건수 뱃지를 추가하고, 4인 슬로프 파티 매칭 배너를 컴팩트하게 정돈해 홈 화면 가독성을 높였습니다.
+• 개인설정 내 알림 켜기/끄기(뉴비존·동행 매칭 알림, 새 채팅 메시지 알림)를 서버 푸시와 실시간 연동하고, 기기 알림 권한이 꺼져 있을 때 설정 바로가기 안내를 추가했습니다.
 
 ---
 
@@ -28,3 +29,4 @@
 • Added a live recruiting count badge and quick-filter chips (Buddies, Mentee, Mentor) directly inside the hero card.
 • Surfaced active Newbie Zone posts right on the Home screen so riders can browse and apply with a single tap.
 • Added a live notification count badge on the bottom Newbie Zone tab and streamlined the 4-player slope party banner for cleaner readability.
+• Connected Settings notification toggles (Newbie Zone/Match & Chat) directly to server push delivery and added an OS permission shortcut when device notifications are disabled.

@@ -331,6 +331,8 @@ class AppFirebaseService {
           blockedUsers: (List<String>.from(data['blockedUsers'] ?? []))
               .where((b) => b.trim().isNotEmpty && !b.startsWith('익명의') && !b.startsWith('익명'))
               .toList(),
+          matchNotification: data['matchNotification'] ?? true,
+          chatNotification: data['chatNotification'] ?? true,
           eventNotification: data['eventNotification'] ?? true,
           eventConsentDate: (data['eventConsentDate'] is Timestamp)
               ? (data['eventConsentDate'] as Timestamp).toDate()
@@ -464,6 +466,15 @@ class AppFirebaseService {
           gCurrentUser!.blockedUsers = (List<String>.from(data['blockedUsers'] ?? gCurrentUser!.blockedUsers))
               .where((b) => b.trim().isNotEmpty && !b.startsWith('익명의') && !b.startsWith('익명'))
               .toList();
+          if (data.containsKey('matchNotification')) {
+            gCurrentUser!.matchNotification = data['matchNotification'] != false;
+          }
+          if (data.containsKey('chatNotification')) {
+            gCurrentUser!.chatNotification = data['chatNotification'] != false;
+          }
+          if (data.containsKey('eventNotification')) {
+            gCurrentUser!.eventNotification = data['eventNotification'] != false;
+          }
           // 로컬 캐시도 갱신
           await _syncSkipCooldownFromUserDoc(data, uid);
           final prefs = await SharedPreferences.getInstance();
@@ -504,6 +515,15 @@ class AppFirebaseService {
           gCurrentUser!.blockedUsers = (List<String>.from(data['blockedUsers'] ?? gCurrentUser!.blockedUsers))
               .where((b) => b.trim().isNotEmpty && !b.startsWith('익명의') && !b.startsWith('익명'))
               .toList();
+          if (data.containsKey('matchNotification')) {
+            gCurrentUser!.matchNotification = data['matchNotification'] != false;
+          }
+          if (data.containsKey('chatNotification')) {
+            gCurrentUser!.chatNotification = data['chatNotification'] != false;
+          }
+          if (data.containsKey('eventNotification')) {
+            gCurrentUser!.eventNotification = data['eventNotification'] != false;
+          }
 
           await _syncSkipCooldownFromUserDoc(data, uid);
           final prefs = await SharedPreferences.getInstance();
@@ -563,6 +583,8 @@ class AppFirebaseService {
         'snowPoints': profile.snowPoints,
         'riderTitle': profile.riderTitle,
         'blockedUsers': profile.blockedUsers,
+        'matchNotification': profile.matchNotification,
+        'chatNotification': profile.chatNotification,
         'eventNotification': profile.eventNotification,
         'eventConsentDate': profile.eventConsentDate != null ? Timestamp.fromDate(profile.eventConsentDate!) : null,
         'lastSnowPointDate': profile.lastSnowPointDate != null ? Timestamp.fromDate(profile.lastSnowPointDate!) : null,

@@ -673,6 +673,8 @@ class UserProfile {
   int snowPoints; // 슬로프 파우더 포인트
   String riderTitle; // 라이더 등급/칭호
   List<String> blockedUsers; // 차단한 사용자 닉네임 목록
+  bool matchNotification; // 🌱 뉴비존 신청·수락 및 동행·파티 매칭 알림 수신 여부
+  bool chatNotification; // 💬 대화방 새 채팅 메시지 알림 수신 여부
   bool eventNotification; // 🎁 시즌 이벤트 및 혜택 알림 수신 동의 여부 (정보통신망법)
   DateTime? eventConsentDate; // 수신 동의/변경 일시
   DateTime? lastSnowPointDate;
@@ -785,6 +787,8 @@ class UserProfile {
     String? riderTitle,
     List<RiderBadge>? badges,
     List<String>? blockedUsers,
+    this.matchNotification = true,
+    this.chatNotification = true,
     this.eventNotification = true,
     this.eventConsentDate,
     this.lastSnowPointDate,
@@ -916,6 +920,8 @@ class UserProfile {
       'snowPoints': snowPoints,
       'riderTitle': riderTitle,
       'blockedUsers': blockedUsers,
+      'matchNotification': matchNotification,
+      'chatNotification': chatNotification,
       'eventNotification': eventNotification,
       'eventConsentDate': eventConsentDate?.toIso8601String(),
       'lastSnowPointDate': lastSnowPointDate?.toIso8601String(),
@@ -958,6 +964,8 @@ class UserProfile {
                 lower != '나 (방장)';
           })
           .toList(),
+      matchNotification: json['matchNotification'] ?? true,
+      chatNotification: json['chatNotification'] ?? true,
       eventNotification: json['eventNotification'] ?? true,
       eventConsentDate: json['eventConsentDate'] != null
           ? DateTime.tryParse(json['eventConsentDate'])
@@ -2666,6 +2674,8 @@ class _MainScreenState extends State<MainScreen> {
       currentUid: gCurrentUser?.id ?? '',
       getJoinedPostIds: () => gRidePosts.where((p) => p.canAccessChat).map((p) => p.id).toList(),
       getBadgeCount: () => gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount),
+      isMatchNotificationEnabled: () => gCurrentUser?.matchNotification ?? true,
+      isChatNotificationEnabled: () => gCurrentUser?.chatNotification ?? true,
     );
     NotificationService.instance.syncTokenForUser(gCurrentUser?.id);
   }
@@ -10551,17 +10561,133 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   bool _matchNotification = true;
   bool _chatNotification = true;
   bool _eventNotification = true;
+  String _osNotificationStatus = 'authorized'; // 'authorized' | 'provisional' | 'denied' | 'notDetermined'
 
   @override
   void initState() {
     super.initState();
-    _eventNotification = gCurrentUser?.eventNotification ?? true;
+    WidgetsBinding.instance.addObserver(this);
+    _syncNotificationFlagsFromUser();
+    unawaited(_refreshOsNotificationStatus());
     if (gCurrentUser != null) {
-      unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
+      unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id).then((_) {
+        if (mounted) {
+          setState(_syncNotificationFlagsFromUser);
+        }
+      }));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshOsNotificationStatus());
+    }
+  }
+
+  void _syncNotificationFlagsFromUser() {
+    _matchNotification = gCurrentUser?.matchNotification ?? true;
+    _chatNotification = gCurrentUser?.chatNotification ?? true;
+    _eventNotification = gCurrentUser?.eventNotification ?? true;
+  }
+
+  Future<void> _refreshOsNotificationStatus() async {
+    final status = await NotificationService.instance.getNotificationPermissionStatus();
+    if (mounted) {
+      setState(() => _osNotificationStatus = status);
+    }
+  }
+
+  Future<void> _openSystemNotificationSettings() async {
+    try {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final uri = Uri.parse('app-settings:');
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri);
+          return;
+        }
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('기기 설정 > 알림 > 같이타요에서 알림을 허용해 주세요.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('기기 설정 > 알림 > 같이타요에서 알림을 허용해 주세요.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _persistNotificationSetting({
+    required String label,
+    required bool enabled,
+    bool? match,
+    bool? chat,
+  }) async {
+    setState(() {
+      if (match != null) {
+        _matchNotification = match;
+        if (gCurrentUser != null) gCurrentUser!.matchNotification = match;
+      }
+      if (chat != null) {
+        _chatNotification = chat;
+        if (gCurrentUser != null) gCurrentUser!.chatNotification = chat;
+      }
+    });
+
+    if (enabled) {
+      if (_osNotificationStatus == 'notDetermined') {
+        final newStatus = await NotificationService.instance.requestNotificationPermission(
+          userId: gCurrentUser?.id,
+        );
+        if (mounted) setState(() => _osNotificationStatus = newStatus);
+      } else {
+        await NotificationService.instance.syncTokenForUser(gCurrentUser?.id);
+      }
+    }
+
+    if (gCurrentUser != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('saved_user_profile_json', jsonEncode(gCurrentUser!.toJson()));
+      await AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
+    }
+
+    if (!mounted) return;
+    if (enabled && _osNotificationStatus == 'denied') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.orange.shade800,
+          content: const Text('앱 내 알림은 켰지만 기기 알림 권한이 꺼져 있어요. 기기 설정에서 허용해 주세요.'),
+          action: SnackBarAction(
+            label: '설정 열기',
+            textColor: Colors.white,
+            onPressed: _openSystemNotificationSettings,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: enabled ? const Color(0xFF059669) : Colors.grey.shade800,
+          duration: const Duration(seconds: 2),
+          content: Text(enabled ? '$label을 켰습니다.' : '$label을 껐습니다.'),
+        ),
+      );
     }
   }
 
@@ -12291,6 +12417,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSecurityCard() {
+    final isOsDenied = _osNotificationStatus == 'denied';
+    final isOsNotDetermined = _osNotificationStatus == 'notDetermined';
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -12299,22 +12428,103 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Column(
         children: [
+          if (isOsDenied || isOsNotDetermined) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: isOsDenied ? const Color(0xFFFFF7ED) : const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isOsDenied
+                      ? Colors.orange.shade300
+                      : const Color(0xFF059669).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isOsDenied ? Icons.notifications_off_rounded : Icons.notifications_active_rounded,
+                    color: isOsDenied ? Colors.orange.shade800 : const Color(0xFF059669),
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isOsDenied ? '기기 알림 권한이 꺼져 있어요' : '실시간 알림 권한을 허용해 주세요',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: isOsDenied ? Colors.orange.shade900 : const Color(0xFF065F46),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isOsDenied
+                              ? '뉴비존 수락·채팅 알림을 받으려면 기기 설정에서 알림을 켜주세요.'
+                              : '허용 시 뉴비존 신청·수락 및 채팅 푸시를 바로 받을 수 있어요.',
+                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, height: 1.3),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () async {
+                      if (isOsDenied) {
+                        await _openSystemNotificationSettings();
+                      } else {
+                        final newStatus = await NotificationService.instance.requestNotificationPermission(
+                          userId: gCurrentUser?.id,
+                        );
+                        if (mounted) setState(() => _osNotificationStatus = newStatus);
+                      }
+                    },
+                    style: TextButton.styleFrom(
+                      backgroundColor: isOsDenied ? Colors.orange.shade700 : const Color(0xFF059669),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(
+                      isOsDenied ? '설정 열기' : '허용하기',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           SwitchListTile(
-            secondary: const Icon(Icons.bolt_rounded, color: Colors.amber),
-            title: const Text('4인 슬로프 파티 성공 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            subtitle: const Text('파티 성사 시 실시간 푸시 알림 수신', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+            secondary: const Icon(Icons.eco_rounded, color: Color(0xFF059669)),
+            title: const Text('뉴비존 · 동행 매칭 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            subtitle: const Text('뉴비존 신청·수락, 동행 참가 및 4인 파티 알림', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
             value: _matchNotification,
-            activeThumbColor: const Color(0xFF2563EB),
-            onChanged: (val) => setState(() => _matchNotification = val),
+            activeThumbColor: const Color(0xFF059669),
+            onChanged: (val) => _persistNotificationSetting(
+              label: '뉴비존 · 동행 매칭 알림',
+              enabled: val,
+              match: val,
+            ),
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
             secondary: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2563EB)),
             title: const Text('새 채팅 메시지 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            subtitle: const Text('대화방 새 메시지 실시간 알림', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+            subtitle: const Text('대화방 새 메시지 실시간 푸시 알림', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
             value: _chatNotification,
             activeThumbColor: const Color(0xFF2563EB),
-            onChanged: (val) => setState(() => _chatNotification = val),
+            onChanged: (val) => _persistNotificationSetting(
+              label: '새 채팅 메시지 알림',
+              enabled: val,
+              chat: val,
+            ),
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(

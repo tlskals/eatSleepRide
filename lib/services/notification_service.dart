@@ -187,6 +187,54 @@ class NotificationService {
     }
   }
 
+  /// 🔔 현재 OS 알림 권한 상태 조회 ('authorized' | 'denied' | 'notDetermined' | 'provisional')
+  Future<String> getNotificationPermissionStatus() async {
+    try {
+      if (Firebase.apps.isEmpty) return 'authorized';
+      final settings = await _fcm.getNotificationSettings().timeout(const Duration(seconds: 3));
+      switch (settings.authorizationStatus) {
+        case AuthorizationStatus.authorized:
+          return 'authorized';
+        case AuthorizationStatus.provisional:
+          return 'provisional';
+        case AuthorizationStatus.denied:
+        case AuthorizationStatus.deniedPermanently:
+          return 'denied';
+        case AuthorizationStatus.notDetermined:
+          return 'notDetermined';
+      }
+    } catch (e) {
+      debugPrint('🔔 [FCM Permission Status Error]: $e');
+      return 'authorized';
+    }
+  }
+
+  /// 🔔 OS 알림 권한 명시적 요청 (최초 미결정 시 iOS/Android 시스템 팝업 노출 + 허용 시 토큰 동기화)
+  Future<String> requestNotificationPermission({String? userId}) async {
+    try {
+      if (Firebase.apps.isEmpty) return 'authorized';
+      final settings = await _fcm.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      ).timeout(const Duration(seconds: 5));
+
+      final status = settings.authorizationStatus;
+      if (status == AuthorizationStatus.authorized || status == AuthorizationStatus.provisional) {
+        await syncTokenForUser(userId);
+        return status == AuthorizationStatus.authorized ? 'authorized' : 'provisional';
+      }
+      if (status == AuthorizationStatus.denied || status == AuthorizationStatus.deniedPermanently) {
+        return 'denied';
+      }
+      return 'notDetermined';
+    } catch (e) {
+      debugPrint('🔔 [FCM Request Permission Error]: $e');
+      return 'denied';
+    }
+  }
+
   /// 🎁 이벤트 및 혜택 알림 토픽 구독/해제 토글
   Future<void> setEventNotificationEnabled(bool enabled) async {
     try {
@@ -365,6 +413,8 @@ class NotificationService {
     String? currentUid,
     List<String> Function()? getJoinedPostIds,
     int Function()? getBadgeCount,
+    bool Function()? isMatchNotificationEnabled,
+    bool Function()? isChatNotificationEnabled,
   }) {
     _realtimeNotificationSub?.cancel();
     if (getBadgeCount != null) {
@@ -437,6 +487,18 @@ class NotificationService {
           }
 
           if (!isTarget) continue;
+
+          // 🔕 사용자 개인설정 알림 토글(매칭/채팅) OFF 시 포그라운드 로컬 알림 차단
+          final notifType = data['type'] as String? ?? 'notification';
+          if (notifType == 'chat_message') {
+            if (isChatNotificationEnabled != null && !isChatNotificationEnabled()) {
+              continue;
+            }
+          } else if (notifType != 'event' && notifType != 'healthcheck') {
+            if (isMatchNotificationEnabled != null && !isMatchNotificationEnabled()) {
+              continue;
+            }
+          }
 
           final title = data['title'] as String? ?? '같이타요 알림';
           final body = data['body'] as String? ?? '';
