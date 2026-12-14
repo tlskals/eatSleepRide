@@ -69,17 +69,40 @@ NewbieModeInfo getNewbieModeInfo(String key) {
 // 🌱 탭 3: 뉴비존 메인 화면 (초보끼리 · 일일제자 · 일일스승)
 // -------------------------------------------------------------
 class NewbieZoneScreen extends StatefulWidget {
-  const NewbieZoneScreen({super.key});
+  final String initialMode;
+  final int modeChangeTick;
+
+  const NewbieZoneScreen({
+    super.key,
+    this.initialMode = 'all',
+    this.modeChangeTick = 0,
+  });
 
   @override
   State<NewbieZoneScreen> createState() => _NewbieZoneScreenState();
 }
 
 class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
-  String _selectedMode = 'all'; // 'all', 'buddy', 'mentee', 'mentor'
+  late String _selectedMode; // 'all', 'buddy', 'mentee', 'mentor'
   String _selectedResort = '전체';
   String _selectedDiscipline = '전체'; // '전체', '스노보드', '스키'
   bool _onlyRecruiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMode = widget.initialMode;
+  }
+
+  @override
+  void didUpdateWidget(covariant NewbieZoneScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.modeChangeTick != oldWidget.modeChangeTick) {
+      setState(() {
+        _selectedMode = widget.initialMode;
+      });
+    }
+  }
 
   bool get _hasActiveFilter =>
       _selectedMode != 'all' ||
