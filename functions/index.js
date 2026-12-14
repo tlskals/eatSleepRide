@@ -1,4 +1,5 @@
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const functions = require("firebase-functions/v1");
+const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 
 admin.initializeApp();
@@ -7,13 +8,13 @@ const db = admin.firestore();
 /**
  * 🔔 실시간 알림(notifications) 문서 생성 시 수신 대상자에게 크로스플랫폼(iOS APNs + Android FCM) 푸시 발송
  */
-exports.sendPushOnNotification = onDocumentCreated(
-  {
-    document: "notifications/{docId}",
-    region: "asia-northeast3", // 서울 리전
-  },
-  async (event) => {
-    const snap = event.data;
+exports.sendPushOnNotification = functions
+  .region("asia-northeast3") // 서울 리전 (Firestore 네이티브 트리거)
+  .runWith({
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+  })
+  .firestore.document("notifications/{docId}")
+  .onCreate(async (snap) => {
     if (!snap) return;
 
     const data = snap.data();
@@ -26,7 +27,14 @@ exports.sendPushOnNotification = onDocumentCreated(
     const type = data.type || "notification";
     let targetUids = Array.isArray(data.targetUids) ? data.targetUids : [];
 
-    console.log(`[Push Trigger] 알림 수신: title="${title}", body="${body}", senderUid="${senderUid}", targetUids=${JSON.stringify(targetUids)}`);
+    logger.info(`[Push Trigger v2] 알림 수신: type="${type}", title="${title}", body="${body}", senderUid="${senderUid}", targetUids=${JSON.stringify(targetUids)}`);
+
+    // 🩺 운영 헬스체크 전용 (실제 사용자에게 푸시를 발송하지 않고 서버 트리거 정상 작동만 회신)
+    if (type === "healthcheck") {
+      await snap.ref.set({ serverProcessed: true, processedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      logger.info("[Push Trigger v2] 헬스체크 정상 처리 완료");
+      return;
+    }
 
     // 수신자 UID 목록이 비어있는 경우 (1) postId가 있으면 gatherings 문서에서 참가자/방장 UID 직접 조회
     if (targetUids.length === 0 && postId) {
@@ -69,7 +77,7 @@ exports.sendPushOnNotification = onDocumentCreated(
     targetUids = targetUids.filter((uid) => uid && uid !== senderUid);
 
     if (targetUids.length === 0) {
-      console.log("[Push Trigger] 발송 대상자 UID가 없습니다. (발신자 본인이거나 대상 없음)");
+      logger.info("[Push Trigger] 발송 대상자 UID가 없습니다. (발신자 본인이거나 대상 없음)");
       return;
     }
 
@@ -90,11 +98,11 @@ exports.sendPushOnNotification = onDocumentCreated(
     }
 
     if (tokens.length === 0) {
-      console.log("[Push Trigger] 유효한 FCM 토큰을 가진 수신자가 없습니다.");
+      logger.warn("[Push Trigger] 유효한 FCM 토큰을 가진 수신자가 없습니다.");
       return;
     }
 
-    console.log(`[Push Trigger] 총 ${tokens.length}개의 기기로 푸시 발송 시작`);
+    logger.info(`[Push Trigger] 총 ${tokens.length}개의 기기로 푸시 발송 시작`);
 
     // 🚀 iOS (APNs) + Android (FCM) 멀티플랫폼 최적화 페이로드 구성
     const message = {
@@ -144,7 +152,7 @@ exports.sendPushOnNotification = onDocumentCreated(
 
     try {
       const response = await admin.messaging().sendEachForMulticast(message);
-      console.log(`[Push Result] 성공: ${response.successCount}건, 실패: ${response.failureCount}건`);
+      logger.info(`[Push Result] 성공: ${response.successCount}건, 실패: ${response.failureCount}건`);
 
       // 만료되거나 유효하지 않은 토큰 정리
       if (response.failureCount > 0) {
@@ -153,7 +161,7 @@ exports.sendPushOnNotification = onDocumentCreated(
           if (!resp.success) {
             const error = resp.error;
             const token = tokens[idx];
-            console.error(`[Push Error] 토큰 발송 실패: ${token} - ${error?.message}`);
+            logger.error(`[Push Error] 토큰 발송 실패: ${token} - ${error?.message}`);
             if (
               error?.code === "messaging/invalid-registration-token" ||
               error?.code === "messaging/registration-token-not-registered"
@@ -170,12 +178,11 @@ exports.sendPushOnNotification = onDocumentCreated(
               { fcmToken: admin.firestore.FieldValue.delete() },
               { merge: true }
             );
-            console.log(`[Push Cleanup] 만료된 토큰 삭제 완료: user=${uid}`);
+            logger.info(`[Push Cleanup] 만료된 토큰 삭제 완료: user=${uid}`);
           }
         }
       }
     } catch (err) {
-      console.error("[Push Fatal Error] 푸시 전송 중 치명적 오류 발생:", err);
+      logger.error("[Push Fatal Error] 푸시 전송 중 치명적 오류 발생:", err);
     }
-  }
-);
+  });
