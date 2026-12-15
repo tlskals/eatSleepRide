@@ -1,11 +1,24 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_service.dart';
+
+/// 🎯 푸시 알림 클릭 시 이동 대상 메타데이터
+class NotificationTapTarget {
+  final String postId;
+  final String type;
+
+  const NotificationTapTarget({
+    required this.postId,
+    required this.type,
+  });
+}
 
 // 백그라운드 메시지 핸들러 (최상위 함수여야 함)
 @pragma('vm:entry-point')
@@ -29,8 +42,120 @@ class NotificationService {
 
   bool _isInitialized = false;
 
-  // 알림 클릭 시 콜백 등록용
+  // 알림 클릭 시 콜백 등록용 + 앱 종료 상태(Cold Start) 대기 페이로드 큐
   Function(String? payload)? onNotificationTap;
+  String? _pendingNotificationPayload;
+
+  /// 📦 알림 탭 페이로드 직렬화 (`{"postId":"...","type":"..."}`)
+  static String encodeTapPayload({required String postId, String type = ''}) {
+    final trimmedId = postId.trim();
+    if (trimmedId.isEmpty) return '';
+    return jsonEncode({
+      'postId': trimmedId,
+      'type': type.trim(),
+    });
+  }
+
+  /// 📦 알림 탭 페이로드 파싱 (JSON 및 레거시 단순 postId 문자열 모두 호환)
+  static NotificationTapTarget? parseTapPayload(String? rawPayload) {
+    final raw = (rawPayload ?? '').trim();
+    if (raw.isEmpty) return null;
+    if (raw.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          final postId = (decoded['postId'] ?? '').toString().trim();
+          final type = (decoded['type'] ?? '').toString().trim();
+          if (postId.isEmpty) return null;
+          return NotificationTapTarget(postId: postId, type: type);
+        }
+      } catch (_) {}
+    }
+    return NotificationTapTarget(postId: raw, type: '');
+  }
+
+  /// 🛡️ 포그라운드 실시간 알림 수신 대상 엄격 검증
+  /// - targetUids/targetParticipants가 비어있거나 타인의 익명 대화방인 경우 절대 전체 브로드캐스트하지 않음
+  static bool shouldDeliverForegroundNotification({
+    required String notifType,
+    required String myUid,
+    required String myNick,
+    required String senderUid,
+    required String sender,
+    required List<String> targetUids,
+    required List<String> targetParticipants,
+    required String targetAuthor,
+    required String postId,
+    required List<String> joinedPostIds,
+  }) {
+    // 1. 내가 보낸 알림은 절대 내 기기에 노출 금지
+    if (myUid.isNotEmpty && senderUid == myUid) return false;
+    if (myNick.isNotEmpty && sender.isNotEmpty && sender == myNick && !myNick.startsWith('익명의라이더')) {
+      return false;
+    }
+
+    // 2. 전체 공지/이벤트 타입만 브로드캐스트 허용
+    if (notifType == 'event') return true;
+
+    // 3. 명시적 UID 일치 (가장 신뢰도 높은 식별자)
+    if (myUid.isNotEmpty && targetUids.contains(myUid)) return true;
+
+    // 4. 내가 실제 참여 중인 대화방(postId) 알림
+    if (postId.isNotEmpty && joinedPostIds.contains(postId)) return true;
+
+    // 5. 레거시 닉네임 매칭 (targetUids가 없는 경우 & 익명 닉네임 충돌 방어)
+    if (targetUids.isEmpty && myNick.isNotEmpty && !myNick.startsWith('익명의라이더')) {
+      if (targetParticipants.contains(myNick)) return true;
+      if (targetAuthor.isNotEmpty && targetAuthor == myNick) return true;
+    }
+
+    return false;
+  }
+
+  /// 🧭 알림 유형에 따른 다이렉트 라우팅 결정 ('chat_room' | 'post_detail' | 'free_detail')
+  static String resolveTargetRouteType(String type, {required bool canAccessChat}) {
+    switch (type) {
+      case 'free_comment':
+        return 'free_detail';
+      case 'newbie_application':
+      case 'base_resort_post':
+        return 'post_detail';
+      case 'chat_message':
+      case 'newbie_accepted':
+      case 'ride_join':
+      case 'party_match':
+        return 'chat_room';
+      default:
+        return canAccessChat ? 'chat_room' : 'post_detail';
+    }
+  }
+
+  void _emitNotificationTap(String? payload) {
+    final normalized = (payload ?? '').trim();
+    if (normalized.isEmpty) return;
+    final handler = onNotificationTap;
+    if (handler != null) {
+      handler(normalized);
+    } else {
+      _pendingNotificationPayload = normalized;
+    }
+  }
+
+  /// 🎯 UI(MainScreen) 마운트 완료 시 알림 클릭 핸들러 등록 & 대기 중이던 콜드스타트 알림 즉시 처리
+  void registerNotificationTapHandler(void Function(String? payload) handler) {
+    onNotificationTap = handler;
+    final pending = _pendingNotificationPayload;
+    if (pending != null && pending.isNotEmpty) {
+      _pendingNotificationPayload = null;
+      handler(pending);
+    }
+  }
+
+  void unregisterNotificationTapHandler(void Function(String? payload) handler) {
+    if (onNotificationTap == handler) {
+      onNotificationTap = null;
+    }
+  }
 
   /// 🚀 알림 서비스 초기화
   Future<void> initialize() async {
@@ -64,9 +189,23 @@ class NotificationService {
         initSettings,
         onDidReceiveNotificationResponse: (NotificationResponse response) {
           debugPrint('🔔 [LocalNotification] 터치됨: ${response.payload}');
-          onNotificationTap?.call(response.payload);
+          _emitNotificationTap(response.payload);
         },
       );
+
+      // 🚀 로컬 알림 클릭으로 앱이 종료 상태에서 실행된 경우 처리
+      try {
+        final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
+        if (launchDetails?.didNotificationLaunchApp == true) {
+          final launchPayload = launchDetails?.notificationResponse?.payload;
+          if (launchPayload != null && launchPayload.isNotEmpty) {
+            debugPrint('🔔 [LocalNotification Launch] 앱 실행 페이로드: $launchPayload');
+            _emitNotificationTap(launchPayload);
+          }
+        }
+      } catch (e) {
+        debugPrint('🔔 [LocalNotification Launch Details Error]: $e');
+      }
 
       // 🍎 iOS 명시적 알림 권한 획득
       try {
@@ -109,10 +248,12 @@ class NotificationService {
 
           debugPrint('🔔 [FCM] 권한 상태: ${settings.authorizationStatus}');
 
+          // 🍎 포그라운드에서는 OS 자체 배너를 끄고 flutter_local_notifications 단일 채널로만 1회 표시
+          // (백그라운드/종료 상태에서는 APNs 네이티브 배너가 정상 노출됨)
           await _fcm.setForegroundNotificationPresentationOptions(
-            alert: true,
+            alert: false,
             badge: true,
-            sound: true,
+            sound: false,
           );
 
           if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
@@ -144,13 +285,24 @@ class NotificationService {
       // 5. 포그라운드 메시지 수신 리스너
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         debugPrint('🔔 [FCM Foreground] 수신: ${message.notification?.title} - ${message.notification?.body}');
-        
+        final senderUid = message.data['senderUid']?.toString() ?? '';
+        final myUid = AppFirebaseService.instance.currentUid;
+        if (senderUid.isNotEmpty && myUid.isNotEmpty && senderUid == myUid) {
+          return; // 내가 보낸 토픽/알림은 포그라운드 미노출
+        }
+
         final notification = message.notification;
         if (notification != null) {
+          final title = notification.title ?? '같이타요 알림';
+          final body = notification.body ?? '';
+          final postId = message.data['postId']?.toString() ?? '';
           showLocalNotification(
-            title: notification.title ?? '같이타요 알림',
-            body: notification.body ?? '',
-            payload: message.data['postId'] ?? message.data['type'],
+            title: title,
+            body: body,
+            payload: encodeTapPayload(
+              postId: postId,
+              type: message.data['type']?.toString() ?? '',
+            ),
           );
         }
       });
@@ -158,7 +310,12 @@ class NotificationService {
       // 8. 백그라운드에서 알림 클릭하여 앱을 열었을 때
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         debugPrint('🔔 [FCM OpenApp] 알림 클릭으로 앱 오픈: ${message.data}');
-        onNotificationTap?.call(message.data['postId'] ?? message.data['type']);
+        _emitNotificationTap(
+          encodeTapPayload(
+            postId: message.data['postId']?.toString() ?? '',
+            type: message.data['type']?.toString() ?? '',
+          ),
+        );
       });
 
       // 9. 앱 종료 상태에서 알림 클릭으로 최초 실행되었을 때 & 10. 전체 공지 토픽 구독 (비동기 처리로 스플래시 지연 방지)
@@ -167,7 +324,12 @@ class NotificationService {
           final initialMessage = await _fcm.getInitialMessage().timeout(const Duration(seconds: 3));
           if (initialMessage != null) {
             debugPrint('🔔 [FCM InitialMessage] 앱 실행: ${initialMessage.data}');
-            onNotificationTap?.call(initialMessage.data['postId'] ?? initialMessage.data['type']);
+            _emitNotificationTap(
+              encodeTapPayload(
+                postId: initialMessage.data['postId']?.toString() ?? '',
+                type: initialMessage.data['type']?.toString() ?? '',
+              ),
+            );
           }
         } catch (_) {}
 
@@ -233,6 +395,68 @@ class NotificationService {
       debugPrint('🔔 [FCM Request Permission Error]: $e');
       return 'denied';
     }
+  }
+
+  /// 🏔️ 스키장명 ➔ FCM 토픽명 매핑 (예: "비발디파크 (홍천)" / "비발디" ➔ "resort_vivaldi")
+  static String? resolveBaseResortTopic(String resortName) {
+    final norm = resortName
+        .replaceAll(RegExp(r'\([^)]*\)'), '')
+        .replaceAll(RegExp(r'\s+'), '')
+        .replaceAll(RegExp(r'(리조트|파크|스키장)'), '')
+        .trim()
+        .toLowerCase();
+    if (norm.isEmpty) return null;
+    if (norm.contains('곤지암') || norm == 'gonjiam') return 'resort_gonjiam';
+    if (norm.contains('비발디') || norm == 'vivaldi') return 'resort_vivaldi';
+    if (norm.contains('용평') || norm == 'yongpyong') return 'resort_yongpyong';
+    if (norm.contains('휘닉스') || norm == 'phoenix') return 'resort_phoenix';
+    if (norm.contains('하이원') || norm == 'high1') return 'resort_high1';
+    if (norm.contains('웰리힐리') || norm == 'wellihilli') return 'resort_wellihilli';
+    if (norm.contains('지산') || norm == 'jisan') return 'resort_jisan';
+    if (norm.contains('오투') || norm == 'o2') return 'resort_o2';
+    if (norm.contains('엘리시안') || norm == 'elysian') return 'resort_elysian';
+    if (norm.contains('무주') || norm == 'muju') return 'resort_muju';
+    if (norm.contains('알펜시아') || norm == 'alpensia') return 'resort_alpensia';
+    if (norm.contains('오크밸리') || norm == 'oakvalley') return 'resort_oakvalley';
+    if (norm.contains('에덴밸리') || norm == 'edenvalley') return 'resort_edenvalley';
+    return null;
+  }
+
+  static const String _prefSubscribedBaseTopicKey = 'subscribed_base_resort_topic';
+
+  /// 🏔️ 내 베이스 스키장 새 글 FCM 토픽 구독 동기화 (Firestore 읽기 0건 · 완전 무료 $0)
+  /// 기본값 OFF(enabled=false)일 때는 기존 구독 토픽을 즉시 해제합니다.
+  Future<void> syncBaseResortTopicSubscription({
+    required bool enabled,
+    required String resortName,
+  }) async {
+    try {
+      if (Firebase.apps.isEmpty) return;
+      final prefs = await SharedPreferences.getInstance();
+      final prevTopic = prefs.getString(_prefSubscribedBaseTopicKey);
+      final targetTopic = enabled ? resolveBaseResortTopic(resortName) : null;
+
+      if (prevTopic != null && prevTopic.isNotEmpty && prevTopic != targetTopic) {
+        await _fcm.unsubscribeFromTopic(prevTopic);
+        debugPrint('🔔 [BaseResort Topic] 이전 토픽 구독 해제: $prevTopic');
+      }
+
+      if (targetTopic != null && targetTopic.isNotEmpty) {
+        await _fcm.subscribeToTopic(targetTopic);
+        await prefs.setString(_prefSubscribedBaseTopicKey, targetTopic);
+        debugPrint('🔔 [BaseResort Topic] 구독 활성화: $targetTopic');
+      } else {
+        await prefs.remove(_prefSubscribedBaseTopicKey);
+        debugPrint('🔔 [BaseResort Topic] 구독 OFF 상태 유지');
+      }
+    } catch (e) {
+      debugPrint('🔔 [BaseResort Topic Sync Error]: $e');
+    }
+  }
+
+  /// 🚪 로그아웃/탈퇴 시 구독 중인 베이스 스키장 토픽 즉시 해제
+  Future<void> clearBaseResortTopicSubscription() async {
+    await syncBaseResortTopicSubscription(enabled: false, resortName: '');
   }
 
   /// 🎁 이벤트 및 혜택 알림 토픽 구독/해제 토글
@@ -318,6 +542,28 @@ class NotificationService {
     }
   }
 
+  /// 🛡️ 동일 알림 10초 중복 차단 키 통일 (Firestore 리스너 + FCM onMessage 이중 수신 방지)
+  static String buildDedupeKey({
+    required String title,
+    required String body,
+    String? payload,
+  }) {
+    final parsed = parseTapPayload(payload);
+    final postKey = parsed?.postId ?? (payload ?? '').trim();
+    return '${title.trim()}|${body.trim()}|$postKey';
+  }
+
+  bool _shouldSkipDuplicateNotification(String dedupeKey, {int windowMs = 10000}) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    _recentShownKeys.removeWhere((_, ts) => (nowMs - ts) >= windowMs);
+    final prev = _recentShownKeys[dedupeKey];
+    if (prev != null && (nowMs - prev) < windowMs) {
+      return true;
+    }
+    _recentShownKeys[dedupeKey] = nowMs;
+    return false;
+  }
+
   /// 📲 화면 상단에 로컬 알림 배너 즉시 띄우기 & 햅틱 진동 & iOS 홈 화면 배지 숫자 반영
   Future<void> showLocalNotification({
     required String title,
@@ -325,14 +571,12 @@ class NotificationService {
     String? payload,
     int? badgeCount,
   }) async {
-    // 🛡️ 2초 이내 동일 알림 중복 노출 및 다중 진동 방지
-    final dedupeKey = '$title:$body:$payload';
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
-    if (_recentShownKeys.containsKey(dedupeKey) &&
-        (nowMs - _recentShownKeys[dedupeKey]!) < 2500) {
+    // 🛡️ 10초 이내 동일 알림 중복 노출 및 다중 진동 원천 차단 (Firestore + FCM 이중 수신 방어)
+    final dedupeKey = buildDedupeKey(title: title, body: body, payload: payload);
+    if (_shouldSkipDuplicateNotification(dedupeKey)) {
+      debugPrint('🔔 [Dedupe] 중복 로컬 알림 차단: $dedupeKey');
       return;
     }
-    _recentShownKeys[dedupeKey] = nowMs;
 
     const androidDetails = AndroidNotificationDetails(
       'eatsleepride_high_channel',
@@ -415,6 +659,8 @@ class NotificationService {
     int Function()? getBadgeCount,
     bool Function()? isMatchNotificationEnabled,
     bool Function()? isChatNotificationEnabled,
+    bool Function()? isBaseResortNotificationEnabled,
+    String Function()? getHomeResortName,
   }) {
     _realtimeNotificationSub?.cancel();
     if (getBadgeCount != null) {
@@ -470,47 +716,58 @@ class NotificationService {
                   .toList() ??
               [];
           final postId = data['postId'] as String? ?? '';
-
-          // 🎯 수신 대상에 내 UID나 닉네임이 포함되어 있는지 확인
-          bool isTarget = false;
-          if (myUid.isNotEmpty && targetUids.contains(myUid)) isTarget = true;
-          if (myNick.isNotEmpty && targetParticipants.contains(myNick)) isTarget = true;
-          if (myNick.isNotEmpty && targetAuthor == myNick) isTarget = true;
-          if (postId.isNotEmpty && getJoinedPostIds != null) {
-            final joinedIds = getJoinedPostIds();
-            if (joinedIds.contains(postId)) isTarget = true;
-          }
-          if (targetParticipants.isEmpty && targetUids.isEmpty) isTarget = true;
-          // 익명 대화방이거나 상대방이 보낸 대화방 알림인 경우 수신 대상으로 인정
-          if (!isTarget && postId.isNotEmpty && targetParticipants.any((p) => p.startsWith('익명의라이더'))) {
-            isTarget = true;
-          }
-
-          if (!isTarget) continue;
-
-          // 🔕 사용자 개인설정 알림 토글(매칭/채팅) OFF 시 포그라운드 로컬 알림 차단
           final notifType = data['type'] as String? ?? 'notification';
-          if (notifType == 'chat_message') {
-            if (isChatNotificationEnabled != null && !isChatNotificationEnabled()) {
+
+          // 🏔️ 내 베이스 스키장 새 글 알림: 반드시 알림 설정이 ON이고 베이스 스키장이 일치할 때만 수신
+          if (notifType == 'base_resort_post') {
+            if (isBaseResortNotificationEnabled == null || !isBaseResortNotificationEnabled()) {
               continue;
             }
-          } else if (notifType != 'event' && notifType != 'healthcheck') {
-            if (isMatchNotificationEnabled != null && !isMatchNotificationEnabled()) {
+            final postResort = data['resortName'] as String? ?? '';
+            final myBaseResort = getHomeResortName?.call() ?? '';
+            String normResort(String s) => s
+                .replaceAll(RegExp(r'\([^)]*\)'), '')
+                .replaceAll(RegExp(r'\s+'), '')
+                .replaceAll(RegExp(r'(리조트|파크|스키장)'), '')
+                .trim()
+                .toLowerCase();
+            final na = normResort(postResort);
+            final nb = normResort(myBaseResort);
+            if (na.length < 2 || nb.length < 2 || !(na == nb || na.contains(nb) || nb.contains(na))) {
               continue;
+            }
+          } else {
+            // 🎯 수신 대상 엄격 검증 (빈 수신자·타인 익명방 오발송 원천 차단)
+            final joinedIds = getJoinedPostIds?.call() ?? const <String>[];
+            final isTarget = shouldDeliverForegroundNotification(
+              notifType: notifType,
+              myUid: myUid,
+              myNick: myNick,
+              senderUid: senderUid,
+              sender: sender,
+              targetUids: targetUids,
+              targetParticipants: targetParticipants,
+              targetAuthor: targetAuthor,
+              postId: postId,
+              joinedPostIds: joinedIds,
+            );
+
+            if (!isTarget) continue;
+
+            // 🔕 사용자 개인설정 알림 토글(매칭/채팅) OFF 시 포그라운드 로컬 알림 차단
+            if (notifType == 'chat_message' || notifType == 'free_comment') {
+              if (isChatNotificationEnabled != null && !isChatNotificationEnabled()) {
+                continue;
+              }
+            } else if (notifType != 'event' && notifType != 'healthcheck') {
+              if (isMatchNotificationEnabled != null && !isMatchNotificationEnabled()) {
+                continue;
+              }
             }
           }
 
           final title = data['title'] as String? ?? '같이타요 알림';
           final body = data['body'] as String? ?? '';
-
-          // 중복 발송 방지 (3초 이내 동일 알림 중복 무시)
-          final dedupeKey = '$title:$body:$postId';
-          final nowMs = DateTime.now().millisecondsSinceEpoch;
-          if (_recentShownKeys.containsKey(dedupeKey) &&
-              (nowMs - _recentShownKeys[dedupeKey]!) < 3000) {
-            continue;
-          }
-          _recentShownKeys[dedupeKey] = nowMs;
 
           debugPrint('🔔 [Cross-Device Notification] 수신 알림 트리거: $title - $body');
 
@@ -518,11 +775,11 @@ class NotificationService {
           showLocalNotification(
             title: title,
             body: body,
-            payload: postId,
+            payload: encodeTapPayload(postId: postId, type: notifType),
             badgeCount: currentBadge,
           );
 
-          if (postId.isNotEmpty) {
+          if (postId.isNotEmpty && notifType == 'chat_message') {
             onChatMessageReceived?.call(postId, title, body);
           }
         }

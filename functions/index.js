@@ -36,8 +36,102 @@ exports.sendPushOnNotification = functions
       return;
     }
 
+    // 🏔️ 내 베이스 스키장 새 글 알림 (같이타요 · 뉴비존 대상, 4인 파티/랜덤 매칭 제외)
+    // FCM 토픽 방식(resort_<id>)으로 단 1회 발송 -> Firestore users 읽기 0건, 비용 $0 (요금 폭탄 원천 차단!)
+    if (type === "base_resort_post") {
+      const resolveResortTopic = (s) => {
+        const norm = String(s || "")
+          .replace(/\([^)]*\)/g, "")
+          .replace(/\s+/g, "")
+          .replace(/(리조트|파크|스키장)/g, "")
+          .trim()
+          .toLowerCase();
+        if (!norm) return "";
+        if (norm.includes("곤지암") || norm === "gonjiam") return "resort_gonjiam";
+        if (norm.includes("비발디") || norm === "vivaldi") return "resort_vivaldi";
+        if (norm.includes("용평") || norm === "yongpyong") return "resort_yongpyong";
+        if (norm.includes("휘닉스") || norm === "phoenix") return "resort_phoenix";
+        if (norm.includes("하이원") || norm === "high1") return "resort_high1";
+        if (norm.includes("웰리힐리") || norm === "wellihilli") return "resort_wellihilli";
+        if (norm.includes("지산") || norm === "jisan") return "resort_jisan";
+        if (norm.includes("오투") || norm === "o2") return "resort_o2";
+        if (norm.includes("엘리시안") || norm === "elysian") return "resort_elysian";
+        if (norm.includes("무주") || norm === "muju") return "resort_muju";
+        if (norm.includes("알펜시아") || norm === "alpensia") return "resort_alpensia";
+        if (norm.includes("오크밸리") || norm === "oakvalley") return "resort_oakvalley";
+        if (norm.includes("에덴밸리") || norm === "edenvalley") return "resort_edenvalley";
+        return "";
+      };
+
+      const resortTopic =
+        (typeof data.resortTopic === "string" && data.resortTopic.startsWith("resort_"))
+          ? data.resortTopic
+          : resolveResortTopic(data.resortName);
+
+      if (!resortTopic) {
+        logger.info(`[Base Resort Topic] 유효한 토픽 없음: resortName="${data.resortName || ""}"`);
+        return;
+      }
+
+      const topicMessage = {
+        topic: resortTopic,
+        notification: {
+          title: title,
+          body: body,
+        },
+        android: {
+          priority: "high",
+          notification: {
+            channelId: "eatsleepride_high_channel",
+            sound: "default",
+            defaultSound: true,
+            defaultVibrateTimings: true,
+            notificationCount: 1,
+            clickAction: "FLUTTER_NOTIFICATION_CLICK",
+          },
+        },
+        apns: {
+          headers: {
+            "apns-priority": "10",
+            "apns-push-type": "alert",
+            "apns-topic": "com.tlskals.eatsleepride",
+          },
+          payload: {
+            aps: {
+              alert: {
+                title: title,
+                body: body,
+              },
+              badge: 1,
+              sound: "default",
+              "content-available": 1,
+              "mutable-content": 1,
+            },
+          },
+        },
+        data: {
+          postId: String(postId),
+          type: "base_resort_post",
+          resortName: String(data.resortName || ""),
+          resortTopic: String(resortTopic),
+          senderUid: String(senderUid),
+          title: String(title),
+          body: String(body),
+          click_action: "FLUTTER_NOTIFICATION_CLICK",
+        },
+      };
+
+      try {
+        const messageId = await admin.messaging().send(topicMessage);
+        logger.info(`[Base Resort Topic] 토픽 발송 성공: topic="${resortTopic}", messageId=${messageId} (Firestore users 읽기 0건)`);
+      } catch (err) {
+        logger.error(`[Base Resort Topic Error] 토픽 발송 실패: topic="${resortTopic}"`, err);
+      }
+      return;
+    }
+
     // 수신자 UID 목록이 비어있는 경우 (1) postId가 있으면 gatherings 문서에서 참가자/방장 UID 직접 조회
-    if (targetUids.length === 0 && postId) {
+    if (type !== "base_resort_post" && targetUids.length === 0 && postId) {
       try {
         const gatheringDoc = await db.collection("gatherings").doc(postId).get();
         if (gatheringDoc.exists) {
@@ -55,7 +149,7 @@ exports.sendPushOnNotification = functions
     }
 
     // (2) 닉네임 목록(targetParticipants)이 있는 경우 유저 닉네임으로 역조회
-    if (targetUids.length === 0) {
+    if (type !== "base_resort_post" && targetUids.length === 0) {
       const targetParticipants = Array.isArray(data.targetParticipants)
         ? data.targetParticipants
         : data.targetAuthor
@@ -90,13 +184,15 @@ exports.sendPushOnNotification = functions
       if (userDoc.exists) {
         const userData = userDoc.data();
         // 🔕 사용자 개인설정 알림 토글 반영 (필드 미존재 시 기본 허용)
-        if (type === "chat_message" && userData?.chatNotification === false) {
-          logger.info(`[Push Skip] 채팅 알림 OFF 유저 제외: uid=${uid}`);
+        if ((type === "chat_message" || type === "free_comment") && userData?.chatNotification === false) {
+          logger.info(`[Push Skip] 채팅/댓글 알림 OFF 유저 제외: uid=${uid}, type=${type}`);
           continue;
         }
         if (
           type !== "chat_message" &&
+          type !== "free_comment" &&
           type !== "event" &&
+          type !== "base_resort_post" &&
           userData?.matchNotification === false
         ) {
           logger.info(`[Push Skip] 매칭·뉴비존 알림 OFF 유저 제외: uid=${uid}, type=${type}`);

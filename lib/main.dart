@@ -14,6 +14,22 @@ import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
 import 'screens/newbie_zone_screen.dart';
+import 'screens/free_board_screen.dart';
+import 'screens/chat_room_list_screen.dart';
+
+/// 🏔️ 스키장 이름 정규화 비교 (예: "비발디파크 (홍천)" ⇔ "비발디", "하이원리조트 (정선)" ⇔ "하이원")
+bool isSameSkiResortName(String a, String b) {
+  String norm(String s) => s
+      .replaceAll(RegExp(r'\([^)]*\)'), '')
+      .replaceAll(RegExp(r'\s+'), '')
+      .replaceAll(RegExp(r'(리조트|파크|스키장)'), '')
+      .trim()
+      .toLowerCase();
+  final na = norm(a);
+  final nb = norm(b);
+  if (na.length < 2 || nb.length < 2) return false;
+  return na == nb || na.contains(nb) || nb.contains(na);
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +83,8 @@ class MyApp extends StatelessWidget {
 // -------------------------------------------------------------
 
 final ValueNotifier<int> gUnreadChatCountNotifier = ValueNotifier<int>(0);
+final Map<String, int> gUnreadCountByPostId = <String, int>{};
+String? gActiveChatPostId;
 
 class SkiWebcam {
   final String name;
@@ -445,6 +463,11 @@ class RidePost {
   final DateTime? targetDate;
   int pendingApplicationCount;
 
+  // 💬 카카오톡형 대화방 목록 미리보기 메타데이터 (추가 Firestore 읽기 0건)
+  String? lastMessageText;
+  String? lastMessageSender;
+  DateTime? lastMessageAt;
+
   RidePost({
     required this.id,
     this.authorUid,
@@ -483,6 +506,9 @@ class RidePost {
     this.growthGoal = '',
     this.targetDate,
     this.pendingApplicationCount = 0,
+    this.lastMessageText,
+    this.lastMessageSender,
+    this.lastMessageAt,
   })  : createdAt = createdAt ?? DateTime.now(),
         participantNames = participantNames ?? [authorName],
         participantUids = participantUids ?? (authorUid != null ? [authorUid] : []),
@@ -675,6 +701,7 @@ class UserProfile {
   List<String> blockedUsers; // 차단한 사용자 닉네임 목록
   bool matchNotification; // 🌱 뉴비존 신청·수락 및 동행·파티 매칭 알림 수신 여부
   bool chatNotification; // 💬 대화방 새 채팅 메시지 알림 수신 여부
+  bool baseResortNotification; // 🏔️ 내 베이스 스키장 새 글(같이타요·뉴비존, 매칭 제외) 푸시 알림 (기본 OFF, 설정 필수)
   bool eventNotification; // 🎁 시즌 이벤트 및 혜택 알림 수신 동의 여부 (정보통신망법)
   DateTime? eventConsentDate; // 수신 동의/변경 일시
   DateTime? lastSnowPointDate;
@@ -789,6 +816,7 @@ class UserProfile {
     List<String>? blockedUsers,
     this.matchNotification = true,
     this.chatNotification = true,
+    this.baseResortNotification = false,
     this.eventNotification = true,
     this.eventConsentDate,
     this.lastSnowPointDate,
@@ -922,6 +950,7 @@ class UserProfile {
       'blockedUsers': blockedUsers,
       'matchNotification': matchNotification,
       'chatNotification': chatNotification,
+      'baseResortNotification': baseResortNotification,
       'eventNotification': eventNotification,
       'eventConsentDate': eventConsentDate?.toIso8601String(),
       'lastSnowPointDate': lastSnowPointDate?.toIso8601String(),
@@ -966,6 +995,7 @@ class UserProfile {
           .toList(),
       matchNotification: json['matchNotification'] ?? true,
       chatNotification: json['chatNotification'] ?? true,
+      baseResortNotification: json['baseResortNotification'] ?? false,
       eventNotification: json['eventNotification'] ?? true,
       eventConsentDate: json['eventConsentDate'] != null
           ? DateTime.tryParse(json['eventConsentDate'])
@@ -2491,8 +2521,12 @@ class _MainScreenState extends State<MainScreen> {
   late int _hubSubTabIndex;
   String _newbieInitialMode = 'all';
   int _newbieModeTick = 0;
+  int _loungeSubTabIndex = 0;
+  int _loungeSubTabTick = 0;
   StreamSubscription<List<RidePost>>? _postsSubscription;
   StreamSubscription<List<RideReview>>? _reviewsSubscription;
+  String? _lastHandledNotifPostId;
+  int _lastHandledNotifMs = 0;
 
   @override
   void initState() {
@@ -2519,13 +2553,113 @@ class _MainScreenState extends State<MainScreen> {
 
     // 🔔 기기 간 실시간 푸시 알림 리스너 시작 (상대방 알림만 수신)
     _startOrUpdateNotificationListener();
+    NotificationService.instance.onChatMessageReceived = _handleIncomingChatUnread;
     gCurrentUserNotifier.addListener(_startOrUpdateNotificationListener);
 
     // 🛡️ Apple Guideline 1.2: 앱 최초 실행 시 EULA 및 커뮤니티 클린 가이드라인 명시적 동의 모달
+    // 🎯 푸시 알림 클릭 핸들러 등록 (앱 종료 상태 콜드스타트 대기 페이로드 즉시 처리 포함)
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.registerNotificationTapHandler(_handleNotificationTap);
       _checkFirstLaunchEulaConsent();
       _checkDailyAttendance();
     });
+  }
+
+  void _handleIncomingChatUnread(String postId, String title, String body) {
+    if (postId.isEmpty || gActiveChatPostId == postId) return;
+    final nextCount = (gUnreadCountByPostId[postId] ?? 0) + 1;
+    gUnreadCountByPostId[postId] = nextCount;
+    bool updated = false;
+    for (final p in gRidePosts) {
+      if (p.id == postId) {
+        p.unreadCount = nextCount;
+        updated = true;
+        break;
+      }
+    }
+    if (updated) {
+      gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+      gUnreadChatCountNotifier.value =
+          gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount);
+    }
+  }
+
+  /// 🔔 푸시 알림 클릭 시 해당 대화방(또는 게시글 상세)으로 다이렉트 이동
+  Future<void> _handleNotificationTap(String? rawPayload) async {
+    final target = NotificationService.parseTapPayload(rawPayload);
+    if (target == null || target.postId.isEmpty || !mounted) return;
+
+    // 1.5초 이내 동일 대상 중복 네비게이션 방지
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (_lastHandledNotifPostId == target.postId && (nowMs - _lastHandledNotifMs) < 1500) {
+      return;
+    }
+    _lastHandledNotifPostId = target.postId;
+    _lastHandledNotifMs = nowMs;
+
+    // 콜드스타트 직후 유저 세션 복원 대기 (최대 1.5초)
+    int waitRetry = 0;
+    while (gCurrentUser == null && waitRetry < 10) {
+      await Future.delayed(const Duration(milliseconds: 150));
+      waitRetry++;
+      if (!mounted) return;
+    }
+
+    // 1) 자유게시판 댓글 알림 ➔ 자유게시판 상세 화면 직행
+    if (target.type == 'free_comment') {
+      final freePost = await AppFirebaseService.instance.getFreePostById(target.postId);
+      if (!mounted) return;
+      if (freePost == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('삭제되었거나 찾을 수 없는 게시글입니다.')),
+        );
+        return;
+      }
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => FreePostDetailScreen(post: freePost)),
+      );
+      return;
+    }
+
+    // 2) 같이타요 / 뉴비존 / 4인 파티 알림 ➔ 캐시 우선 조회 후 Firestore 단건 조회
+    RidePost? post;
+    for (final p in gRidePosts) {
+      if (p.id == target.postId) {
+        post = p;
+        break;
+      }
+    }
+    post ??= await AppFirebaseService.instance.getRidePostById(target.postId);
+    if (!mounted) return;
+
+    if (post == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('종료되었거나 삭제된 대화방입니다.')),
+      );
+      return;
+    }
+
+    final routeType = NotificationService.resolveTargetRouteType(
+      target.type,
+      canAccessChat: post.canAccessChat,
+    );
+
+    if (routeType == 'chat_room') {
+      if (gActiveChatPostId == post.id) return;
+      final chatPost = post;
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ChatRoomScreen(post: chatPost)),
+      ).then((_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      final detailPost = post;
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => RidePostDetailScreen(post: detailPost)),
+      ).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   Future<void> _checkFirstLaunchEulaConsent() async {
@@ -2676,12 +2810,22 @@ class _MainScreenState extends State<MainScreen> {
       getBadgeCount: () => gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount),
       isMatchNotificationEnabled: () => gCurrentUser?.matchNotification ?? true,
       isChatNotificationEnabled: () => gCurrentUser?.chatNotification ?? true,
+      isBaseResortNotificationEnabled: () => gCurrentUser?.baseResortNotification ?? false,
+      getHomeResortName: () => gCurrentUser?.homeResort ?? '',
     );
     NotificationService.instance.syncTokenForUser(gCurrentUser?.id);
+    unawaited(NotificationService.instance.syncBaseResortTopicSubscription(
+      enabled: gCurrentUser?.baseResortNotification ?? false,
+      resortName: gCurrentUser?.homeResort ?? '',
+    ));
   }
 
   @override
   void dispose() {
+    NotificationService.instance.unregisterNotificationTapHandler(_handleNotificationTap);
+    if (NotificationService.instance.onChatMessageReceived == _handleIncomingChatUnread) {
+      NotificationService.instance.onChatMessageReceived = null;
+    }
     gCurrentUserNotifier.removeListener(_startOrUpdateNotificationListener);
     _postsSubscription?.cancel();
     _reviewsSubscription?.cancel();
@@ -2691,7 +2835,12 @@ class _MainScreenState extends State<MainScreen> {
   void _navigateToTab(int tabIndex, {int subTabIndex = 0, String? newbieMode}) {
     setState(() {
       _currentIndex = tabIndex;
-      _hubSubTabIndex = subTabIndex;
+      if (tabIndex == 1) {
+        _hubSubTabIndex = subTabIndex;
+      } else if (tabIndex == 3) {
+        _loungeSubTabIndex = subTabIndex;
+        _loungeSubTabTick++;
+      }
       if (newbieMode != null) {
         _newbieInitialMode = newbieMode;
         _newbieModeTick++;
@@ -2719,6 +2868,22 @@ class _MainScreenState extends State<MainScreen> {
     }).length;
   }
 
+  bool get _hasBottomRightWriteFab {
+    if (_currentIndex == 1 && _hubSubTabIndex == 0) return true;
+    if (_currentIndex == 2) return true;
+    if (_currentIndex == 3 && _loungeSubTabIndex == 1) return true;
+    return false;
+  }
+
+  void _openChatRoomListScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ChatRoomListScreen()),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final screens = [
@@ -2727,19 +2892,76 @@ class _MainScreenState extends State<MainScreen> {
       ),
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,
+        onSubTabChanged: (idx) {
+          if (mounted && _hubSubTabIndex != idx) {
+            setState(() => _hubSubTabIndex = idx);
+          }
+        },
       ),
       NewbieZoneScreen(
         initialMode: _newbieInitialMode,
         modeChangeTick: _newbieModeTick,
       ),
-      const ResortInfoScreen(),
+      LoungeHubScreen(
+        initialSubTabIndex: _loungeSubTabIndex,
+        subTabTick: _loungeSubTabTick,
+        onSubTabChanged: (idx) {
+          if (mounted && _loungeSubTabIndex != idx) {
+            setState(() => _loungeSubTabIndex = idx);
+          }
+        },
+      ),
       const SettingsScreen(),
     ];
 
     return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
+      body: Stack(
+        children: [
+          IndexedStack(
+            index: _currentIndex,
+            children: screens,
+          ),
+          // 💬 참여 중인 대화방이 있을 경우 설정화면(Tab 4)을 제외한 모든 화면 우측 하단에 고정 플로팅 버튼 노출
+          if (_currentIndex != 4)
+            ValueListenableBuilder<List<RidePost>>(
+              valueListenable: gRidePostsNotifier,
+              builder: (context, currentPosts, _) {
+                final joinedPosts = currentPosts.where((p) => p.canAccessChat).toList();
+                if (joinedPosts.isEmpty) return const SizedBox.shrink();
+                final totalUnreadCount = joinedPosts.fold<int>(0, (sum, p) => sum + p.unreadCount);
+                final bottomOffset = _hasBottomRightWriteFab ? 84.0 : 16.0;
+
+                final fab = FloatingActionButton(
+                  key: const ValueKey('global_floating_chat_button'),
+                  heroTag: 'global_floating_chat_button',
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF2563EB),
+                  elevation: 4,
+                  shape: const CircleBorder(side: BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                  onPressed: _openChatRoomListScreen,
+                  tooltip: '참여 중인 대화방 목록',
+                  child: const Icon(Icons.chat_bubble_rounded),
+                );
+
+                return AnimatedPositioned(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  right: 16,
+                  bottom: bottomOffset,
+                  child: totalUnreadCount > 0
+                      ? Badge(
+                          label: Text(
+                            totalUnreadCount > 99 ? '99+' : '$totalUnreadCount',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          backgroundColor: Colors.redAccent,
+                          child: fab,
+                        )
+                      : fab,
+                );
+              },
+            ),
+        ],
       ),
       bottomNavigationBar: ValueListenableBuilder<List<RidePost>>(
         valueListenable: gRidePostsNotifier,
@@ -2784,7 +3006,7 @@ class _MainScreenState extends State<MainScreen> {
               const NavigationDestination(
                 icon: Icon(Icons.landscape_outlined),
                 selectedIcon: Icon(Icons.landscape_rounded),
-                label: '스키장 정보',
+                label: '라운지',
               ),
               const NavigationDestination(
                 icon: Icon(Icons.person_outline),
@@ -4641,10 +4863,12 @@ class _HomeScreenState extends State<HomeScreen> {
 // -------------------------------------------------------------
 class RideTogetherHubScreen extends StatefulWidget {
   final int initialSubTabIndex;
+  final ValueChanged<int>? onSubTabChanged;
 
   const RideTogetherHubScreen({
     super.key,
     this.initialSubTabIndex = 0,
+    this.onSubTabChanged,
   });
 
   @override
@@ -4664,6 +4888,9 @@ class _RideTogetherHubScreenState extends State<RideTogetherHubScreen>
       initialIndex: widget.initialSubTabIndex.clamp(0, 1),
     );
     _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        widget.onSubTabChanged?.call(_tabController.index);
+      }
       if (mounted) setState(() {});
     });
   }
@@ -4843,9 +5070,6 @@ class _RidePostListViewState extends State<RidePostListView> {
     }).length;
   }
 
-  List<RidePost> get _myJoinedPosts =>
-      gRidePosts.where((p) => p.canAccessChat).toList();
-
   void _showBlockUserDialog(String nickname, {String? targetUid}) {
     final blockTarget = (targetUid != null && targetUid.isNotEmpty) ? targetUid : nickname;
     showDialog(
@@ -4884,83 +5108,6 @@ class _RidePostListViewState extends State<RidePostListView> {
           ),
         ],
       ),
-    );
-  }
-
-  void _openMyChatRoomsModal() {
-    final joined = _myJoinedPosts;
-    if (joined.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('현재 참여 중인 대화방이 없습니다. 글을 작성하거나 참가해보세요!')),
-      );
-      return;
-    }
-
-    if (joined.length == 1) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => ChatRoomScreen(post: joined.first)),
-      ).then((_) => setState(() {}));
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Icon(Icons.mark_chat_unread_rounded, color: Color(0xFF2563EB), size: 20),
-                    SizedBox(width: 8),
-                    Text('참여 중인 대화방 목록', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ...joined.map((post) {
-                  return ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.12),
-                      child: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2563EB), size: 18),
-                    ),
-                    title: Text(post.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14), maxLines: 1),
-                    subtitle: Text('${post.resortName.split(' ')[0]} • ${post.currentMembers}/${post.maxMembers + 1}명', style: const TextStyle(fontSize: 12)),
-                    trailing: post.unreadCount > 0
-                        ? Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.redAccent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${post.unreadCount}',
-                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                            ),
-                          )
-                        : const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => ChatRoomScreen(post: post)),
-                      ).then((_) => setState(() {}));
-                    },
-                  );
-                }),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -5523,9 +5670,6 @@ class _RidePostListViewState extends State<RidePostListView> {
           return bTime.compareTo(aTime);
         });
 
-        final joinedPosts = currentPosts.where((p) => p.canAccessChat).toList();
-        final totalUnreadCount = joinedPosts.fold<int>(0, (sum, p) => sum + p.unreadCount);
-
         return Scaffold(
           body: Column(
             children: [
@@ -5569,52 +5713,17 @@ class _RidePostListViewState extends State<RidePostListView> {
               ),
             ],
           ),
-          floatingActionButton: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              if (joinedPosts.isNotEmpty) ...[
-                if (totalUnreadCount > 0)
-                  Badge(
-                    label: Text('$totalUnreadCount', style: const TextStyle(fontWeight: FontWeight.bold)),
-                    backgroundColor: Colors.redAccent,
-                    child: FloatingActionButton(
-                      heroTag: 'floating_chat_button_hub',
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF2563EB),
-                      elevation: 4,
-                      shape: const CircleBorder(side: BorderSide(color: Color(0xFF2563EB), width: 1.5)),
-                      onPressed: _openMyChatRoomsModal,
-                      tooltip: '참여 중인 대화방 바로가기',
-                      child: const Icon(Icons.chat_bubble_rounded),
-                    ),
-                  )
-                else
-                  FloatingActionButton(
-                    heroTag: 'floating_chat_button_hub',
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF2563EB),
-                    elevation: 4,
-                    shape: const CircleBorder(side: BorderSide(color: Color(0xFF2563EB), width: 1.5)),
-                    onPressed: _openMyChatRoomsModal,
-                    tooltip: '참여 중인 대화방 바로가기',
-                    child: const Icon(Icons.chat_bubble_rounded),
-                  ),
-                const SizedBox(height: 12),
-              ],
-              FloatingActionButton.extended(
-                heroTag: 'floating_write_button_hub',
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
-                onPressed: () => tryOpenWriteRidePostScreen(
-                  context,
-                  initialResortName: _selectedResort != '전체' ? _selectedResort : null,
-                  onPostCreated: () => setState(() {}),
-                ),
-                icon: const Icon(Icons.edit),
-                label: const Text('글쓰기', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ],
+          floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'floating_write_button_hub',
+            backgroundColor: const Color(0xFF2563EB),
+            foregroundColor: Colors.white,
+            onPressed: () => tryOpenWriteRidePostScreen(
+              context,
+              initialResortName: _selectedResort != '전체' ? _selectedResort : null,
+              onPostCreated: () => setState(() {}),
+            ),
+            icon: const Icon(Icons.edit),
+            label: const Text('글쓰기', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         );
       },
@@ -8872,7 +8981,9 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
 // 탭 3: 스키장 정보 (3열 그리드 + 실시간 날씨 API + 실시간 웹캠)
 // -------------------------------------------------------------
 class ResortInfoScreen extends StatefulWidget {
-  const ResortInfoScreen({super.key});
+  final bool embeddedInHub;
+
+  const ResortInfoScreen({super.key, this.embeddedInHub = false});
 
   @override
   State<ResortInfoScreen> createState() => _ResortInfoScreenState();
@@ -9451,6 +9562,36 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final grid = RefreshIndicator(
+      onRefresh: () async {
+        _loadAllWeathers(forceRefresh: true);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('전체 스키장 실시간 날씨를 갱신했습니다.')),
+          );
+        }
+      },
+      child: GridView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.68,
+        ),
+        itemCount: kSkiResorts.length,
+        itemBuilder: (context, index) {
+          final resort = kSkiResorts[index];
+          final weather = _weathers[resort.id];
+          return _buildResortGridCard(context, resort, weather);
+        },
+      ),
+    );
+
+    if (widget.embeddedInHub) {
+      return grid;
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -9495,21 +9636,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
           ),
         ],
       ),
-      body: GridView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.68,
-        ),
-        itemCount: kSkiResorts.length,
-        itemBuilder: (context, index) {
-          final resort = kSkiResorts[index];
-          final weather = _weathers[resort.id];
-          return _buildResortGridCard(context, resort, weather);
-        },
-      ),
+      body: grid,
     );
   }
 
@@ -10564,6 +10691,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   bool _matchNotification = true;
   bool _chatNotification = true;
+  bool _baseResortNotification = false;
   bool _eventNotification = true;
   String _osNotificationStatus = 'authorized'; // 'authorized' | 'provisional' | 'denied' | 'notDetermined'
 
@@ -10598,6 +10726,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   void _syncNotificationFlagsFromUser() {
     _matchNotification = gCurrentUser?.matchNotification ?? true;
     _chatNotification = gCurrentUser?.chatNotification ?? true;
+    _baseResortNotification = gCurrentUser?.baseResortNotification ?? false;
     _eventNotification = gCurrentUser?.eventNotification ?? true;
   }
 
@@ -10638,6 +10767,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     required bool enabled,
     bool? match,
     bool? chat,
+    bool? baseResort,
   }) async {
     setState(() {
       if (match != null) {
@@ -10647,6 +10777,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       if (chat != null) {
         _chatNotification = chat;
         if (gCurrentUser != null) gCurrentUser!.chatNotification = chat;
+      }
+      if (baseResort != null) {
+        _baseResortNotification = baseResort;
+        if (gCurrentUser != null) gCurrentUser!.baseResortNotification = baseResort;
       }
     });
 
@@ -10659,6 +10793,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       } else {
         await NotificationService.instance.syncTokenForUser(gCurrentUser?.id);
       }
+    }
+
+    if (baseResort != null) {
+      await NotificationService.instance.syncBaseResortTopicSubscription(
+        enabled: baseResort,
+        resortName: gCurrentUser?.homeResort ?? '',
+      );
     }
 
     if (gCurrentUser != null) {
@@ -11064,6 +11205,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                           user.homeResort = resort.shortName;
                         });
                         AppFirebaseService.instance.saveUserProfile(user);
+                        unawaited(NotificationService.instance.syncBaseResortTopicSubscription(
+                          enabled: user.baseResortNotification,
+                          resortName: user.homeResort,
+                        ));
                         Navigator.pop(context);
                       },
                     );
@@ -12524,6 +12669,22 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               label: '새 채팅 메시지 알림',
               enabled: val,
               chat: val,
+            ),
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          SwitchListTile(
+            secondary: const Icon(Icons.landscape_rounded, color: Color(0xFF7C3AED)),
+            title: const Text('내 베이스 스키장 새 글 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              '[${gCurrentUser?.homeResort ?? '비발디파크'}] 새 같이타요·뉴비존 글 등록 시 알림 (4인 파티 제외)',
+              style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+            ),
+            value: _baseResortNotification,
+            activeThumbColor: const Color(0xFF7C3AED),
+            onChanged: (val) => _persistNotificationSetting(
+              label: '[${gCurrentUser?.homeResort ?? '내 베이스'}] 새 글 알림',
+              enabled: val,
+              baseResort: val,
             ),
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
@@ -13992,9 +14153,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   @override
   void initState() {
     super.initState();
+    gActiveChatPostId = widget.post.id;
+    gUnreadCountByPostId[widget.post.id] = 0;
     widget.post.unreadCount = 0;
+    for (final p in gRidePosts) {
+      if (p.id == widget.post.id) p.unreadCount = 0;
+    }
     final unreadTotal = gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount);
     gUnreadChatCountNotifier.value = unreadTotal;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+    });
     if (unreadTotal == 0) {
       NotificationService.instance.clearAllNotificationsAndBadge();
     }
@@ -14008,12 +14177,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         final pUids = List<String>.from(data['participantUids'] ?? []);
         final membersCount = (data['currentMembers'] as num?)?.toInt() ?? pNames.length;
         final refillNeeded = (data['needsRefill'] as bool?) ?? false;
+        final memberLeft = (data['hasMemberLeft'] as bool?) ?? widget.post.hasMemberLeft;
 
         setState(() {
           widget.post.participantNames = pNames;
           widget.post.participantUids = pUids;
           widget.post.currentMembers = membersCount;
           widget.post.needsRefill = refillNeeded;
+          widget.post.hasMemberLeft = memberLeft;
         });
       });
     }
@@ -14021,12 +14192,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   void dispose() {
+    if (gActiveChatPostId == widget.post.id) {
+      gActiveChatPostId = null;
+    }
     _postDocSub?.cancel();
     _msgController.dispose();
     _scrollController.dispose();
+    gUnreadCountByPostId[widget.post.id] = 0;
     widget.post.unreadCount = 0;
+    for (final p in gRidePosts) {
+      if (p.id == widget.post.id) p.unreadCount = 0;
+    }
     final unreadTotal = gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount);
     gUnreadChatCountNotifier.value = unreadTotal;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+    });
     if (unreadTotal == 0) {
       NotificationService.instance.clearAllNotificationsAndBadge();
     }
@@ -14113,16 +14294,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final myUid = AppFirebaseService.instance.currentUid;
     targetUids.remove(myUid);
 
-    NotificationService.instance.notifyRider(
-      senderNickname: myNickname,
-      targetAuthorName: widget.post.authorName,
-      targetParticipants: targetParticipants,
-      targetUids: targetUids.isNotEmpty ? targetUids : null,
-      title: '💬 [${widget.post.resortName.split(' ')[0]}] 새 메시지',
-      body: '$myNickname: $text',
-      type: 'chat_message',
-      postId: widget.post.id,
-    );
+    // 🔔 대화방에 나 외의 실제 수신자가 있을 때만 알림 문서 기록 (혼자 있는 방 메시지 오발송·불필요 과금 원천 차단)
+    if (targetUids.isNotEmpty || targetParticipants.isNotEmpty) {
+      NotificationService.instance.notifyRider(
+        senderNickname: myNickname,
+        targetAuthorName: widget.post.authorName,
+        targetParticipants: targetParticipants,
+        targetUids: targetUids.isNotEmpty ? targetUids : null,
+        title: '💬 [${widget.post.resortName.split(' ')[0]}] 새 메시지',
+        body: '$myNickname: $text',
+        type: 'chat_message',
+        postId: widget.post.id,
+      );
+    }
 
     _msgController.clear();
 
@@ -14497,6 +14681,42 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
+  void _bumpFromChatRoom() {
+    final post = widget.post;
+    final now = DateTime.now();
+    if (post.bumpedAt != null) {
+      final diff = now.difference(post.bumpedAt!);
+      if (diff.inMinutes < 5) {
+        final remainingMin = 5 - diff.inMinutes;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.grey.shade800,
+            content: Text('게시글 끌어올리기는 5분 간격으로 가능합니다. (약 $remainingMin분 후 가능)'),
+          ),
+        );
+        return;
+      }
+    }
+    setState(() {
+      post.bumpedAt = now;
+    });
+    for (final p in gRidePosts) {
+      if (p.id.isNotEmpty && p.id == post.id) {
+        p.bumpedAt = now;
+      }
+    }
+    gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+    if (post.id.isNotEmpty) {
+      AppFirebaseService.instance.bumpRidePost(post.id, now);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        backgroundColor: Color(0xFF1E3A8A),
+        content: Text('⚡ 모집글을 목록 최상단으로 끌어올렸습니다! 새 메이트를 기다려보세요.'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isRandomMatch = widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭');
@@ -14693,6 +14913,88 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           elevation: 0,
                         ),
                       ),
+                    ],
+                  ),
+                )
+              else if (!isRandomMatch && widget.post.currentMembers <= 1)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: widget.post.hasMemberLeft
+                        ? const Color(0xFFFFFBEB)
+                        : const Color(0xFFEFF6FF),
+                    border: Border(
+                      bottom: BorderSide(
+                        color: widget.post.hasMemberLeft
+                            ? Colors.amber.shade200
+                            : const Color(0xFFBFDBFE),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        widget.post.hasMemberLeft
+                            ? Icons.refresh_rounded
+                            : Icons.hourglass_empty_rounded,
+                        size: 18,
+                        color: widget.post.hasMemberLeft
+                            ? const Color(0xFFD97706)
+                            : const Color(0xFF2563EB),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.post.hasMemberLeft
+                                  ? '상대방이 퇴장해 모집이 자동으로 다시 열렸어요'
+                                  : '아직 참여한 메이트가 없어요',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: widget.post.hasMemberLeft
+                                    ? const Color(0xFFB45309)
+                                    : const Color(0xFF1E3A8A),
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              widget.post.hasMemberLeft
+                                  ? '글을 새로 쓰지 않아도 새 메이트가 참여할 수 있어요.'
+                                  : '미리 공지를 남길 수 있으며, 참여자가 들어오면 알림을 보내드려요.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: widget.post.hasMemberLeft
+                                    ? const Color(0xFF92400E)
+                                    : Colors.blue.shade800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (widget.post.isAuthor) ...[
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: _bumpFromChatRoom,
+                          icon: const Icon(Icons.bolt_rounded, size: 14),
+                          label: const Text(
+                            '끌어올리기',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: widget.post.hasMemberLeft
+                                ? const Color(0xFFD97706)
+                                : const Color(0xFF2563EB),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 )

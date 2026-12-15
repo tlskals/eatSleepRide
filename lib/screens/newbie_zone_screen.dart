@@ -278,70 +278,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
     );
   }
 
-  void _openMyNewbieChatRoomsModal(List<RidePost> allPosts) {
-    final joined = allPosts.where((p) => p.isNewbiePost && p.canAccessChat).toList();
-    if (joined.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('참여 중인 뉴비존 대화방이 없습니다. 글을 작성하거나 참여해보세요!')),
-      );
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '내 뉴비존 대화방 💬',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              ...joined.map((post) {
-                final info = getNewbieModeInfo(post.newbieMode);
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  leading: CircleAvatar(
-                    backgroundColor: info.bgColor,
-                    child: Text(info.emoji, style: const TextStyle(fontSize: 18)),
-                  ),
-                  title: Text(
-                    post.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  subtitle: Text(
-                    '${post.resortName} · ${post.dateText} · ${post.currentMembers}/${post.maxMembers + 1}명',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => ChatRoomScreen(post: post)),
-                    ).then((_) {
-                      if (mounted) setState(() {});
-                    });
-                  },
-                );
-              }),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   void _showDeletePostDialog(RidePost post) {
     showDialog(
       context: context,
@@ -397,11 +333,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
           return bTime.compareTo(aTime);
         });
 
-        final joinedNewbieCount = allPosts.where((p) => p.isNewbiePost && p.canAccessChat).length;
-        final unreadNewbieCount = allPosts
-            .where((p) => p.isNewbiePost && p.canAccessChat)
-            .fold<int>(0, (sum, p) => sum + p.unreadCount);
-
         return Scaffold(
           backgroundColor: const Color(0xFFF8FAFC),
           appBar: AppBar(
@@ -442,40 +373,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                 ),
               ],
             ),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    IconButton(
-                      tooltip: '내 뉴비존 대화방',
-                      onPressed: () => _openMyNewbieChatRoomsModal(allPosts),
-                      icon: Icon(
-                        Icons.forum_outlined,
-                        color: joinedNewbieCount > 0 ? const Color(0xFF059669) : Colors.grey.shade700,
-                      ),
-                    ),
-                    if (unreadNewbieCount > 0)
-                      Positioned(
-                        right: 6,
-                        top: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            '$unreadNewbieCount',
-                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
           ),
           body: CustomScrollView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),

@@ -13,6 +13,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'notification_service.dart';
 import '../main.dart';
+import '../screens/free_board_screen.dart';
 
 class AppFirebaseService {
   static final AppFirebaseService _instance = AppFirebaseService._internal();
@@ -47,6 +48,25 @@ class AppFirebaseService {
       return downloadUrl;
     } catch (e) {
       debugPrint('📸 [Storage Error] 사진 업로드 실패: $e');
+      return null;
+    }
+  }
+
+  /// 📸 자유게시판 사진 업로드 (최대 3장 지원)
+  Future<String?> uploadFreeBoardImageBytes(Uint8List bytes, String fileName) async {
+    try {
+      final safeUid = currentUid.isNotEmpty ? currentUid : 'guest';
+      final path = 'free_board_photos/$safeUid/${DateTime.now().millisecondsSinceEpoch}_$fileName';
+      final ref = _storage.ref().child(path);
+      final uploadTask = await ref.putData(
+        bytes,
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      final downloadUrl = await uploadTask.ref.getDownloadURL();
+      debugPrint('📸 [FreeBoard Storage] 업로드 성공: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      debugPrint('📸 [FreeBoard Storage Error] 사진 업로드 실패: $e');
       return null;
     }
   }
@@ -333,6 +353,7 @@ class AppFirebaseService {
               .toList(),
           matchNotification: data['matchNotification'] ?? true,
           chatNotification: data['chatNotification'] ?? true,
+          baseResortNotification: data['baseResortNotification'] ?? false,
           eventNotification: data['eventNotification'] ?? true,
           eventConsentDate: (data['eventConsentDate'] is Timestamp)
               ? (data['eventConsentDate'] as Timestamp).toDate()
@@ -472,6 +493,9 @@ class AppFirebaseService {
           if (data.containsKey('chatNotification')) {
             gCurrentUser!.chatNotification = data['chatNotification'] != false;
           }
+          if (data.containsKey('baseResortNotification')) {
+            gCurrentUser!.baseResortNotification = data['baseResortNotification'] == true;
+          }
           if (data.containsKey('eventNotification')) {
             gCurrentUser!.eventNotification = data['eventNotification'] != false;
           }
@@ -520,6 +544,9 @@ class AppFirebaseService {
           }
           if (data.containsKey('chatNotification')) {
             gCurrentUser!.chatNotification = data['chatNotification'] != false;
+          }
+          if (data.containsKey('baseResortNotification')) {
+            gCurrentUser!.baseResortNotification = data['baseResortNotification'] == true;
           }
           if (data.containsKey('eventNotification')) {
             gCurrentUser!.eventNotification = data['eventNotification'] != false;
@@ -585,6 +612,7 @@ class AppFirebaseService {
         'blockedUsers': profile.blockedUsers,
         'matchNotification': profile.matchNotification,
         'chatNotification': profile.chatNotification,
+        'baseResortNotification': profile.baseResortNotification,
         'eventNotification': profile.eventNotification,
         'eventConsentDate': profile.eventConsentDate != null ? Timestamp.fromDate(profile.eventConsentDate!) : null,
         'lastSnowPointDate': profile.lastSnowPointDate != null ? Timestamp.fromDate(profile.lastSnowPointDate!) : null,
@@ -614,6 +642,7 @@ class AppFirebaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('saved_user_profile_json');
+      await NotificationService.instance.clearBaseResortTopicSubscription();
       gCurrentUser = null;
       try {
         await _auth.signOut();
@@ -696,6 +725,10 @@ class AppFirebaseService {
         if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
           targetDate = (data['targetDate'] as Timestamp).toDate();
         }
+        DateTime? lastMessageAt;
+        if (data['lastMessageAt'] != null && data['lastMessageAt'] is Timestamp) {
+          lastMessageAt = (data['lastMessageAt'] as Timestamp).toDate();
+        }
 
         return RidePost(
           id: doc.id,
@@ -723,6 +756,7 @@ class AppFirebaseService {
           isCustomMatch: data['isCustomMatch'] as bool? ?? false,
           matchFilterAgeGroups: List<String>.from(data['matchFilterAgeGroups'] ?? []),
           chatMessages: [],
+          unreadCount: gUnreadCountByPostId[doc.id] ?? 0,
           reportCount: data['reportCount'] ?? 0,
           isBlinded: data['isBlinded'] ?? false,
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
@@ -734,6 +768,9 @@ class AppFirebaseService {
           growthGoal: data['growthGoal'] as String? ?? '',
           targetDate: targetDate,
           pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+          lastMessageText: data['lastMessageText'] as String?,
+          lastMessageSender: data['lastMessageSender'] as String?,
+          lastMessageAt: lastMessageAt,
         );
       }).toList();
     });
@@ -768,6 +805,10 @@ class AppFirebaseService {
         if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
           targetDate = (data['targetDate'] as Timestamp).toDate();
         }
+        DateTime? lastMessageAt;
+        if (data['lastMessageAt'] != null && data['lastMessageAt'] is Timestamp) {
+          lastMessageAt = (data['lastMessageAt'] as Timestamp).toDate();
+        }
 
         return RidePost(
           id: doc.id,
@@ -795,6 +836,7 @@ class AppFirebaseService {
           isCustomMatch: data['isCustomMatch'] as bool? ?? false,
           matchFilterAgeGroups: List<String>.from(data['matchFilterAgeGroups'] ?? []),
           chatMessages: [],
+          unreadCount: gUnreadCountByPostId[doc.id] ?? 0,
           reportCount: data['reportCount'] ?? 0,
           isBlinded: data['isBlinded'] ?? false,
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
@@ -806,6 +848,9 @@ class AppFirebaseService {
           growthGoal: data['growthGoal'] as String? ?? '',
           targetDate: targetDate,
           pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+          lastMessageText: data['lastMessageText'] as String?,
+          lastMessageSender: data['lastMessageSender'] as String?,
+          lastMessageAt: lastMessageAt,
         );
       }).toList();
     } catch (e) {
@@ -843,6 +888,10 @@ class AppFirebaseService {
       if (data['targetDate'] != null && data['targetDate'] is Timestamp) {
         targetDate = (data['targetDate'] as Timestamp).toDate();
       }
+      DateTime? lastMessageAt;
+      if (data['lastMessageAt'] != null && data['lastMessageAt'] is Timestamp) {
+        lastMessageAt = (data['lastMessageAt'] as Timestamp).toDate();
+      }
 
       return RidePost(
         id: doc.id,
@@ -868,6 +917,7 @@ class AppFirebaseService {
         hasMemberLeft: hasMemberLeft,
         needsRefill: data['needsRefill'] as bool? ?? false,
         chatMessages: [],
+        unreadCount: gUnreadCountByPostId[doc.id] ?? 0,
         reportCount: data['reportCount'] ?? 0,
         isBlinded: data['isBlinded'] ?? false,
         reportedUserIds: List<String>.from(data['reportedUserIds'] ?? []),
@@ -879,6 +929,9 @@ class AppFirebaseService {
         growthGoal: data['growthGoal'] as String? ?? '',
         targetDate: targetDate,
         pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+        lastMessageText: data['lastMessageText'] as String?,
+        lastMessageSender: data['lastMessageSender'] as String?,
+        lastMessageAt: lastMessageAt,
       );
     } catch (e) {
       debugPrint('Firebase getRidePostById error: $e');
@@ -947,6 +1000,33 @@ class AppFirebaseService {
       if (gCurrentUser != null) {
         gCurrentUser!.snowPoints += 50;
         await saveUserProfile(gCurrentUser!);
+      }
+
+      // 🔔 내 베이스 스키장 새 글 알림 트리거 (같이타요 · 뉴비존 대상, 4인 파티/랜덤 매칭 제외)
+      // FCM 토픽 방식(resort_<id>)으로 발송하여 Firestore 읽기 0건 · 완전 무료($0) 유지
+      final isRandomOrParty =
+          post.purpose.contains('랜덤') || post.purpose.contains('파티');
+      final resortTopic = NotificationService.resolveBaseResortTopic(post.resortName);
+      if (!isRandomOrParty && resortTopic != null && resortTopic.isNotEmpty) {
+        try {
+          final resortShort = post.resortName.split(' ')[0];
+          final boardLabel = post.isNewbiePost ? '뉴비존' : '같이타요';
+          final emoji = post.isNewbiePost ? '🌱' : '🏂';
+          await _firestore.collection('notifications').add({
+            'type': 'base_resort_post',
+            'postId': docRef.id,
+            'resortName': post.resortName,
+            'resortTopic': resortTopic,
+            'isNewbiePost': post.isNewbiePost,
+            'senderUid': authorUid,
+            'targetUids': const [],
+            'title': '$emoji [$resortShort] 새 $boardLabel 글이 올라왔어요!',
+            'body': '${post.title} (${post.dateText} · ${post.timeSlot})',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        } catch (e) {
+          debugPrint('Firebase base_resort_post notification error: $e');
+        }
       }
     } catch (e) {
       debugPrint('Firebase createRidePost error: $e');
@@ -1201,6 +1281,18 @@ class AppFirebaseService {
           updateData['authorName'] = participants.isNotEmpty ? participants.first : '익명';
         }
         await docRef.update(updateData);
+        // 🌱 뉴비존 승인제 글에서 퇴장한 경우 신청서 상태도 'left'로 정리
+        if ((data['isNewbiePost'] as bool? ?? false) && myUid.isNotEmpty) {
+          try {
+            final appDoc = await docRef.collection('applications').doc(myUid).get();
+            if (appDoc.exists) {
+              await docRef.collection('applications').doc(myUid).update({
+                'status': 'left',
+                'leftAt': FieldValue.serverTimestamp(),
+              });
+            }
+          } catch (_) {}
+        }
         await docRef.collection('messages').add({
           'sender': '시스템',
           'text': '👋 [$userName]님이 방에서 나갔습니다.',
@@ -1956,6 +2048,17 @@ class AppFirebaseService {
         'isMe': false,
         'isSystem': message.isSystem,
       });
+
+      // 💬 카카오톡형 대화방 목록 미리보기/최신순 정렬을 위해 부모 문서 메타데이터 갱신 (추가 읽기 0건)
+      try {
+        await _firestore.collection('gatherings').doc(postId).set({
+          'lastMessageText': message.text,
+          'lastMessageSender': message.isSystem ? '시스템' : message.sender,
+          'lastMessageAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (e) {
+        debugPrint('Firebase update lastMessage metadata skip: $e');
+      }
     } catch (e) {
       debugPrint('Firebase sendChatMessage error: $e');
       rethrow;
@@ -2345,6 +2448,216 @@ class AppFirebaseService {
     }
 
     return firestoreOk || emailOk;
+  }
+
+  // -------------------------------------------------------------
+  // 💬 자유게시판 (사진 최대 3장 + 실시간 댓글 + UGC 신고/블라인드)
+  // -------------------------------------------------------------
+  Stream<List<FreePost>> streamFreePosts() {
+    return _firestore
+        .collection('free_posts')
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        DateTime createdAt = DateTime.now();
+        if (data['createdAt'] is Timestamp) {
+          createdAt = (data['createdAt'] as Timestamp).toDate();
+        }
+        return FreePost(
+          id: doc.id,
+          authorUid: data['authorUid'] as String? ?? '',
+          authorName: data['authorName'] as String? ?? '라이더',
+          isAnonymous: data['isAnonymous'] as bool? ?? false,
+          title: data['title'] as String? ?? '',
+          content: data['content'] as String? ?? '',
+          imageUrls: List<String>.from(data['imageUrls'] ?? const []),
+          commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
+          reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
+          isBlinded: data['isBlinded'] as bool? ?? false,
+          reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
+          createdAt: createdAt,
+        );
+      }).toList();
+    });
+  }
+
+  Future<FreePost?> getFreePostById(String postId) async {
+    if (postId.isEmpty) return null;
+    try {
+      final doc = await _firestore.collection('free_posts').doc(postId).get();
+      if (!doc.exists || doc.data() == null) return null;
+      final data = doc.data()!;
+      DateTime createdAt = DateTime.now();
+      if (data['createdAt'] is Timestamp) {
+        createdAt = (data['createdAt'] as Timestamp).toDate();
+      }
+      return FreePost(
+        id: doc.id,
+        authorUid: data['authorUid'] as String? ?? '',
+        authorName: data['authorName'] as String? ?? '라이더',
+        isAnonymous: data['isAnonymous'] as bool? ?? false,
+        title: data['title'] as String? ?? '',
+        content: data['content'] as String? ?? '',
+        imageUrls: List<String>.from(data['imageUrls'] ?? const []),
+        commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
+        reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
+        isBlinded: data['isBlinded'] as bool? ?? false,
+        reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
+        createdAt: createdAt,
+      );
+    } catch (e) {
+      debugPrint('Firebase getFreePostById error: $e');
+      return null;
+    }
+  }
+
+  Future<String> createFreePost({
+    required String title,
+    required String content,
+    required List<String> imageUrls,
+    required bool isAnonymous,
+  }) async {
+    final uid = gCurrentUser?.id ?? currentUid;
+    final authorName = gCurrentUser?.nickname ?? '라이더';
+    final docRef = await _firestore.collection('free_posts').add({
+      'authorUid': uid,
+      'authorName': authorName,
+      'isAnonymous': isAnonymous,
+      'title': title,
+      'content': content,
+      'imageUrls': imageUrls.take(3).toList(),
+      'commentCount': 0,
+      'reportCount': 0,
+      'isBlinded': false,
+      'reportedUserIds': const [],
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return docRef.id;
+  }
+
+  Future<void> deleteFreePost(String postId) async {
+    if (postId.isEmpty) return;
+    await _firestore.collection('free_posts').doc(postId).delete();
+  }
+
+  /// 이미 신고한 경우 true, 신규 신고 접수 시 false 반환 (3회 누적 시 자동 블라인드)
+  Future<bool> reportFreePost({
+    required String postId,
+    required String reporterUid,
+    required String reason,
+  }) async {
+    final docRef = _firestore.collection('free_posts').doc(postId);
+    final doc = await docRef.get();
+    if (!doc.exists || doc.data() == null) return false;
+
+    final data = doc.data()!;
+    final reported = List<String>.from(data['reportedUserIds'] ?? const []);
+    if (reported.contains(reporterUid)) {
+      return true;
+    }
+    reported.add(reporterUid);
+    final newCount = reported.length;
+    await docRef.update({
+      'reportedUserIds': reported,
+      'reportCount': newCount,
+      'isBlinded': newCount >= 3,
+    });
+
+    await _firestore.collection('reports').add({
+      'targetType': 'free_post',
+      'targetId': postId,
+      'reporterUid': reporterUid,
+      'reason': reason,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return false;
+  }
+
+  Stream<List<FreeComment>> streamFreeComments(String postId) {
+    if (postId.isEmpty) return Stream.value(const []);
+    return _firestore
+        .collection('free_posts')
+        .doc(postId)
+        .collection('comments')
+        .orderBy('createdAt', descending: false)
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final data = doc.data();
+        DateTime createdAt = DateTime.now();
+        if (data['createdAt'] is Timestamp) {
+          createdAt = (data['createdAt'] as Timestamp).toDate();
+        }
+        return FreeComment(
+          id: doc.id,
+          authorUid: data['authorUid'] as String? ?? '',
+          authorName: data['authorName'] as String? ?? '라이더',
+          isAnonymous: data['isAnonymous'] as bool? ?? false,
+          content: data['content'] as String? ?? '',
+          reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
+          isBlinded: data['isBlinded'] as bool? ?? false,
+          reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
+          createdAt: createdAt,
+        );
+      }).toList();
+    });
+  }
+
+  Future<void> addFreeComment({
+    required String postId,
+    required String postTitle,
+    required String postAuthorUid,
+    required String content,
+    required bool isAnonymous,
+  }) async {
+    final uid = gCurrentUser?.id ?? currentUid;
+    final authorName = gCurrentUser?.nickname ?? '라이더';
+    final postRef = _firestore.collection('free_posts').doc(postId);
+
+    await postRef.collection('comments').add({
+      'authorUid': uid,
+      'authorName': authorName,
+      'isAnonymous': isAnonymous,
+      'content': content,
+      'reportCount': 0,
+      'isBlinded': false,
+      'reportedUserIds': const [],
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    await postRef.update({
+      'commentCount': FieldValue.increment(1),
+    });
+
+    // 🔔 게시글 작성자에게 댓글 알림 발송 (본인 댓글 제외)
+    if (postAuthorUid.isNotEmpty && postAuthorUid != uid) {
+      try {
+        final display = isAnonymous ? '익명의라이더' : authorName;
+        await _firestore.collection('notifications').add({
+          'type': 'free_comment',
+          'postId': postId,
+          'senderUid': uid,
+          'targetUids': [postAuthorUid],
+          'title': '💬 [$postTitle] 새 댓글이 달렸어요',
+          'body': '$display: $content',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        debugPrint('Firebase addFreeComment notification error: $e');
+      }
+    }
+  }
+
+  Future<void> deleteFreeComment(String postId, String commentId) async {
+    if (postId.isEmpty || commentId.isEmpty) return;
+    final postRef = _firestore.collection('free_posts').doc(postId);
+    await postRef.collection('comments').doc(commentId).delete();
+    await postRef.update({
+      'commentCount': FieldValue.increment(-1),
+    });
   }
 }
 
