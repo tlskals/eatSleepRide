@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T20:08:39+09:00",
+  "updatedAt": "2026-12-17T20:11:11+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -286,119 +286,14 @@
       "nightHours": "18:00~22:00"
     },
     "phoenix": {
-      "status": "ok",
-      "sourceUrl": "https://phoenixhnr.co.kr/static/pyeongchang/snowpark/slope-lift",
-      "openCount": 4,
-      "totalCount": 17,
-      "dayOpen": true,
-      "nightOpen": true,
+      "status": "error",
+      "error": "<urlopen error timed out>",
+      "openCount": 0,
+      "totalCount": 0,
+      "dayOpen": false,
+      "nightOpen": false,
       "lateOpen": false,
-      "slopes": [
-        {
-          "name": "스패로우",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "펭귄",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "도도(강습전용)",
-          "day": true,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "키위",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "파노라마",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "호크",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "밸리",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "듀크",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "슬로프스타일(SS/SBS)",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "챔피온",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "환타지",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "디지",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "모글(MO)",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "파라다이스",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "익스트림 파크(킥커 존)",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "익스트림 파크(파크 존)",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "하프파이프(HP)",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ],
-      "dayHours": "09:00-16:00",
-      "nightHours": "18:00-22:00"
+      "slopes": []
     },
     "high1": {
       "status": "ok",
