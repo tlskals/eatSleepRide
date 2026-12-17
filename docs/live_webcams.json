@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T21:02:55+09:00",
+  "updatedAt": "2026-12-17T21:05:50+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -191,7 +191,9 @@
           "type": "hls",
           "url": "https://streaming.phoenixhnr.co.kr/hls/sp_01_01.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "<urlopen error timed out>"
     },
     "high1": {
       "status": "ok",
