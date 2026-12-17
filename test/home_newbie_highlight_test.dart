@@ -4,7 +4,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:project_t/main.dart';
 
+// 한글 글리프 폭 측정용 시스템 폰트를 테스트 시작 전에 한 번만 등록
+// (위젯이 그려진 뒤 등록하면 '시스템 폰트 변경' 프레임이 남아 Flutter 3.50에서 테스트 실패)
+String? _testFontFamily;
+Future<void> _loadTestFont() async {
+  final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
+  if (!fontFile.existsSync()) return;
+  final fontLoader = FontLoader('AppleSDGothicNeo');
+  fontLoader.addFont(Future.value(ByteData.view(fontFile.readAsBytesSync().buffer)));
+  await fontLoader.load();
+  _testFontFamily = 'AppleSDGothicNeo';
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(_loadTestFont);
+
   testWidgets('홈 화면에 뉴비존 히어로·실시간 뉴비존 모집글·3모드 퀵 진입이 오버플로우 없이 표시된다', (tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
@@ -13,15 +28,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
-    String? fontFamily;
-    if (fontFile.existsSync()) {
-      final fontData = fontFile.readAsBytesSync();
-      final fontLoader = FontLoader('AppleSDGothicNeo');
-      fontLoader.addFont(Future.value(ByteData.view(fontData.buffer)));
-      await fontLoader.load();
-      fontFamily = 'AppleSDGothicNeo';
-    }
+    final fontFamily = _testFontFamily;
 
     final sampleMentorPost = RidePost(
       id: 'nb_mentor_high1',

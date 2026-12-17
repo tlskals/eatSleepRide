@@ -71,6 +71,9 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Firebase 플러그인들의 Swift 패키지 버전이 서로 달라 SwiftPM 해석이 실패하므로 CocoaPods 유지
+  config:
+    enable-swift-package-manager: false
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

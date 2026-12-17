@@ -959,13 +959,17 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: Colors.grey.shade200),
               ),
-              child: SwitchListTile(
+              // 배경색 상자 안에서도 눌림 효과가 보이도록 투명 Material로 감쌈 (Flutter 3.50 검사)
+              child: Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
                 secondary: const Icon(Icons.visibility_off_outlined, color: Color(0xFF475569)),
                 title: const Text('익명으로 작성하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 subtitle: const Text('닉네임 대신 "익명의라이더"로 표시됩니다', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
                 value: _isAnonymous,
                 activeThumbColor: const Color(0xFF2563EB),
                 onChanged: _isSubmitting ? null : (val) => setState(() => _isAnonymous = val),
+              ),
               ),
             ),
           ],

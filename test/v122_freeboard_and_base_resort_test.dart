@@ -6,7 +6,22 @@ import 'package:project_t/main.dart';
 import 'package:project_t/screens/free_board_screen.dart';
 import 'package:project_t/services/notification_service.dart';
 
+// 한글 글리프 폭 측정용 시스템 폰트를 테스트 시작 전에 한 번만 등록
+// (위젯이 그려진 뒤 등록하면 '시스템 폰트 변경' 프레임이 남아 Flutter 3.50에서 테스트 실패)
+String? _testFontFamily;
+Future<void> _loadTestFont() async {
+  final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
+  if (!fontFile.existsSync()) return;
+  final fontLoader = FontLoader('AppleSDGothicNeo');
+  fontLoader.addFont(Future.value(ByteData.view(fontFile.readAsBytesSync().buffer)));
+  await fontLoader.load();
+  _testFontFamily = 'AppleSDGothicNeo';
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(_loadTestFont);
+
   group('v1.2.2 내 베이스 스키장 정규화 매칭 및 기본값 검증', () {
     test('UserProfile.baseResortNotification 기본값은 반드시 false이며 직렬화가 유지된다', () {
       final profile = UserProfile(
@@ -69,14 +84,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
-      String? fontFamily;
-      if (fontFile.existsSync()) {
-        final fontLoader = FontLoader('AppleSDGothicNeo');
-        fontLoader.addFont(Future.value(ByteData.view(fontFile.readAsBytesSync().buffer)));
-        await fontLoader.load();
-        fontFamily = 'AppleSDGothicNeo';
-      }
+      final fontFamily = _testFontFamily;
 
       final mockPosts = [
         FreePost(
@@ -137,14 +145,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
-      String? fontFamily;
-      if (fontFile.existsSync()) {
-        final fontLoader = FontLoader('AppleSDGothicNeo');
-        fontLoader.addFont(Future.value(ByteData.view(fontFile.readAsBytesSync().buffer)));
-        await fontLoader.load();
-        fontFamily = 'AppleSDGothicNeo';
-      }
+      final fontFamily = _testFontFamily;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -368,14 +369,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final fontFile = File('/System/Library/Fonts/AppleSDGothicNeo.ttc');
-      String? fontFamily;
-      if (fontFile.existsSync()) {
-        final fontLoader = FontLoader('AppleSDGothicNeo');
-        fontLoader.addFont(Future.value(ByteData.view(fontFile.readAsBytesSync().buffer)));
-        await fontLoader.load();
-        fontFamily = 'AppleSDGothicNeo';
-      }
+      final fontFamily = _testFontFamily;
 
       final now = DateTime.now();
       final mockFreePosts = [
