@@ -34,7 +34,7 @@ def _make_ssl_ctx() -> ssl.SSLContext:
 SSL_CTX = _make_ssl_ctx()
 
 
-def fetch_text(url: str, encodings=("utf-8", "euc-kr", "cp949")) -> str:
+def fetch_text(url: str, encodings=("utf-8", "euc-kr", "cp949"), timeout: int = TIMEOUT_SEC) -> str:
     req = urllib.request.Request(
         url,
         headers={
@@ -42,7 +42,7 @@ def fetch_text(url: str, encodings=("utf-8", "euc-kr", "cp949")) -> str:
             "Accept": "application/json, text/html, */*;q=0.8",
         },
     )
-    with urllib.request.urlopen(req, timeout=TIMEOUT_SEC, context=SSL_CTX) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
         raw = resp.read()
     for enc in encodings:
         try:
@@ -278,8 +278,23 @@ def parse_yongpyong() -> dict:
 # ---------------------------------------------------------------------------
 def parse_phoenix() -> dict:
     source_url = "https://phoenixhnr.co.kr/static/pyeongchang/snowpark/slope-lift"
-    api_url = "https://phoenixhnr.co.kr/api/snowpark/slope"
-    raw = fetch_text(api_url)
+    # 해외(GitHub Actions) 망에서 간헐적으로 응답이 늦어 호스트 2곳 × 재시도, 넉넉한 타임아웃 적용
+    raw = ""
+    last_exc: Exception | None = None
+    for api_url in (
+        "https://phoenixhnr.co.kr/api/snowpark/slope",
+        "https://www.phoenixhnr.co.kr/api/snowpark/slope",
+    ):
+        for _ in range(2):
+            try:
+                raw = fetch_text(api_url, timeout=30)
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+        if raw:
+            break
+    if not raw:
+        raise RuntimeError(f"phoenix api unreachable: {last_exc}")
     items = json.loads(raw)
     slope_map: dict[str, dict] = {}
     day_hours = ""
