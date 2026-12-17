@@ -1,0 +1,390 @@
+part of '../main.dart';
+
+// -------------------------------------------------------------
+// OAuth 소셜 로그인 화면 (카카오 • Apple • Google 전용)
+// -------------------------------------------------------------
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  bool _eulaAgreed = true;
+
+  void _handleSocialLogin(BuildContext context, SocialAuthProvider provider) async {
+    if (!_eulaAgreed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Color(0xFFDC2626),
+          content: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.white, size: 20),
+              SizedBox(width: 8),
+              Expanded(child: Text('서비스 이용약관(EULA) 및 무관용 정책에 동의해주세요.')),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+    UserProfile? profile;
+    if (provider == SocialAuthProvider.kakao) {
+      profile = await AppFirebaseService.instance.signInWithKakao();
+    } else if (provider == SocialAuthProvider.apple) {
+      profile = await AppFirebaseService.instance.signInWithApple();
+    } else if (provider == SocialAuthProvider.google) {
+      profile = await AppFirebaseService.instance.signInWithGoogle();
+    }
+
+    if (context.mounted) {
+      if (profile != null) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF1E3A8A),
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                Text('${profile.providerDisplayName} 로그인 완료! 환영합니다 🎿'),
+              ],
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Color(0xFF334155),
+            content: Text('로그인이 취소되었거나 인증에 실패했습니다.'),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0F172A),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded, color: Colors.white),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: Column(
+            children: [
+              const Spacer(),
+
+              // 로고 & 타이틀
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF2563EB).withValues(alpha: 0.4),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: const Center(
+                  child: Icon(Icons.downhill_skiing_rounded, color: Colors.white, size: 42),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                '같이타요',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '국내 12개 스키장 4인 실시간 슬로프 파티\n& 슬로프 메이트 커뮤니티',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.blue.shade100,
+                  height: 1.45,
+                ),
+              ),
+
+              const Spacer(),
+
+              // 🛡️ Apple Guideline 1.2: 필수 EULA 및 무관용 정책 명시적 동의 체크박스
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _eulaAgreed ? const Color(0xFF60A5FA).withValues(alpha: 0.4) : Colors.red.shade400,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: _eulaAgreed,
+                      activeColor: const Color(0xFF2563EB),
+                      checkColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      onChanged: (val) {
+                        setState(() {
+                          _eulaAgreed = val ?? false;
+                        });
+                      },
+                    ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _eulaAgreed = !_eulaAgreed;
+                          });
+                        },
+                        child: const Text(
+                          '[필수] 이용약관(EULA) 및 무관용(Zero-Tolerance) 원칙 동의',
+                          style: TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => showAppTermsDialog(context),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        '보기',
+                        style: TextStyle(fontSize: 11.5, color: Color(0xFF93C5FD), decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // 1. 카카오 로그인 버튼 (#FEE500)
+              _buildSocialButton(
+                context: context,
+                provider: SocialAuthProvider.kakao,
+                title: '카카오로 3초 만에 시작하기',
+                bgColor: const Color(0xFFFEE500),
+                textColor: const Color(0xFF191919),
+                iconWidget: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF191919),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.chat_bubble_rounded, color: Color(0xFFFEE500), size: 13),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 2. Apple 로그인 버튼 (White)
+              _buildSocialButton(
+                context: context,
+                provider: SocialAuthProvider.apple,
+                title: 'Apple로 계속하기',
+                bgColor: Colors.white,
+                textColor: Colors.black,
+                iconWidget: const Icon(Icons.apple_rounded, color: Colors.black, size: 24),
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Google 로그인 버튼 (White / Modern Dark Theme Contrast)
+              _buildSocialButton(
+                context: context,
+                provider: SocialAuthProvider.google,
+                title: 'Google로 시작하기',
+                bgColor: Colors.white,
+                textColor: const Color(0xFF1F1F1F),
+                iconWidget: _buildGoogleLogo(size: 20),
+              ),
+
+              const SizedBox(height: 18),
+
+              // EULA & 커뮤니티 안전 정책 및 무관용 원칙 고지
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      '로그인 시 이용약관(EULA) 및 개인정보 처리방침에 동의하게 됩니다.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: Colors.blue.shade100, height: 1.35),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '⚠️ 부적절한 콘텐츠 및 악성 이용자는 무관용 원칙(Zero-Tolerance)에 따라 즉시 삭제 및 영구 이용 정지됩니다.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 10, color: Colors.amber.shade200, height: 1.35),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        InkWell(
+                          onTap: () => showAppTermsDialog(context),
+                          child: const Text(
+                            '이용약관(EULA) 보기',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF93C5FD),
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFF93C5FD),
+                            ),
+                          ),
+                        ),
+                        Text('  •  ', style: TextStyle(color: Colors.blue.shade300, fontSize: 10)),
+                        InkWell(
+                          onTap: () => showAppPrivacyDialog(context),
+                          child: const Text(
+                            '개인정보 처리방침 보기',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF93C5FD),
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFF93C5FD),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSocialButton({
+    required BuildContext context,
+    required SocialAuthProvider provider,
+    required String title,
+    required Color bgColor,
+    required Color textColor,
+    required Widget iconWidget,
+  }) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton(
+        onPressed: () => _handleSocialLogin(context, provider),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: bgColor,
+          foregroundColor: textColor,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            iconWidget,
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoogleLogo({double size = 20}) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _GoogleLogoPainter(),
+      ),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    final strokeWidth = size.width * 0.22;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.butt;
+    final rect = Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
+
+    // Red (Top arc)
+    paint.color = const Color(0xFFEA4335);
+    canvas.drawArc(rect, -3.14159 * 0.75, 3.14159 * 0.5, false, paint);
+
+    // Yellow (Left arc)
+    paint.color = const Color(0xFFFBBC05);
+    canvas.drawArc(rect, 3.14159 * 0.75, 3.14159 * 0.5, false, paint);
+
+    // Green (Bottom arc)
+    paint.color = const Color(0xFF34A853);
+    canvas.drawArc(rect, 3.14159 * 0.25, 3.14159 * 0.5, false, paint);
+
+    // Blue (Right arc)
+    paint.color = const Color(0xFF4285F4);
+    canvas.drawArc(rect, -3.14159 * 0.25, 3.14159 * 0.5, false, paint);
+
+    // Blue horizontal bar
+    final barPaint = Paint()
+      ..color = const Color(0xFF4285F4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.square;
+    canvas.drawLine(
+      Offset(center.dx, center.dy),
+      Offset(size.width - strokeWidth / 2, center.dy),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+// -------------------------------------------------------------
+// 게시글 상세 화면
+// -------------------------------------------------------------
