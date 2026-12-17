@@ -79,3 +79,4 @@ releases/**/mapping.txt
 functions/.env
 functions/.env.local
 functions/.secret.local
+android/build/
