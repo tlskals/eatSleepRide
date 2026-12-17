@@ -26,22 +26,38 @@ jobs:
           python3 scripts/fetch_slope_status.py
           python3 scripts/fetch_webcams.py
 
-      - name: Commit and push only if slope or webcam data changed
+      - name: Commit and push when data changed (or heartbeat is due)
         run: |
-          # updatedAt 타임스탬프만 바뀐 경우는 커밋 생략 (실제 오픈/마감·웹캠 변동 시에만 커밋)
+          # 실제 오픈/마감·웹캠 변동이 있으면 커밋.
+          # 변동이 없어도 마지막 커밋 기준 시각이 90분 넘게 지났으면 '생존 신호'로 커밋
+          # (앱은 기준 시각이 3시간 넘은 데이터를 오래된 것으로 보고 숨기므로, 조용한 밤에도 신선도를 유지)
           CHANGED=$(python3 - << 'PY'
-          import json, subprocess
+          import json, subprocess, datetime
+
+          def prev_json(path):
+              try:
+                  return json.loads(subprocess.check_output(['git', 'show', f'HEAD:{path}']).decode('utf-8'))
+              except Exception:
+                  return None
 
           def changed(path):
-              try:
-                  prev = json.loads(subprocess.check_output(['git', 'show', f'HEAD:{path}']).decode('utf-8'))
-              except Exception:
+              prev = prev_json(path)
+              if prev is None:
                   return True
               with open(path, encoding='utf-8') as f:
                   curr = json.load(f)
               return prev.get('resorts') != curr.get('resorts')
 
-          print('YES' if (changed('docs/live_slopes.json') or changed('docs/live_webcams.json')) else 'NO')
+          def heartbeat_due(path, minutes=90):
+              prev = prev_json(path)
+              try:
+                  ts = datetime.datetime.fromisoformat(prev['updatedAt'])
+              except Exception:
+                  return True
+              return datetime.datetime.now(datetime.timezone.utc) - ts > datetime.timedelta(minutes=minutes)
+
+          due = changed('docs/live_slopes.json') or changed('docs/live_webcams.json') or heartbeat_due('docs/live_slopes.json')
+          print('YES' if due else 'NO')
           PY
           )
           if [ "$CHANGED" = "YES" ]; then
@@ -49,6 +65,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add docs/live_slopes.json docs/live_webcams.json
             git commit -m "chore(resorts): update live slope status and webcams"
+            git pull --rebase --autostash || true
             git push
           else
             echo "No live slope/webcam changes detected; skipping commit."

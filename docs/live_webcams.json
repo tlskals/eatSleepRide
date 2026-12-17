@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T20:14:24+09:00",
+  "updatedAt": "2026-12-17T21:02:55+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -191,9 +191,7 @@
           "type": "hls",
           "url": "https://streaming.phoenixhnr.co.kr/hls/sp_01_01.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "<urlopen error timed out>"
+      ]
     },
     "high1": {
       "status": "ok",
@@ -489,6 +487,94 @@
           "type": "youtube",
           "videoId": "mNElgJ0XYTU",
           "url": "https://www.youtube.com/embed/mNElgJ0XYTU?playsinline=1&autoplay=1&rel=0"
+        }
+      ]
+    },
+    "o2": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "o2_0",
+          "name": "스키하우스",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam0.m3u8"
+        },
+        {
+          "id": "o2_1",
+          "name": "오렌지",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam1.m3u8"
+        },
+        {
+          "id": "o2_2",
+          "name": "버금마루",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam2.m3u8"
+        },
+        {
+          "id": "o2_3",
+          "name": "버금마루 2",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam3.m3u8"
+        },
+        {
+          "id": "o2_4",
+          "name": "슬로프 캠 5",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam20.m3u8"
+        },
+        {
+          "id": "o2_5",
+          "name": "슬로프 캠 6",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam21.m3u8"
+        },
+        {
+          "id": "o2_6",
+          "name": "슬로프 캠 7",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam22.m3u8"
+        },
+        {
+          "id": "o2_7",
+          "name": "슬로프 캠 8",
+          "type": "hls",
+          "url": "http://118.46.149.144:8080/ramdisk/cam23.m3u8"
+        }
+      ]
+    },
+    "oakvalley": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "ok_ch1",
+          "name": "스노우파크 옥탑",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8"
+        },
+        {
+          "id": "ok_ch2",
+          "name": "플라워 정상",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch2.stream/playlist.m3u8"
+        },
+        {
+          "id": "ok_ch3",
+          "name": "I 슬로프 전경",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch3.stream/playlist.m3u8"
+        },
+        {
+          "id": "ok_ch4",
+          "name": "F 슬로프 전경",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
+        },
+        {
+          "id": "ok_ch5",
+          "name": "G 슬로프 전경",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8"
         }
       ]
     }

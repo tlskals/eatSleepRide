@@ -329,6 +329,67 @@ def collect_vivaldi() -> list[dict]:
     return cams
 
 
+# ---------------------------------------------------------------------------
+# 11. 오투리조트 (o2) — 공식 리프트 안내 페이지의 웹캠 팝업(streamhls2.jsp) → HTTP HLS
+# ---------------------------------------------------------------------------
+def collect_o2() -> list[dict]:
+    page = fetch_text("https://www.o2resort.com/SKI/liftInfo.jsp")
+    # 공식 페이지의 PopupCenter("…/streamhls2.jsp?ch=N","이름", …) 버튼 정의에서 채널·이름 추출
+    found = re.findall(
+        r'PopupCenter\("(https?://[^"]+/streaming/streamhls2\.jsp\?ch=(\d+))"\s*,\s*"([^"]*)"',
+        page,
+    )
+    cams = []
+    seen: set[str] = set()
+    name_count: dict[str, int] = {}
+    for popup_url, ch, label in found:
+        if ch in seen:
+            continue
+        seen.add(ch)
+        try:
+            popup = fetch_text(popup_url)
+        except Exception:
+            continue
+        m = re.search(r"(https?://[^\s\"']+\.m3u8)", popup)
+        if not m:
+            continue
+        base = label.strip() or f"슬로프 캠 {int(ch) + 1}"
+        name_count[base] = name_count.get(base, 0) + 1
+        name = base if name_count[base] == 1 else f"{base} {name_count[base]}"
+        cams.append({"id": f"o2_{ch}", "name": name, "type": "hls", "url": m.group(1)})
+    return cams
+
+
+# ---------------------------------------------------------------------------
+# 12. 오크밸리 (oakvalley) — 공식 홈페이지(SPA) 번들에 내장된 KT CDN HTTPS HLS
+# ---------------------------------------------------------------------------
+def collect_oakvalley() -> list[dict]:
+    home = fetch_text("https://oakvalley.co.kr/ski")
+    bundle_paths = re.findall(r'src="(/assets/index-[^"]+\.js)"', home)
+    if not bundle_paths:
+        raise RuntimeError("Oakvalley bundle not found")
+    js = fetch_text("https://oakvalley.co.kr" + bundle_paths[0])
+    urls: list[str] = []
+    for u in re.findall(r'https://cctv-oak\d*\.ktcdn\.co\.kr/ch\d+\.stream/playlist\.m3u8', js):
+        if u not in urls:
+            urls.append(u)
+    # 웹캠 컴포넌트의 카메라 이름(…'스키 광장 ↓' 다음에 채널 순서대로 나열됨)
+    labels: list[str] = []
+    idx = js.find(urls[0]) if urls else -1
+    if idx >= 0:
+        seg = js[idx : idx + 8000]
+        texts = re.findall(r'children:"([^"]{2,30})"', seg)
+        arrows = [i for i, t in enumerate(texts) if t.endswith("↓")]
+        start = arrows[-1] + 1 if arrows else 0
+        labels = [t for t in texts[start:] if "↓" not in t]
+    cams = []
+    for i, u in enumerate(urls):
+        ch = re.search(r"/(ch\d+)\.stream/", u).group(1)
+        name = labels[i] if i < len(labels) else f"웹캠 {i + 1}"
+        cams.append({"id": f"ok_{ch}", "name": name, "type": "hls", "url": u})
+    return cams
+
+
 COLLECTORS = {
     "gonjiam": collect_gonjiam,
     "vivaldi": collect_vivaldi,
@@ -340,6 +401,8 @@ COLLECTORS = {
     "elysian": collect_elysian,
     "muju": collect_muju,
     "alpensia": collect_alpensia,
+    "o2": collect_o2,
+    "oakvalley": collect_oakvalley,
 }
 
 

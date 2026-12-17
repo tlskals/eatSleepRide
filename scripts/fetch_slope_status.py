@@ -611,6 +611,23 @@ def parse_oakvalley() -> dict:
                 }
             )
 
+    # 개장 전에는 API가 지난 시즌 기본값(일부 OPEN)을 그대로 돌려주므로,
+    # 공식 공지의 '스키장 개장 목표일'이 오늘 이후면 전 슬로프 미운영 + '오픈 준비중'으로 표기
+    opening = _oakvalley_opening_date()
+    today = datetime.datetime.now(KST).date()
+    if opening and today < opening:
+        for sl in slopes:
+            sl["day"] = sl["night"] = sl["late"] = False
+        return build_resort_payload(
+            source_url,
+            slopes,
+            day_hours=day_hours,
+            night_hours=night_hours,
+            day_open=False,
+            night_open=False,
+            note=f"오픈 준비중 · {opening.month}/{opening.day} 개장 목표",
+        )
+
     return build_resort_payload(
         source_url,
         slopes,
@@ -619,6 +636,34 @@ def parse_oakvalley() -> dict:
         day_open=day_open,
         night_open=night_open,
     )
+
+
+def _oakvalley_opening_date() -> datetime.date | None:
+    """오크밸리 공식 공지에서 이번 시즌 '스키장 개장(오픈) 목표/예정일'을 찾는다. 없으면 None."""
+    try:
+        listing = json.loads(fetch_text("https://api.oakvalley.co.kr/api/v1/notices"))
+        items = listing.get("data") or []
+        if isinstance(items, dict):
+            items = items.get("content") or items.get("items") or []
+        now = datetime.datetime.now(KST)
+        for it in items[:15]:
+            title = str(it.get("title") or "")
+            if "스키" not in title or not re.search(r"오픈|개장", title):
+                continue
+            created = str(it.get("createdDate") or "")[:10]
+            try:
+                if (now.date() - datetime.date.fromisoformat(created)).days > 120:
+                    continue
+            except ValueError:
+                continue
+            detail = json.loads(fetch_text(f"https://api.oakvalley.co.kr/api/v1/notices/{it.get('id')}"))
+            body = strip_tags(str((detail.get("data") or {}).get("contents") or ""))
+            m = re.search(r"스키장\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일", body)
+            if m:
+                return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except Exception:
+        return None
+    return None
 
 
 # ---------------------------------------------------------------------------
