@@ -211,7 +211,7 @@ void main() {
     });
   });
 
-  group('2. 카카오톡형 ChatRoomListScreen UI 및 정렬/오버플로우 검증', () {
+  group('2. 대화방 목록(ChatRoomListScreen) UI 및 정렬/오버플로우 검증', () {
     testWidgets('참여 중인 대화방만 최신 활동순으로 렌더링하고 뒤로가기 버튼 제공 (iPhone SE 375px 무오버플로우)', (tester) async {
       tester.view.physicalSize = const Size(375, 667);
       tester.view.devicePixelRatio = 1.0;

@@ -294,8 +294,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
             onPressed: () async {
               Navigator.pop(ctx);
-              gRidePosts.removeWhere((p) => p.id == post.id);
-              gRidePostsNotifier.value = List.from(gRidePosts);
+              markRidePostDeleted(post);
               if (post.id.isNotEmpty) {
                 await AppFirebaseService.instance.deleteRidePost(post.id);
               }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -14,6 +15,12 @@ import 'package:http/http.dart' as http;
 import 'notification_service.dart';
 import '../main.dart';
 import '../screens/free_board_screen.dart';
+
+/// Firebase 인증 세션 확인 결과
+/// - ok: 앱 회원과 Firebase 세션 일치
+/// - invalid: 토큰 만료·해지 등으로 다시 로그인 필요
+/// - retryLater: 네트워크 등 일시적 문제 (다음 실행 때 재시도)
+enum FirebaseSessionResult { ok, invalid, retryLater }
 
 class AppFirebaseService {
   static final AppFirebaseService _instance = AppFirebaseService._internal();
@@ -48,6 +55,49 @@ class AppFirebaseService {
       return downloadUrl;
     } catch (e) {
       debugPrint('📸 [Storage Error] 사진 업로드 실패: $e');
+      return null;
+    }
+  }
+
+  /// 📎 대화방 사진·동영상 업로드 (chat_media/{postId}/...)
+  /// - 사진은 image_picker 단계에서 리사이즈/압축된 파일을 그대로 업로드
+  /// - 동영상은 메모리에 올리지 않고 파일 스트림(putFile)으로 업로드
+  Future<String?> uploadChatMediaFile({
+    required String postId,
+    required String filePath,
+    required bool isVideo,
+    void Function(double progress)? onProgress,
+  }) async {
+    try {
+      final safeUid = currentUid.isNotEmpty ? currentUid : 'guest';
+      final lower = filePath.toLowerCase();
+      final String ext;
+      final String contentType;
+      if (isVideo) {
+        ext = lower.endsWith('.mov') ? 'mov' : (lower.endsWith('.m4v') ? 'm4v' : 'mp4');
+        contentType = ext == 'mov' ? 'video/quicktime' : 'video/mp4';
+      } else {
+        ext = lower.endsWith('.png') ? 'png' : (lower.endsWith('.heic') ? 'heic' : 'jpg');
+        contentType = ext == 'png' ? 'image/png' : (ext == 'heic' ? 'image/heic' : 'image/jpeg');
+      }
+      final path = 'chat_media/$postId/${safeUid}_${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final task = _storage.ref().child(path).putFile(
+            File(filePath),
+            SettableMetadata(contentType: contentType),
+          );
+      final sub = task.snapshotEvents.listen((snap) {
+        if (onProgress != null && snap.totalBytes > 0) {
+          onProgress(snap.bytesTransferred / snap.totalBytes);
+        }
+      });
+      try {
+        final done = await task;
+        return await done.ref.getDownloadURL();
+      } finally {
+        await sub.cancel();
+      }
+    } catch (e) {
+      debugPrint('📎 [Chat Media Storage Error] 업로드 실패: $e');
       return null;
     }
   }
@@ -166,6 +216,12 @@ class AppFirebaseService {
       kakao.User kakaoUser = await kakao.UserApi.instance.me();
       final kakaoId = kakaoUser.id.toString();
       final targetUid = 'kakao_$kakaoId';
+
+      // 🔐 카카오 사용자도 Firebase 인증 세션을 갖도록 서버에서 커스텀 토큰 교환 (보안 규칙의 본인 확인용)
+      final firebaseResult = await _signInFirebaseWithKakaoToken(expectedUid: targetUid);
+      if (firebaseResult != FirebaseSessionResult.ok) {
+        debugPrint('⚠️ Kakao → Firebase 세션 연결 실패($firebaseResult). 다음 실행 시 재시도합니다.');
+      }
 
       // 🔍 1. 기존에 Firestore에 등록된 유저인지 먼저 확인 (닉네임/설정 유지!)
       final existingProfile = await fetchUserProfile(targetUid);
@@ -421,10 +477,19 @@ class AppFirebaseService {
           gCurrentUser = restored;
           debugPrint('Auto-login restored from local storage: ${restored.nickname} (${restored.id})');
 
-          // 백그라운드에서 Firestore 최신 데이터 및 FCM 토큰 동기화 (네트워크 가능 시)
-          unawaited(_syncProfileFromFirestore(restored.id));
-          unawaited(checkAndAwardDailyAttendance());
-          unawaited(NotificationService.instance.syncTokenForUser(restored.id));
+          // 🔐 Firebase 인증 세션을 먼저 맞춘 뒤 백그라운드 동기화 (보안 규칙상 본인 세션이 있어야 쓰기 가능)
+          unawaited(() async {
+            final session = await ensureFirebaseSession(restored);
+            if (session == FirebaseSessionResult.invalid) {
+              debugPrint('🔐 저장된 로그인의 인증이 만료되어 다시 로그인이 필요합니다.');
+              await signOut();
+              notifyCurrentUserChanged();
+              return;
+            }
+            unawaited(_syncProfileFromFirestore(restored.id));
+            unawaited(checkAndAwardDailyAttendance());
+            unawaited(NotificationService.instance.syncTokenForUser(restored.id));
+          }());
           return restored;
         } catch (e) {
           debugPrint('Error parsing saved user profile: $e');
@@ -617,10 +682,8 @@ class AppFirebaseService {
         'eventConsentDate': profile.eventConsentDate != null ? Timestamp.fromDate(profile.eventConsentDate!) : null,
         'lastSnowPointDate': profile.lastSnowPointDate != null ? Timestamp.fromDate(profile.lastSnowPointDate!) : null,
         'lastAttendanceDate': profile.lastAttendanceDate != null ? Timestamp.fromDate(profile.lastAttendanceDate!) : null,
-        'sanctionCount': profile.sanctionCount,
-        'sanctionUntil': profile.sanctionUntil != null ? Timestamp.fromDate(profile.sanctionUntil!) : null,
-        'isPermanentlyBanned': profile.isPermanentlyBanned,
-        'sanctionReason': profile.sanctionReason,
+        // ⚠️ 제재 정보(sanctionCount/sanctionUntil/isPermanentlyBanned/sanctionReason)는
+        //    서버(Cloud Functions)만 기록 — 본인이 스스로 해제하지 못하도록 보안 규칙에서도 차단
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
@@ -634,6 +697,68 @@ class AppFirebaseService {
       notifyCurrentUserChanged();
     } catch (e) {
       debugPrint('Firebase saveUserProfile error: $e');
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 🔐 Firebase 인증 세션 보장 (보안 규칙의 request.auth.uid == 앱 회원 ID)
+  // -------------------------------------------------------------
+  static const String _kakaoAuthEndpoint =
+      'https://asia-northeast3-eatsleepride-bdd5f.cloudfunctions.net/kakaoAuth';
+
+  /// 앱에 복원된 회원과 Firebase 인증 세션이 일치하는지 확인하고, 카카오 회원은 필요 시 자동 재연결
+  Future<FirebaseSessionResult> ensureFirebaseSession(UserProfile profile) async {
+    final current = _auth.currentUser;
+    if (current != null && !current.isAnonymous && current.uid == profile.id) {
+      return FirebaseSessionResult.ok;
+    }
+    if (profile.provider == SocialAuthProvider.kakao) {
+      return _signInFirebaseWithKakaoToken(expectedUid: profile.id);
+    }
+    // Apple/Google은 Firebase가 세션을 기기에 보관하므로, 없으면 다시 로그인해야 함
+    return FirebaseSessionResult.invalid;
+  }
+
+  /// 카카오 SDK에 저장된 토큰을 서버에서 검증받아 Firebase 커스텀 토큰으로 로그인
+  Future<FirebaseSessionResult> _signInFirebaseWithKakaoToken({required String expectedUid}) async {
+    String? accessToken;
+    try {
+      // 만료된 액세스 토큰은 SDK가 리프레시 토큰으로 자동 갱신
+      await kakao.UserApi.instance.accessTokenInfo();
+      accessToken = (await kakao.TokenManagerProvider.instance.manager.getToken())?.accessToken;
+    } on kakao.KakaoClientException catch (e) {
+      debugPrint('Kakao token unavailable: $e');
+      return FirebaseSessionResult.invalid;
+    } on kakao.KakaoApiException catch (e) {
+      debugPrint('Kakao token rejected: $e');
+      return FirebaseSessionResult.invalid;
+    } on kakao.KakaoAuthException catch (e) {
+      debugPrint('Kakao token expired: $e');
+      return FirebaseSessionResult.invalid;
+    } catch (e) {
+      debugPrint('Kakao token check failed (network?): $e');
+      return FirebaseSessionResult.retryLater;
+    }
+    if (accessToken == null || accessToken.isEmpty) return FirebaseSessionResult.invalid;
+
+    try {
+      final resp = await http
+          .post(
+            Uri.parse(_kakaoAuthEndpoint),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'accessToken': accessToken}),
+          )
+          .timeout(const Duration(seconds: 12));
+      if (resp.statusCode == 401) return FirebaseSessionResult.invalid;
+      if (resp.statusCode != 200) return FirebaseSessionResult.retryLater;
+      final body = jsonDecode(resp.body) as Map<String, dynamic>;
+      final token = body['token'] as String?;
+      if (token == null || body['uid'] != expectedUid) return FirebaseSessionResult.invalid;
+      final cred = await _auth.signInWithCustomToken(token);
+      return cred.user?.uid == expectedUid ? FirebaseSessionResult.ok : FirebaseSessionResult.invalid;
+    } catch (e) {
+      debugPrint('Kakao → Firebase custom token sign-in failed: $e');
+      return FirebaseSessionResult.retryLater;
     }
   }
 
@@ -654,33 +779,86 @@ class AppFirebaseService {
   }
 
   /// 🔒 Apple App Store 심사 필수 준수: 회원탈퇴 (계정 영구 삭제 및 클라우드 데이터 즉시 파기)
-  Future<void> deleteUserAccount(String uid) async {
+  static const String _deleteAccountEndpoint =
+      'https://asia-northeast3-eatsleepride-bdd5f.cloudfunctions.net/deleteAccount';
+
+  /// 🗑️ 회원탈퇴: 서버(deleteAccount 함수)가 글·댓글·대화·사진·알림·계정을 모두 삭제하고,
+  /// 앱은 소셜 로그인 연결 해제(카카오 연결 끊기·Apple 토큰 해지·Google 연결 해제)와 기기 정리를 담당
+  /// 성공 시 null, 실패 시 사용자에게 보여줄 안내 문구를 반환
+  Future<String?> deleteUserAccount(String uid) async {
+    final profile = gCurrentUser;
+    if (profile == null) return '로그인 정보를 찾을 수 없어요. 다시 로그인해 주세요.';
+
+    // 1) 본인 확인용 Firebase 세션 확보
+    final session = await ensureFirebaseSession(profile);
+    if (session != FirebaseSessionResult.ok || _auth.currentUser == null) {
+      return session == FirebaseSessionResult.retryLater
+          ? '네트워크 연결을 확인한 뒤 다시 시도해 주세요.'
+          : '로그인이 만료되었어요. 다시 로그인한 뒤 탈퇴를 진행해 주세요.';
+    }
+
+    // 2) Apple: 계정 삭제 전 '애플로 로그인' 연결 해지 (App Store 요구사항, 재인증 필요)
+    if (profile.provider == SocialAuthProvider.apple) {
+      try {
+        final cred = await SignInWithApple.getAppleIDCredential(scopes: const []);
+        await _auth.revokeTokenWithAuthorizationCode(cred.authorizationCode);
+      } on SignInWithAppleAuthorizationException catch (e) {
+        if (e.code == AuthorizationErrorCode.canceled) return '탈퇴를 취소했어요.';
+        debugPrint('Apple revoke skipped: $e');
+      } catch (e) {
+        debugPrint('Apple revoke failed (계속 진행): $e');
+      }
+    }
+
+    // 3) 서버에서 모든 데이터·파일·인증 계정 삭제
     try {
-      final targetUid = uid.isEmpty ? currentUid : uid;
-      
-      // 1. 로컬 저장소 세션 삭제
+      final idToken = await _auth.currentUser!.getIdToken(true);
+      final resp = await http
+          .post(
+            Uri.parse(_deleteAccountEndpoint),
+            headers: {'Authorization': 'Bearer $idToken'},
+          )
+          .timeout(const Duration(seconds: 120));
+      if (resp.statusCode != 200) {
+        debugPrint('deleteAccount failed: ${resp.statusCode} ${resp.body}');
+        return resp.statusCode == 401
+            ? '로그인이 만료되었어요. 다시 로그인한 뒤 탈퇴를 진행해 주세요.'
+            : '탈퇴 처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
+      }
+      debugPrint('🗑️ 회원탈퇴 서버 처리 완료: ${resp.body}');
+    } catch (e) {
+      debugPrint('deleteAccount request error: $e');
+      return '네트워크 연결을 확인한 뒤 다시 시도해 주세요.';
+    }
+
+    // 4) 소셜 로그인 연결 해제 (실패해도 탈퇴 자체는 완료된 상태)
+    if (profile.provider == SocialAuthProvider.kakao) {
+      try {
+        await kakao.UserApi.instance.unlink();
+      } catch (e) {
+        debugPrint('Kakao unlink failed: $e');
+      }
+    } else if (profile.provider == SocialAuthProvider.google) {
+      try {
+        await GoogleSignIn().disconnect();
+      } catch (e) {
+        debugPrint('Google disconnect failed: $e');
+      }
+    }
+
+    // 5) 기기 정리
+    try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('saved_user_profile_json');
-      gCurrentUser = null;
-
-      // 2. Firestore 유저 문서 삭제
-      await _firestore.collection('users').doc(targetUid).delete();
-
-      // 3. Firebase Auth 인증 해제 및 로그아웃
-      try {
-        await _auth.signOut();
-      } catch (_) {}
-
-      // 4. FCM 푸시 알림 토픽 구독 해제
-      try {
-        await FirebaseMessaging.instance.unsubscribeFromTopic('all_users');
-        await FirebaseMessaging.instance.unsubscribeFromTopic('events');
-      } catch (_) {}
-
-      debugPrint('User account and personal data deleted successfully for: $targetUid');
-    } catch (e) {
-      debugPrint('Firebase deleteUserAccount error: $e');
-    }
+      await NotificationService.instance.clearBaseResortTopicSubscription();
+      await FirebaseMessaging.instance.unsubscribeFromTopic('all_users');
+      await FirebaseMessaging.instance.unsubscribeFromTopic('events');
+    } catch (_) {}
+    gCurrentUser = null;
+    try {
+      await _auth.signOut();
+    } catch (_) {}
+    return null;
   }
 
   // -------------------------------------------------------------
@@ -694,9 +872,19 @@ class AppFirebaseService {
         .map((doc) => doc.exists ? doc.data() : null);
   }
 
-  Stream<List<RidePost>> streamRidePosts() {
+  /// 💸 읽기 절감: 앱이 보여줄 수 있는 글은 최대 '작성 후 7일 뒤 일정 + 다음날 02시'까지이므로
+  /// 최근 [kRidePostQueryWindow] 안에 작성된 모집글만 구독 (만료된 과거 글 전체를 매번 읽지 않음)
+  static const Duration kRidePostQueryWindow = Duration(days: 10);
+
+  Query<Map<String, dynamic>> _recentGatheringsQuery() {
+    final since = DateTime.now().subtract(kRidePostQueryWindow);
     return _firestore
         .collection('gatherings')
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(since));
+  }
+
+  Stream<List<RidePost>> streamRidePosts() {
+    return _recentGatheringsQuery()
         .snapshots()
         .map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -778,7 +966,7 @@ class AppFirebaseService {
 
   Future<List<RidePost>> getRidePostsOnce() async {
     try {
-      final snapshot = await _firestore.collection('gatherings').get();
+      final snapshot = await _recentGatheringsQuery().get();
       return snapshot.docs.map((doc) {
         final data = doc.data();
         final currentUserName = gCurrentUser?.nickname ?? '';
@@ -1280,6 +1468,14 @@ class AppFirebaseService {
           updateData['authorUid'] = participantUids.isNotEmpty ? participantUids.first : '';
           updateData['authorName'] = participants.isNotEmpty ? participants.first : '익명';
         }
+        // 🔐 퇴장 안내는 아직 참여자일 때 먼저 남김 (보안 규칙: 대화방 참여자만 메시지 작성 가능)
+        await docRef.collection('messages').add({
+          'sender': '시스템',
+          'text': '👋 [$userName]님이 방에서 나갔습니다.',
+          'time': FieldValue.serverTimestamp(),
+          'isMe': false,
+          'isSystem': true,
+        });
         await docRef.update(updateData);
         // 🌱 뉴비존 승인제 글에서 퇴장한 경우 신청서 상태도 'left'로 정리
         if ((data['isNewbiePost'] as bool? ?? false) && myUid.isNotEmpty) {
@@ -1293,13 +1489,6 @@ class AppFirebaseService {
             }
           } catch (_) {}
         }
-        await docRef.collection('messages').add({
-          'sender': '시스템',
-          'text': '👋 [$userName]님이 방에서 나갔습니다.',
-          'time': FieldValue.serverTimestamp(),
-          'isMe': false,
-          'isSystem': true,
-        });
       } else {
         // 새로 참여
         if (participants.length < maxMembers + 1) {
@@ -1722,25 +1911,18 @@ class AppFirebaseService {
     }
   }
 
-  /// 🌙 새벽 03:00 심야 세션 종료: 전국 모든 스키장 대기열 문서 일괄 강제 삭제 (Batch Flush)
+  /// 🌙 03:00 심야 세션 종료: 전체 스키장 대기열은 서버(flushMatchQueues 함수)가 매일 03:00에 정리.
+  /// 앱은 내 대기열 기록만 모든 스키장에서 지움 (다른 사람 대기열을 앱이 지우지 않음)
   Future<void> flushAllMatchQueues() async {
-    const resortIds = ['gonjiam', 'vivaldi', 'yongpyong'];
+    final uid = currentUid;
+    if (uid.isEmpty) return;
     try {
-      for (final id in resortIds) {
-        final ridersSnap = await _firestore
-            .collection('random_match_queues')
-            .doc(id)
-            .collection('riders')
-            .get();
-        if (ridersSnap.docs.isNotEmpty) {
-          final batch = _firestore.batch();
-          for (final doc in ridersSnap.docs) {
-            batch.delete(doc.reference);
-          }
-          await batch.commit();
-        }
+      final mine = await _firestore.collectionGroup('riders').where('uid', isEqualTo: uid).get();
+      final batch = _firestore.batch();
+      for (final doc in mine.docs) {
+        if (doc.reference.parent.parent?.parent.id == 'random_match_queues') batch.delete(doc.reference);
       }
-      debugPrint('🌙 [03:00 세션종료] 전국 스키장 랜덤 매칭 대기열 일괄 플러시 완료');
+      await batch.commit();
     } catch (e) {
       debugPrint('flushAllMatchQueues error: $e');
     }
@@ -1761,7 +1943,6 @@ class AppFirebaseService {
     try {
       final safeTargetUid = targetUid ?? '';
       final reportRef = _firestore.collection('reports').doc();
-      final now = DateTime.now();
 
       // 1. 공정 자동 검증 수행
       bool isVerified = false;
@@ -1854,80 +2035,8 @@ class AppFirebaseService {
         }
       }
 
-      // 4. 피신고자(targetUid)의 누적 신고 및 제재 판정
-      if (safeTargetUid.isNotEmpty && safeTargetUid != 'me' && safeTargetUid != reporterUid) {
-        final userRef = _firestore.collection('users').doc(safeTargetUid);
-        final userSnap = await userRef.get();
-
-        // 과거 해당 카테고리 신고 이력 조회 (다수 신고자 누적 판정)
-        final pastReportsSnap = await _firestore
-            .collection('reports')
-            .where('targetUid', isEqualTo: safeTargetUid)
-            .where('category', isEqualTo: category)
-            .get();
-
-        final uniqueReporters = pastReportsSnap.docs
-            .map((d) => d.data()['reporterUid'] as String?)
-            .whereType<String>()
-            .toSet();
-
-        // 1,2번 카테고리: 1회 기준 (자동 검증 완료 시 즉시 1회, 미검증 시 2인 이상 시 1회)
-        // 3,4번 카테고리: 3회 기준 (3인 이상 누적 시 1회)
-        bool triggerSanction = false;
-        if (category == 'profanity' || category == 'ad_spam') {
-          if (isVerified || uniqueReporters.length >= 2) {
-            triggerSanction = true;
-          }
-        } else if (category == 'no_show' || category == 'fraud_other') {
-          if (uniqueReporters.length >= 3) {
-            triggerSanction = true;
-          }
-        }
-
-        if (triggerSanction && userSnap.exists) {
-          final userData = userSnap.data() ?? {};
-          final currentSanctionCount = (userData['sanctionCount'] as int?) ?? 0;
-          final newSanctionCount = currentSanctionCount + 1;
-
-          DateTime? newSanctionUntil;
-          bool isPermanentlyBanned = false;
-
-          // 1회: 24시간 / 2회: 72시간 / 3회: 144시간 / 4회: 영구 정지
-          if (newSanctionCount == 1) {
-            newSanctionUntil = now.add(const Duration(hours: 24));
-          } else if (newSanctionCount == 2) {
-            newSanctionUntil = now.add(const Duration(hours: 72));
-          } else if (newSanctionCount == 3) {
-            newSanctionUntil = now.add(const Duration(hours: 144));
-          } else {
-            isPermanentlyBanned = true;
-          }
-
-          await userRef.update({
-            'sanctionCount': newSanctionCount,
-            'sanctionUntil': newSanctionUntil != null ? Timestamp.fromDate(newSanctionUntil) : null,
-            'isPermanentlyBanned': isPermanentlyBanned,
-            'sanctionReason': '$categoryName ($newSanctionCount차 제재)',
-            'lastSanctionedAt': FieldValue.serverTimestamp(),
-          });
-
-          // 대상자가 현재 로그인 유저인 경우 즉시 반영
-          if (gCurrentUser != null && gCurrentUser!.id == targetUid) {
-            gCurrentUser!.sanctionCount = newSanctionCount;
-            gCurrentUser!.sanctionUntil = newSanctionUntil;
-            gCurrentUser!.isPermanentlyBanned = isPermanentlyBanned;
-            gCurrentUser!.sanctionReason = '$categoryName ($newSanctionCount차 제재)';
-            notifyCurrentUserChanged();
-          }
-
-          return {
-            'success': true,
-            'isVerified': isVerified,
-            'sanctionApplied': true,
-            'sanctionCount': newSanctionCount,
-          };
-        }
-      }
+      // 4. 피신고자(targetUid)의 누적 신고 및 제재 판정은 서버(Cloud Functions: onReportCreated)가 처리
+      //    (클라이언트가 다른 회원의 제재 정보를 직접 쓰지 못하도록 보안 규칙에서 차단)
 
       return {
         'success': true,
@@ -1994,12 +2103,16 @@ class AppFirebaseService {
   // -------------------------------------------------------------
   // 3. 실시간 채팅 (`gatherings/{postId}/messages` 서브컬렉션)
   // -------------------------------------------------------------
+  static const int kChatMessageLoadLimit = 200;
+
   Stream<List<ChatMessage>> streamChatMessages(String postId) {
     return _firestore
         .collection('gatherings')
         .doc(postId)
         .collection('messages')
         .orderBy('time', descending: false)
+        // 💸 읽기 절감: 대화방을 열 때 최근 메시지만 불러옴 (오래 이어진 방도 매번 전체를 읽지 않음)
+        .limitToLast(kChatMessageLoadLimit)
         .snapshots()
         .map((snapshot) {
       final currentUserName = gCurrentUser?.nickname ?? '';
@@ -2028,6 +2141,8 @@ class AppFirebaseService {
           time: messageTime,
           isMe: isMe,
           isSystem: isSystem,
+          mediaUrl: data['mediaUrl'] as String?,
+          mediaType: data['mediaType'] as String?,
         );
       }).toList();
     });
@@ -2047,12 +2162,14 @@ class AppFirebaseService {
         'time': FieldValue.serverTimestamp(),
         'isMe': false,
         'isSystem': message.isSystem,
+        if (message.hasMedia) 'mediaUrl': message.mediaUrl,
+        if (message.hasMedia) 'mediaType': message.mediaType,
       });
 
-      // 💬 카카오톡형 대화방 목록 미리보기/최신순 정렬을 위해 부모 문서 메타데이터 갱신 (추가 읽기 0건)
+      // 💬 대화방 목록 최신 메시지 미리보기/최신순 정렬을 위해 부모 문서 메타데이터 갱신 (추가 읽기 0건)
       try {
         await _firestore.collection('gatherings').doc(postId).set({
-          'lastMessageText': message.text,
+          'lastMessageText': message.previewText,
           'lastMessageSender': message.isSystem ? '시스템' : message.sender,
           'lastMessageAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
@@ -2068,10 +2185,14 @@ class AppFirebaseService {
   // -------------------------------------------------------------
   // 4. 설질 후기 & 피드 (`reviews` 컬렉션)
   // -------------------------------------------------------------
+  /// 💸 읽기 절감: 설질 피드는 최신 [kReviewFeedLimit]개만 구독
+  static const int kReviewFeedLimit = 50;
+
   Stream<List<RideReview>> streamReviews() {
     return _firestore
         .collection('reviews')
         .orderBy('createdAt', descending: true)
+        .limit(kReviewFeedLimit)
         .snapshots()
         .map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -2108,6 +2229,7 @@ class AppFirebaseService {
       final snapshot = await _firestore
           .collection('reviews')
           .orderBy('createdAt', descending: true)
+          .limit(kReviewFeedLimit)
           .get();
       return snapshot.docs.map((doc) {
         final data = doc.data();
@@ -2387,7 +2509,7 @@ class AppFirebaseService {
   }
 
   // -------------------------------------------------------------
-  // 📨 1:1 고객지원 및 불량 유저 제보 (Firestore 저장 + 메일 발송)
+  // 📨 1:1 고객지원 및 불량 유저 제보 (Firestore 저장 → 서버가 운영자에게 메일 발송)
   // -------------------------------------------------------------
   Future<bool> submitInquiry({
     required String category,
@@ -2405,8 +2527,9 @@ class AppFirebaseService {
         'senderUid': currentUid,
         'senderNickname': gCurrentUser?.nickname ?? '익명',
         'createdAt': FieldValue.serverTimestamp(),
-        'appVersion': '1.0.0',
+        'appVersion': gAppVersion.value,
         'status': 'pending',
+        'mailVia': 'server',
       });
       firestoreOk = true;
       debugPrint('📨 [Inquiry] Firestore inquiries 컬렉션 저장 성공');
@@ -2414,50 +2537,18 @@ class AppFirebaseService {
       debugPrint('📨 [Inquiry] Firestore 저장 실패: $e');
     }
 
-    bool emailOk = false;
-    try {
-      final response = await http.post(
-        Uri.parse('https://formsubmit.co/ajax/ridetogetherrr@gmail.com'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'Origin': 'https://formsubmit.co',
-          'Referer': 'https://formsubmit.co/',
-        },
-        body: jsonEncode({
-          '_subject': '[같이타요 문의] [$category] $title',
-          '카테고리': category,
-          '제목': title,
-          '내용': content,
-          '회신받을이메일': (replyEmail != null && replyEmail.isNotEmpty) ? replyEmail : '미기재',
-          '보낸유저': gCurrentUser?.nickname ?? '익명',
-          '보낸유저ID': currentUid,
-          '_captcha': 'false',
-          '_template': 'table',
-        }),
-      ).timeout(const Duration(seconds: 10));
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        emailOk = true;
-        debugPrint('📨 [Inquiry] FormSubmit 메일 발송 성공: ${response.body}');
-      } else {
-        debugPrint('📨 [Inquiry] FormSubmit 응답 코드: ${response.statusCode}');
-      }
-    } catch (e) {
-      debugPrint('📨 [Inquiry] FormSubmit 발송 예외: $e');
-    }
-
-    return firestoreOk || emailOk;
+    // 📮 운영자 메일은 서버(onInquiryCreated)가 발송 — 앱에는 메일 주소를 두지 않음
+    return firestoreOk;
   }
 
   // -------------------------------------------------------------
-  // 💬 자유게시판 (사진 최대 3장 + 실시간 댓글 + UGC 신고/블라인드)
+  // 💬 자유게시판 (사진 최대 3장 + 실시간 댓글/대댓글 + UGC 신고/블라인드)
   // -------------------------------------------------------------
-  Stream<List<FreePost>> streamFreePosts() {
+  Stream<List<FreePost>> streamFreePosts({int limit = 100}) {
     return _firestore
         .collection('free_posts')
         .orderBy('createdAt', descending: true)
-        .limit(100)
+        .limit(limit)
         .snapshots()
         .map((snapshot) {
       return snapshot.docs.map((doc) {
@@ -2475,6 +2566,9 @@ class AppFirebaseService {
           content: data['content'] as String? ?? '',
           imageUrls: List<String>.from(data['imageUrls'] ?? const []),
           commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
+          viewCount: (data['viewCount'] as num?)?.toInt() ?? 0,
+          likeCount: (data['likeCount'] as num?)?.toInt() ?? 0,
+          likedUserIds: List<String>.from(data['likedUserIds'] ?? const []),
           reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
           isBlinded: data['isBlinded'] as bool? ?? false,
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
@@ -2503,6 +2597,9 @@ class AppFirebaseService {
         content: data['content'] as String? ?? '',
         imageUrls: List<String>.from(data['imageUrls'] ?? const []),
         commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
+        viewCount: (data['viewCount'] as num?)?.toInt() ?? 0,
+        likeCount: (data['likeCount'] as num?)?.toInt() ?? 0,
+        likedUserIds: List<String>.from(data['likedUserIds'] ?? const []),
         reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
         isBlinded: data['isBlinded'] as bool? ?? false,
         reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
@@ -2530,12 +2627,58 @@ class AppFirebaseService {
       'content': content,
       'imageUrls': imageUrls.take(3).toList(),
       'commentCount': 0,
+      'viewCount': 0,
+      'likeCount': 0,
+      'likedUserIds': const [],
       'reportCount': 0,
       'isBlinded': false,
       'reportedUserIds': const [],
       'createdAt': FieldValue.serverTimestamp(),
     });
     return docRef.id;
+  }
+
+  /// 👀 게시글 조회수 +1 (읽기 없이 증가만 하므로 비용 최소)
+  Future<void> incrementFreePostView(String postId) async {
+    if (postId.isEmpty) return;
+    try {
+      await _firestore.collection('free_posts').doc(postId).update({
+        'viewCount': FieldValue.increment(1),
+      });
+    } catch (e) {
+      debugPrint('Firebase incrementFreePostView error: $e');
+    }
+  }
+
+  /// ❤️ 좋아요 토글 (1인 1회, 동시에 눌러도 개수가 어긋나지 않도록 트랜잭션 처리)
+  /// 성공 시 (최종 좋아요 여부, 최종 좋아요 수), 실패 시 null
+  Future<({bool liked, int likeCount})?> toggleFreePostLike(String postId) async {
+    final uid = gCurrentUser?.id ?? currentUid;
+    if (postId.isEmpty || uid.isEmpty) return null;
+    final docRef = _firestore.collection('free_posts').doc(postId);
+    try {
+      return await _firestore.runTransaction((tx) async {
+        final snap = await tx.get(docRef);
+        if (!snap.exists || snap.data() == null) {
+          throw StateError('post not found');
+        }
+        final likedUserIds = List<String>.from(snap.data()!['likedUserIds'] ?? const []);
+        final nowLiked = !likedUserIds.contains(uid);
+        if (nowLiked) {
+          likedUserIds.add(uid);
+        } else {
+          likedUserIds.remove(uid);
+        }
+        tx.update(docRef, {
+          'likedUserIds': likedUserIds,
+          'likeCount': likedUserIds.length,
+        });
+        return (liked: nowLiked, likeCount: likedUserIds.length);
+      });
+    } catch (e) {
+      debugPrint('Firebase toggleFreePostLike error: $e');
+      return null;
+    }
   }
 
   Future<void> deleteFreePost(String postId) async {
@@ -2597,6 +2740,9 @@ class AppFirebaseService {
           authorName: data['authorName'] as String? ?? '라이더',
           isAnonymous: data['isAnonymous'] as bool? ?? false,
           content: data['content'] as String? ?? '',
+          parentCommentId: data['parentCommentId'] as String?,
+          replyToAuthorName: data['replyToAuthorName'] as String?,
+          isDeleted: data['isDeleted'] as bool? ?? false,
           reportCount: (data['reportCount'] as num?)?.toInt() ?? 0,
           isBlinded: data['isBlinded'] as bool? ?? false,
           reportedUserIds: List<String>.from(data['reportedUserIds'] ?? const []),
@@ -2612,16 +2758,26 @@ class AppFirebaseService {
     required String postAuthorUid,
     required String content,
     required bool isAnonymous,
+    String? parentCommentId,
+    String? replyToAuthorUid,
+    String? replyToAuthorName,
   }) async {
     final uid = gCurrentUser?.id ?? currentUid;
     final authorName = gCurrentUser?.nickname ?? '라이더';
     final postRef = _firestore.collection('free_posts').doc(postId);
+    final normalizedParentId =
+        (parentCommentId != null && parentCommentId.trim().isNotEmpty) ? parentCommentId.trim() : null;
+    final normalizedReplyToName =
+        (replyToAuthorName != null && replyToAuthorName.trim().isNotEmpty) ? replyToAuthorName.trim() : null;
 
     await postRef.collection('comments').add({
       'authorUid': uid,
       'authorName': authorName,
       'isAnonymous': isAnonymous,
       'content': content,
+      'parentCommentId': ?normalizedParentId,
+      'replyToAuthorName': ?normalizedReplyToName,
+      'isDeleted': false,
       'reportCount': 0,
       'isBlinded': false,
       'reportedUserIds': const [],
@@ -2632,16 +2788,25 @@ class AppFirebaseService {
       'commentCount': FieldValue.increment(1),
     });
 
-    // 🔔 게시글 작성자에게 댓글 알림 발송 (본인 댓글 제외)
+    // 🔔 게시글 작성자 및 대댓글 원댓글 작성자에게 알림 발송 (본인 제외, 중복 제거)
+    final targetUids = <String>{};
     if (postAuthorUid.isNotEmpty && postAuthorUid != uid) {
+      targetUids.add(postAuthorUid);
+    }
+    if (replyToAuthorUid != null && replyToAuthorUid.isNotEmpty && replyToAuthorUid != uid) {
+      targetUids.add(replyToAuthorUid);
+    }
+
+    if (targetUids.isNotEmpty) {
       try {
         final display = isAnonymous ? '익명의라이더' : authorName;
+        final isReply = normalizedParentId != null;
         await _firestore.collection('notifications').add({
           'type': 'free_comment',
           'postId': postId,
           'senderUid': uid,
-          'targetUids': [postAuthorUid],
-          'title': '💬 [$postTitle] 새 댓글이 달렸어요',
+          'targetUids': targetUids.toList(),
+          'title': isReply ? '↳ [$postTitle] 새 답글이 달렸어요' : '💬 [$postTitle] 새 댓글이 달렸어요',
           'body': '$display: $content',
           'createdAt': FieldValue.serverTimestamp(),
         });
@@ -2654,10 +2819,57 @@ class AppFirebaseService {
   Future<void> deleteFreeComment(String postId, String commentId) async {
     if (postId.isEmpty || commentId.isEmpty) return;
     final postRef = _firestore.collection('free_posts').doc(postId);
-    await postRef.collection('comments').doc(commentId).delete();
+    final commentsCol = postRef.collection('comments');
+    final targetRef = commentsCol.doc(commentId);
+    final targetSnap = await targetRef.get();
+    if (!targetSnap.exists) return;
+
+    final data = targetSnap.data() ?? const <String, dynamic>{};
+    if (data['isDeleted'] == true) return;
+
+    final parentId = data['parentCommentId'] as String?;
+    final isTopLevel = parentId == null || parentId.isEmpty;
+
+    if (isTopLevel) {
+      final childSnap = await commentsCol
+          .where('parentCommentId', isEqualTo: commentId)
+          .limit(1)
+          .get();
+      if (childSnap.docs.isNotEmpty) {
+        // 대댓글이 남아있는 원댓글은 스레드 보존을 위해 소프트 삭제 처리
+        await targetRef.update({
+          'isDeleted': true,
+          'content': '삭제된 댓글입니다.',
+        });
+        await postRef.update({
+          'commentCount': FieldValue.increment(-1),
+        });
+        return;
+      }
+    }
+
+    await targetRef.delete();
     await postRef.update({
       'commentCount': FieldValue.increment(-1),
     });
+
+    // 마지막 대댓글이 삭제되었을 때 이미 소프트 삭제된 원댓글도 깔끔하게 정리
+    if (!isTopLevel) {
+      try {
+        final remaining = await commentsCol
+            .where('parentCommentId', isEqualTo: parentId)
+            .limit(1)
+            .get();
+        if (remaining.docs.isEmpty) {
+          final parentSnap = await commentsCol.doc(parentId).get();
+          if (parentSnap.exists && parentSnap.data()?['isDeleted'] == true) {
+            await commentsCol.doc(parentId).delete();
+          }
+        }
+      } catch (e) {
+        debugPrint('Firebase deleteFreeComment parent cleanup skipped: $e');
+      }
+    }
   }
 }
 

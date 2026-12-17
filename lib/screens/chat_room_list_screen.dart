@@ -5,7 +5,7 @@ import '../main.dart';
 import '../services/firebase_service.dart';
 import 'newbie_zone_screen.dart';
 
-/// 💬 카카오톡 스타일 대화방 전용 관리 화면
+/// 💬 참여 중인 대화방 전용 관리 화면
 /// - 하단 내비게이션 메뉴에는 노출되지 않으며, 우측 하단 플로팅 대화방 버튼으로만 진입합니다.
 /// - 좌측 상단 뒤로가기 버튼으로 직전 화면으로 복귀합니다.
 class ChatRoomListScreen extends StatefulWidget {
