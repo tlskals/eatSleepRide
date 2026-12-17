@@ -1,0 +1,55 @@
+name: Update Live Slope Status
+
+on:
+  schedule:
+    # 겨울 스키 시즌(11월~3월) 30분 간격 자동 갱신 (UTC 기준, 무료 public repo 액션)
+    - cron: '*/30 * * 11,12,1,2,3 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-slopes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch live slope status and webcam endpoints from official resort websites
+        run: |
+          python3 scripts/fetch_slope_status.py
+          python3 scripts/fetch_webcams.py
+
+      - name: Commit and push only if slope or webcam data changed
+        run: |
+          # updatedAt 타임스탬프만 바뀐 경우는 커밋 생략 (실제 오픈/마감·웹캠 변동 시에만 커밋)
+          CHANGED=$(python3 - << 'PY'
+          import json, subprocess
+
+          def changed(path):
+              try:
+                  prev = json.loads(subprocess.check_output(['git', 'show', f'HEAD:{path}']).decode('utf-8'))
+              except Exception:
+                  return True
+              with open(path, encoding='utf-8') as f:
+                  curr = json.load(f)
+              return prev.get('resorts') != curr.get('resorts')
+
+          print('YES' if (changed('docs/live_slopes.json') or changed('docs/live_webcams.json')) else 'NO')
+          PY
+          )
+          if [ "$CHANGED" = "YES" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/live_slopes.json docs/live_webcams.json
+            git commit -m "chore(resorts): update live slope status and webcams"
+            git push
+          else
+            echo "No live slope/webcam changes detected; skipping commit."
+          fi

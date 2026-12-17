@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-17T20:10:18+09:00",
+  "resorts": {
+    "gonjiam": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "gj_cam01",
+          "name": "정상 휴게소 / 하늬·휘슬 상단",
+          "type": "hls",
+          "url": "http://konjiam.live.cdn.cloudn.co.kr/konjiam/cam01.stream/playlist.m3u8"
+        },
+        {
+          "id": "gj_cam02",
+          "name": "중간 광장 / 슬로프 중단",
+          "type": "hls",
+          "url": "http://konjiam.live.cdn.cloudn.co.kr/konjiam/cam02.stream/playlist.m3u8"
+        },
+        {
+          "id": "gj_cam05",
+          "name": "초중급 슬로프 하단",
+          "type": "hls",
+          "url": "http://konjiam.live.cdn.cloudn.co.kr/konjiam/cam05.stream/playlist.m3u8"
+        },
+        {
+          "id": "gj_cam03",
+          "name": "씽큐(제타) 상급 슬로프",
+          "type": "hls",
+          "url": "http://konjiam.live.cdn.cloudn.co.kr/konjiam/cam03.stream/playlist.m3u8"
+        },
+        {
+          "id": "gj_cam04",
+          "name": "스키하우스 베이스 광장",
+          "type": "hls",
+          "url": "http://konjiam.live.cdn.cloudn.co.kr/konjiam/cam04.stream/playlist.m3u8"
+        }
+      ]
+    },
+    "vivaldi": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "vv_1002",
+          "name": "스키장 전경",
+          "type": "vivaldi_wesp",
+          "channel": 1,
+          "serial": "XU0121A37907",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1004",
+          "name": "발라드",
+          "type": "vivaldi_wesp",
+          "channel": 2,
+          "serial": "TW0014A15451",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1006",
+          "name": "재즈",
+          "type": "vivaldi_wesp",
+          "channel": 1,
+          "serial": "TW0014A15451",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1009",
+          "name": "테크노",
+          "type": "vivaldi_wesp",
+          "channel": 5,
+          "serial": "XU0121A37904",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1010",
+          "name": "블루스",
+          "type": "vivaldi_wesp",
+          "channel": 4,
+          "serial": "TW0014A15451",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1015",
+          "name": "힙합",
+          "type": "vivaldi_wesp",
+          "channel": 6,
+          "serial": "TW0014A15451",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        },
+        {
+          "id": "vv_1017",
+          "name": "스키장 정상",
+          "type": "vivaldi_wesp",
+          "channel": 2,
+          "serial": "XU0121A37907",
+          "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
+          "url": "https://www.sonohotelsresorts.com/skiboard/status"
+        }
+      ]
+    },
+    "yongpyong": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "yp_1",
+          "name": "베이스전경 / 레드 슬로프",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam08/index.m3u8"
+        },
+        {
+          "id": "yp_2",
+          "name": "핑크 슬로프",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam10/index.m3u8"
+        },
+        {
+          "id": "yp_3",
+          "name": "옐로우 슬로프",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam11/index.m3u8"
+        },
+        {
+          "id": "yp_4",
+          "name": "메가그린 슬로프",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam04/index.m3u8"
+        },
+        {
+          "id": "yp_5",
+          "name": "발왕산 氣 스카이워크",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam01/index.m3u8"
+        },
+        {
+          "id": "yp_6",
+          "name": "발왕산 천년주목숲길",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam02/index.m3u8"
+        },
+        {
+          "id": "yp_7",
+          "name": "모나용평 진입로",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam05/index.m3u8"
+        }
+      ]
+    },
+    "phoenix": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "ph_119",
+          "name": "몽블랑",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/mb_03_02.m3u8"
+        },
+        {
+          "id": "ph_115",
+          "name": "스노우 빌리지",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/yh_01_01.m3u8"
+        },
+        {
+          "id": "ph_116",
+          "name": "불새마루",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/ht_01_01.m3u8"
+        },
+        {
+          "id": "ph_120",
+          "name": "호크/스패로우",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/yh_02_02.m3u8"
+        },
+        {
+          "id": "ph_114",
+          "name": "펭귄",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/bc_01.m3u8"
+        },
+        {
+          "id": "ph_128",
+          "name": "도도",
+          "type": "hls",
+          "url": "https://streaming.phoenixhnr.co.kr/hls/sp_01_01.m3u8"
+        }
+      ]
+    },
+    "high1": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "h1_1",
+          "name": "제우스2번 슬로프 입구",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch1.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_2",
+          "name": "헤라2번 슬로프 입구",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch2.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_3",
+          "name": "하이원 탑",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch3.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_4",
+          "name": "아테나1번 슬로프",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch4.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_5",
+          "name": "마운틴 허브 베이스",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch5.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_6",
+          "name": "아테나2번 슬로프",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch6.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_7",
+          "name": "마운틴 베이스",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch7.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_8",
+          "name": "아테나2번 슬로프 하단",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch8.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_9",
+          "name": "빅토리아 상단",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch9.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_10",
+          "name": "제우스 2번",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch10.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_11",
+          "name": "밸리 허브 베이스",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch11.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_12",
+          "name": "빅토리아1번 슬로프",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch12.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_13",
+          "name": "제우스3번 슬로프",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch13.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_14",
+          "name": "제우스3번 중단부",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch14.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_15",
+          "name": "아폴로4번 중단부",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch15.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_16",
+          "name": "아폴로 베이스",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch16.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_17",
+          "name": "제우스3번 하단",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch17.stream/playlist.m3u8"
+        },
+        {
+          "id": "h1_18",
+          "name": "밸리 베이스",
+          "type": "hls",
+          "url": "http://59.30.12.195:1935/live/ch18.stream/playlist.m3u8"
+        }
+      ]
+    },
+    "wellihilli": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "wh_1",
+          "name": "A2, B1",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam02.stream/playlist.m3u8"
+        },
+        {
+          "id": "wh_2",
+          "name": "베이스 광장",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam03.stream/playlist.m3u8"
+        },
+        {
+          "id": "wh_3",
+          "name": "B2, D1",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam04.stream/playlist.m3u8"
+        },
+        {
+          "id": "wh_4",
+          "name": "정상 광장",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8"
+        },
+        {
+          "id": "wh_5",
+          "name": "D+, S2",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam06.stream/playlist.m3u8"
+        },
+        {
+          "id": "wh_6",
+          "name": "워터플래닛",
+          "type": "hls",
+          "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"
+        }
+      ]
+    },
+    "jisan": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "js_jisan1",
+          "name": "1번 초급 / 베이스",
+          "type": "hls",
+          "url": "https://ant.livecity.co.kr:5443/jisancam/streams/jisan1.m3u8"
+        },
+        {
+          "id": "js_jisan2",
+          "name": "2번·뉴오렌지 중급",
+          "type": "hls",
+          "url": "https://ant.livecity.co.kr:5443/jisancam/streams/jisan2.m3u8"
+        },
+        {
+          "id": "js_jisan3",
+          "name": "3번 중상급 슬로프",
+          "type": "hls",
+          "url": "https://ant.livecity.co.kr:5443/jisancam/streams/jisan3.m3u8"
+        },
+        {
+          "id": "js_jisan5",
+          "name": "5번·6번 상급 슬로프",
+          "type": "hls",
+          "url": "https://ant.livecity.co.kr:5443/jisancam/streams/jisan5.m3u8"
+        }
+      ]
+    },
+    "elysian": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "el_7",
+          "name": "챌린지하우스 광장",
+          "type": "hls",
+          "url": "https://webcam01.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_4",
+          "name": "래빗 슬로프",
+          "type": "hls",
+          "url": "https://webcam04.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_5",
+          "name": "드래곤 슬로프",
+          "type": "hls",
+          "url": "https://webcam05.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_3",
+          "name": "디어 슬로프",
+          "type": "hls",
+          "url": "https://webcam03.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_2",
+          "name": "페가수스 슬로프",
+          "type": "hls",
+          "url": "https://webcam02.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_6",
+          "name": "알프하우스 광장",
+          "type": "hls",
+          "url": "https://webcam06.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_27",
+          "name": "스키하우스 광장",
+          "type": "hls",
+          "url": "https://webcam07.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        },
+        {
+          "id": "el_28",
+          "name": "눈썰매장",
+          "type": "hls",
+          "url": "https://webcam08.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g"
+        }
+      ],
+      "carriedOver": true,
+      "reason": "no stream urls in latest response"
+    },
+    "muju": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "mj_01",
+          "name": "만선 베이스 / 이스턴",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=01"
+        },
+        {
+          "id": "mj_02",
+          "name": "만선 하이디하우스",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=02"
+        },
+        {
+          "id": "mj_03",
+          "name": "만선 루키힐 / 터보",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=03"
+        },
+        {
+          "id": "mj_04",
+          "name": "설천 베이스 / 스피츠",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=04"
+        },
+        {
+          "id": "mj_05",
+          "name": "설천 상단 / 실크로드",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=05"
+        },
+        {
+          "id": "mj_06",
+          "name": "만선봉 정상",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=06"
+        },
+        {
+          "id": "mj_07",
+          "name": "설천봉 정상",
+          "type": "hls_dynamic",
+          "resolveUrl": "https://www.mdysresort.com/guide/webcam_popup_jh.asp?cam_num=07"
+        }
+      ]
+    },
+    "alpensia": {
+      "status": "ok",
+      "cams": [
+        {
+          "id": "ap_1",
+          "name": "알펜시아 슬로프 라이브",
+          "type": "youtube",
+          "videoId": "mNElgJ0XYTU",
+          "url": "https://www.youtube.com/embed/mNElgJ0XYTU?playsinline=1&autoplay=1&rel=0"
+        }
+      ]
+    }
+  }
+}

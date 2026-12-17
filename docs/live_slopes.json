@@ -1,0 +1,1129 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-17T20:08:39+09:00",
+  "resorts": {
+    "gonjiam": {
+      "status": "ok",
+      "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
+      "openCount": 0,
+      "totalCount": 9,
+      "dayOpen": false,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "그램",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "익시오",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "씽큐 1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "씽큐 2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "홈봇 1/2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "홈봇 3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "홈봇 4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "CNP 1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "CNP 2",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "vivaldi": {
+      "status": "ok",
+      "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
+      "openCount": 1,
+      "totalCount": 11,
+      "dayOpen": true,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "블루스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "발라드",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "재즈",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "클래식",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레게",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "힙합Ⅰ",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "힙합Ⅱ",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "펑키",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "테크노Ⅰ",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "테크노Ⅱ",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "락",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~17:30",
+      "nightHours": "19:00~23:00"
+    },
+    "yongpyong": {
+      "status": "ok",
+      "sourceUrl": "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
+      "openCount": 4,
+      "totalCount": 21,
+      "dayOpen": true,
+      "nightOpen": true,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "옐로우",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "뉴옐로우",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "메가그린",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "핑크",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "골드파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드골드브릿지",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "실버파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "골드환타스틱",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "블루",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "골드밸리",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "뉴레드",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "뉴골드",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "실버",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "드래곤파크",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "08:30~16:30",
+      "nightHours": "18:00~22:00"
+    },
+    "phoenix": {
+      "status": "ok",
+      "sourceUrl": "https://phoenixhnr.co.kr/static/pyeongchang/snowpark/slope-lift",
+      "openCount": 4,
+      "totalCount": 17,
+      "dayOpen": true,
+      "nightOpen": true,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "스패로우",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "펭귄",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "도도(강습전용)",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "키위",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "파노라마",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "호크",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "밸리",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "듀크",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "슬로프스타일(SS/SBS)",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "챔피온",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "환타지",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "디지",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "모글(MO)",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "익스트림 파크(킥커 존)",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "익스트림 파크(파크 존)",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "하프파이프(HP)",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00-16:00",
+      "nightHours": "18:00-22:00"
+    },
+    "high1": {
+      "status": "ok",
+      "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
+      "openCount": 2,
+      "totalCount": 20,
+      "dayOpen": true,
+      "nightOpen": true,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "제우스1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "제우스2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "제우스3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "제우스3-1",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "빅토리아1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "빅토리아2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "빅토리아3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "헤라1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "헤라2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "헤라3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로1-1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로5",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아폴로6",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아테나2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "아테나3",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "아테나3-1",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "wellihilli": {
+      "status": "ok",
+      "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
+      "openCount": 1,
+      "totalCount": 20,
+      "dayOpen": true,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "S2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "S1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E+",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D+",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D1",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C5",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A1",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "jisan": {
+      "status": "ok",
+      "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
+      "openCount": 0,
+      "totalCount": 8,
+      "dayOpen": false,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "1-1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "뉴 오렌지",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "5",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "6",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "7",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~17:00",
+      "nightHours": "18:30~24:00",
+      "note": "오픈 준비중"
+    },
+    "o2": {
+      "status": "ok",
+      "sourceUrl": "https://www.o2resort.com/SKI/slopeOpen.jsp",
+      "openCount": 2,
+      "totalCount": 13,
+      "dayOpen": true,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "드림1",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "드림2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "헤드",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "해피",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "글로리1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "글로리2",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "글로리3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "패션1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "패션2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "첼린지1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "첼린지2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "첼린지3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "하프파이프",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "elysian": {
+      "status": "ok",
+      "sourceUrl": "https://www.elysian.co.kr/about-gangchon/ski",
+      "openCount": 1,
+      "totalCount": 8,
+      "dayOpen": true,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "팬더",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "래빗",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "드래곤/래빗",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "호스/제브라",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "호스/페가수스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "디어",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "퓨마",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레퍼드",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "muju": {
+      "status": "ok",
+      "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
+      "openCount": 0,
+      "totalCount": 24,
+      "dayOpen": false,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "이스턴 상단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "이스턴 하단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "서역기행상단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "서역기행하단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "스피츠하단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "웨스턴",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "실크로드상단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "실크로드하단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "루키힐",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "터보",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "커넥션",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "미뉴에트",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "프리웨이",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "야마가",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "파노라마",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레이더스하단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "왈츠",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "알레그로",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "썬다운",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레이더스상단",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "폴카",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "카덴자",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "안단테",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "모차르트",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~16:00",
+      "nightHours": "18:00~22:00"
+    },
+    "alpensia": {
+      "status": "ok",
+      "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
+      "openCount": 1,
+      "totalCount": 6,
+      "dayOpen": true,
+      "nightOpen": false,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "알파",
+          "day": true,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "브라보",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "찰리",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "델타",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "에코",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "폭스트롯",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
+    },
+    "oakvalley": {
+      "status": "ok",
+      "sourceUrl": "https://oakvalley.co.kr/ski/introduction/slope",
+      "openCount": 3,
+      "totalCount": 6,
+      "dayOpen": true,
+      "nightOpen": true,
+      "lateOpen": false,
+      "slopes": [
+        {
+          "name": "I",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "G",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "F",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "A",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~17:00",
+      "nightHours": "18:30~22:00"
+    }
+  }
+}
