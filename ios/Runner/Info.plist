@@ -56,9 +56,9 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>프로필 사진 설정 및 슬로프 후기 사진 첨부를 위해 사진 보관함 접근 권한이 필요합니다.</string>
+	<string>프로필 사진 설정, 슬로프 후기·자유게시판 사진 첨부, 대화방 사진·동영상 전송을 위해 사진 보관함 접근 권한이 필요합니다.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>슬로프 현장 사진 촬영 및 후기 작성을 위해 카메라 접근 권한이 필요합니다.</string>
+	<string>슬로프 현장 사진 촬영, 후기 작성 및 대화방 사진 전송을 위해 카메라 접근 권한이 필요합니다.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -84,5 +84,25 @@
 		<string>kakaolink</string>
 		<string>kakaotalk</string>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInMedia</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>konjiam.live.cdn.cloudn.co.kr</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>muju.cache.cdn.cloudn.co.kr</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

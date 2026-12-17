@@ -648,6 +648,7 @@ class NotificationService {
   final Map<String, int> _recentShownKeys = {};
   bool _isInitialSnapshot = true;
   StreamSubscription<QuerySnapshot>? _realtimeNotificationSub;
+  Timer? _realtimeRetryTimer;
   Function(String postId, String title, String body)? onChatMessageReceived;
   int Function()? getUnreadBadgeCount;
 
@@ -663,6 +664,7 @@ class NotificationService {
     String Function()? getHomeResortName,
   }) {
     _realtimeNotificationSub?.cancel();
+    _realtimeRetryTimer?.cancel();
     if (getBadgeCount != null) {
       getUnreadBadgeCount = getBadgeCount;
     }
@@ -673,8 +675,16 @@ class NotificationService {
     debugPrint('🔔 [NotificationListener] 실시간 알림 수신 대기 시작: $myNick ($myUid)');
     _isInitialSnapshot = true;
 
+    // 💸 읽기 절감: 기존에는 모든 사용자의 과거 알림 전체를 매 실행마다 읽은 뒤 '처리됨'으로만 표시했음.
+    //    수신 시작 시각(기기 시계 오차 2분 여유) 이후에 생성된 알림만 구독해 같은 동작을 훨씬 적은 읽기로 유지
+    //    🔐 보안 규칙상 '나를 수신 대상으로 지정한 알림'만 읽을 수 있으므로 targetUids로 한정
+    //    (베이스 스키장 새 글 알림은 FCM 토픽 푸시로 수신)
+    final listenSince = DateTime.now().subtract(const Duration(minutes: 2));
+    if (myUid.isEmpty) return;
     _realtimeNotificationSub = FirebaseFirestore.instance
         .collection('notifications')
+        .where('targetUids', arrayContains: myUid)
+        .where('createdAt', isGreaterThan: Timestamp.fromDate(listenSince))
         .snapshots()
         .listen((snapshot) {
       if (_isInitialSnapshot) {
@@ -784,6 +794,22 @@ class NotificationService {
           }
         }
       }
+    }, onError: (Object e) {
+      // 🔐 로그인 세션 연결 전 등 권한 오류가 나면 잠시 뒤 같은 조건으로 다시 구독
+      debugPrint('🔔 [NotificationListener] 구독 오류, 20초 후 재시도: $e');
+      _realtimeRetryTimer?.cancel();
+      _realtimeRetryTimer = Timer(const Duration(seconds: 20), () {
+        startRealtimeNotificationListener(
+          currentNickname: currentNickname,
+          currentUid: currentUid,
+          getJoinedPostIds: getJoinedPostIds,
+          getBadgeCount: getBadgeCount,
+          isMatchNotificationEnabled: isMatchNotificationEnabled,
+          isChatNotificationEnabled: isChatNotificationEnabled,
+          isBaseResortNotificationEnabled: isBaseResortNotificationEnabled,
+          getHomeResortName: getHomeResortName,
+        );
+      });
     });
   }
 

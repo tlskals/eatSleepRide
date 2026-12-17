@@ -1,6 +1,7 @@
 const functions = require("firebase-functions/v1");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
+const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -31,7 +32,7 @@ exports.sendPushOnNotification = functions
 
     // 🩺 운영 헬스체크 전용 (실제 사용자에게 푸시를 발송하지 않고 서버 트리거 정상 작동만 회신)
     if (type === "healthcheck") {
-      await snap.ref.set({ serverProcessed: true, processedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      await snap.ref.set({ serverProcessed: true, processedAt: FieldValue.serverTimestamp() }, { merge: true });
       logger.info("[Push Trigger v2] 헬스체크 정상 처리 완료");
       return;
     }
@@ -284,7 +285,7 @@ exports.sendPushOnNotification = functions
           const uid = tokenUidMap.get(token);
           if (uid) {
             await db.collection("users").doc(uid).set(
-              { fcmToken: admin.firestore.FieldValue.delete() },
+              { fcmToken: FieldValue.delete() },
               { merge: true }
             );
             logger.info(`[Push Cleanup] 만료된 토큰 삭제 완료: user=${uid}`);
@@ -295,3 +296,571 @@ exports.sendPushOnNotification = functions
       logger.error("[Push Fatal Error] 푸시 전송 중 치명적 오류 발생:", err);
     }
   });
+
+/**
+ * ⛷️ 실시간 슬로프·웹캠 수집 깨우기 (30분 간격)
+ * GitHub Actions 자체 예약(schedule)은 부하 시 지연·누락이 잦아, Cloud Scheduler가 정해진 시각에
+ * GitHub 워크플로(update-slope-status.yml)를 workflow_dispatch로 직접 실행시킵니다.
+ * - 토큰: Firebase 비밀값 GITHUB_DISPATCH_TOKEN (이 저장소 Actions 쓰기 권한만 가진 fine-grained PAT)
+ * - 스키 시즌(11~3월)에만 동작, 이미 실행 중이거나 대기 중인 수집이 있으면 건너뜀
+ */
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret, defineString } = require("firebase-functions/params");
+
+const GITHUB_DISPATCH_TOKEN = defineSecret("GITHUB_DISPATCH_TOKEN");
+const SLOPE_WORKFLOW_API =
+  "https://api.github.com/repos/tlskals/eatSleepRide/actions/workflows/update-slope-status.yml";
+
+exports.triggerSlopeStatusUpdate = onSchedule(
+  {
+    schedule: "7,37 * * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    secrets: [GITHUB_DISPATCH_TOKEN],
+    retryCount: 1,
+    timeoutSeconds: 60,
+    memory: "256MiB",
+  },
+  async () => {
+    const month = new Date().getMonth() + 1;
+    if (![11, 12, 1, 2, 3].includes(month)) {
+      logger.info("[SlopeTrigger] 스키 시즌이 아니라 건너뜀");
+      return;
+    }
+
+    const headers = {
+      Authorization: `Bearer ${GITHUB_DISPATCH_TOKEN.value().trim()}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "eatsleepride-slope-trigger",
+    };
+
+    // 이미 대기·실행 중인 수집이 있으면 중복 실행하지 않음
+    for (const status of ["queued", "in_progress"]) {
+      const res = await fetch(`${SLOPE_WORKFLOW_API}/runs?status=${status}&per_page=1`, { headers });
+      if (res.ok) {
+        const body = await res.json();
+        if ((body.total_count || 0) > 0) {
+          logger.info(`[SlopeTrigger] 수집이 이미 ${status} 상태라 건너뜀`);
+          return;
+        }
+      }
+    }
+
+    const res = await fetch(`${SLOPE_WORKFLOW_API}/dispatches`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }),
+    });
+    if (res.status !== 204) {
+      const text = await res.text();
+      throw new Error(`[SlopeTrigger] GitHub 실행 요청 실패 ${res.status}: ${text.slice(0, 300)}`);
+    }
+    logger.info("[SlopeTrigger] GitHub 슬로프 수집 실행 요청 완료");
+  }
+);
+
+/**
+ * 🔐 카카오 로그인 → Firebase 인증 연결
+ * 앱이 받은 카카오 액세스 토큰을 카카오 서버에서 직접 검증한 뒤,
+ * 기존 회원 ID와 같은 uid(kakao_{카카오 회원번호})로 Firebase 커스텀 토큰을 발급합니다.
+ * → 카카오 사용자도 Firestore 보안 규칙에서 request.auth.uid로 본인 확인이 가능해짐
+ * - KAKAO_APP_ID(카카오 개발자 콘솔의 숫자 앱 ID)를 설정하면 다른 앱에서 발급된 토큰은 거부
+ */
+const { onRequest } = require("firebase-functions/v2/https");
+
+
+const KAKAO_APP_ID = defineString("KAKAO_APP_ID", { default: "" });
+
+exports.kakaoAuth = onRequest(
+  {
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 20,
+    memory: "256MiB",
+    maxInstances: 10,
+  },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "method_not_allowed" });
+      return;
+    }
+    const accessToken = (req.body && typeof req.body.accessToken === "string") ? req.body.accessToken.trim() : "";
+    if (!accessToken || accessToken.length > 4096) {
+      res.status(400).json({ error: "missing_token" });
+      return;
+    }
+    const kakaoHeaders = { Authorization: `Bearer ${accessToken}` };
+
+    try {
+      // 1) 토큰 자체 검증 (만료·위조 시 401) + 우리 앱에서 발급된 토큰인지 확인
+      const infoRes = await fetch("https://kapi.kakao.com/v1/user/access_token_info", { headers: kakaoHeaders });
+      if (!infoRes.ok) {
+        res.status(401).json({ error: "invalid_kakao_token" });
+        return;
+      }
+      const info = await infoRes.json();
+      const expectedAppId = KAKAO_APP_ID.value();
+      if (expectedAppId && String(info.app_id) !== String(expectedAppId)) {
+        logger.warn(`[kakaoAuth] 다른 앱의 토큰 거부: app_id=${info.app_id}`);
+        res.status(401).json({ error: "foreign_app_token" });
+        return;
+      }
+      if (!info.id) {
+        res.status(401).json({ error: "invalid_kakao_token" });
+        return;
+      }
+
+      // 2) 기존 회원 ID 체계와 동일한 uid로 커스텀 토큰 발급
+      const uid = `kakao_${info.id}`;
+      const token = await admin.auth().createCustomToken(uid, { provider: "kakao" });
+      res.status(200).json({ token, uid });
+    } catch (e) {
+      logger.error("[kakaoAuth] 처리 실패", e);
+      res.status(500).json({ error: "internal" });
+    }
+  }
+);
+
+/**
+ * 🚨 신고 접수 시 피신고자 누적 제재 판정 (기존 앱 로직을 서버로 이전)
+ * - 비속어/광고(profanity, ad_spam): 자동 검출 확정 1회 또는 서로 다른 신고자 2명 이상 → 제재 1단계
+ * - 노쇼/사기 등(no_show, fraud_other): 서로 다른 신고자 3명 이상 → 제재 1단계
+ * - 1차 24시간 / 2차 72시간 / 3차 144시간 / 4차 영구 정지
+ * 클라이언트는 users 문서의 제재 필드를 쓸 수 없고(보안 규칙), 이 함수만 기록합니다.
+ */
+
+/**
+ * 📮 운영자 메일 발송 (FormSubmit). 수신 주소는 functions/.env 의 OPERATOR_EMAIL (앱 코드에는 두지 않음)
+ * 에뮬레이터 테스트 시 OPERATOR_MAIL_URL 로 발송 주소를 바꿀 수 있음
+ */
+const OPERATOR_EMAIL = defineString("OPERATOR_EMAIL", { default: "" });
+const REPORT_CONSOLE_URL = "https://console.firebase.google.com/project/eatsleepride-bdd5f/firestore/databases/-default-/data/~2F";
+
+async function sendOperatorMail(subject, fields) {
+  const to = OPERATOR_EMAIL.value();
+  const url = process.env.OPERATOR_MAIL_URL || (to ? `https://formsubmit.co/ajax/${to}` : "");
+  if (!url) {
+    logger.warn("[OperatorMail] OPERATOR_EMAIL 미설정 — 메일 생략");
+    return false;
+  }
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Origin": "https://formsubmit.co",
+        "Referer": "https://formsubmit.co/",
+      },
+      body: JSON.stringify({ _subject: subject, ...fields, _captcha: "false", _template: "table" }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await resp.text();
+    const ok = resp.ok && !/"success"\s*:\s*"?false/.test(text);
+    if (!ok) logger.error(`[OperatorMail] 발송 실패 ${resp.status}: ${text.slice(0, 300)}`);
+    return ok;
+  } catch (e) {
+    logger.error("[OperatorMail] 발송 예외", e);
+    return false;
+  }
+}
+
+async function applyReportSanction(report) {
+    const targetUid = report.targetUid || "";
+    const reporterUid = report.reporterUid || "";
+    const category = report.category || "";
+    if (!targetUid || targetUid === "me" || targetUid === reporterUid || !category) return { note: "대상 사용자 없음(콘텐츠 신고)" };
+
+    // 같은 사람·같은 유형으로 이미 제재된 신고는 다시 세지 않도록, 마지막 제재 이후 신고만 집계
+    const userRef = db.collection("users").doc(targetUid);
+    const userSnap = await userRef.get();
+    if (!userSnap.exists) return { note: "대상 사용자 문서 없음(탈퇴 등)" };
+    const user = userSnap.data() || {};
+    const lastSanctionedAt = user.lastSanctionedAt && user.lastSanctionedAt.toDate ? user.lastSanctionedAt.toDate() : null;
+
+    const pastSnap = await db.collection("reports")
+      .where("targetUid", "==", targetUid)
+      .where("category", "==", category)
+      .get();
+    const reporters = new Set();
+    let anyVerified = false;
+    pastSnap.docs.forEach((d) => {
+      const r = d.data();
+      const createdAt = r.createdAt && r.createdAt.toDate ? r.createdAt.toDate() : null;
+      if (lastSanctionedAt && createdAt && createdAt <= lastSanctionedAt) return;
+      if (r.reporterUid) reporters.add(r.reporterUid);
+      if (r.isVerified === true) anyVerified = true;
+    });
+
+    let trigger = false;
+    if (category === "profanity" || category === "ad_spam") {
+      trigger = anyVerified || reporters.size >= 2;
+    } else if (category === "no_show" || category === "fraud_other") {
+      trigger = reporters.size >= 3;
+    }
+    if (!trigger) return { reporters: reporters.size, note: "자동 제재 기준 미달" };
+
+    const count = (typeof user.sanctionCount === "number" ? user.sanctionCount : 0) + 1;
+    const hours = count === 1 ? 24 : count === 2 ? 72 : count === 3 ? 144 : null;
+    const until = hours ? Timestamp.fromMillis(Date.now() + hours * 3600 * 1000) : null;
+    const categoryName = report.categoryName || category;
+
+    await userRef.update({
+      sanctionCount: count,
+      sanctionUntil: until,
+      isPermanentlyBanned: hours === null,
+      sanctionReason: `${categoryName} (${count}차 제재)`,
+      lastSanctionedAt: FieldValue.serverTimestamp(),
+    });
+    logger.info(`[onReportCreated] ${targetUid} 제재 ${count}차 적용 (${category}, 신고자 ${reporters.size}명)`);
+    return { reporters: reporters.size, note: `자동 제재 ${count}차 적용 (${hours ? hours + "시간" : "영구 정지"})` };
+}
+
+exports.onReportCreated = functions
+  .region("asia-northeast3")
+  .runWith({
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+  })
+  .firestore.document("reports/{reportId}")
+  .onCreate(async (snap, context) => {
+    const report = snap.data() || {};
+    let result;
+    try {
+      result = await applyReportSanction(report);
+    } catch (e) {
+      logger.error("[onReportCreated] 제재 처리 실패", e);
+      result = { note: "자동 제재 처리 중 오류 — 직접 확인 필요" };
+    }
+
+    // 📮 모든 신고를 운영자에게 메일로 알림 (24시간 내 검토 약속 이행용)
+    const reportId = context.params.reportId;
+    const sent = await sendOperatorMail(
+      `[같이타요 신고] ${report.categoryName || report.category || "기타"} · ${report.targetNickname || "콘텐츠"}`,
+      {
+        "신고 유형": report.categoryName || report.category || "",
+        "처리 결과": result.note || "",
+        "누적 신고자(같은 유형)": result.reporters != null ? `${result.reporters}명` : "-",
+        "자동 검출": report.isVerified ? `예 — ${report.verificationNote || ""}` : "아니오",
+        "신고 대상": `${report.targetNickname || "-"} (${report.targetUid || "-"})`,
+        "대상 종류/ID": `${report.targetType || "-"} / ${report.targetId || "-"}`,
+        "문제 내용": report.contentSnippet || "-",
+        "추가 설명": report.additionalDetails || "-",
+        "신고자": `${report.reporterNickname || "-"} (${report.reporterUid || "-"})`,
+        "콘솔에서 보기": `${REPORT_CONSOLE_URL}reports~2F${reportId}`,
+      }
+    );
+    await snap.ref.update({ operatorNotified: sent, autoResult: result.note || "" }).catch(() => {});
+  });
+
+/**
+ * 🗑️ 회원탈퇴: 사용자의 모든 개인 데이터·파일·계정을 서버에서 일괄 삭제
+ * (App Store 가이드라인 5.1.1(v), 개인정보보호법 파기 의무)
+ * 요청: POST, Authorization: Bearer {Firebase ID 토큰} — 토큰의 uid 본인 데이터만 삭제
+ *
+ * 삭제 범위
+ *  - users/{uid} 프로필, user_match_status, 랜덤 매칭 대기열
+ *  - 내가 만든 모집글(대화·신청서·첨부 미디어 포함 전체), 남의 모집글 참여 기록에서 나를 제거
+ *  - 내가 보낸 대화 메시지와 첨부 미디어, 내 뉴비존 신청서
+ *  - 자유게시판 글(댓글 포함)·사진, 댓글(답글 구조 유지를 위해 '탈퇴한 라이더'의 삭제된 댓글로 비움), 좋아요
+ *  - 설질 후기·사진, 실시간 설질 한줄평, 내가 보내거나 받은 알림
+ *  - Firebase 인증 계정
+ * 보존: 신고 기록(reports)은 운영·분쟁 대응 목적으로 남기되 신고자 닉네임은 지움
+ */
+async function deleteInChunks(docs, onDoc) {
+  for (let i = 0; i < docs.length; i += 400) {
+    const batch = db.batch();
+    docs.slice(i, i + 400).forEach((d) => onDoc(batch, d));
+    await batch.commit();
+  }
+}
+
+function storagePathFromUrl(url) {
+  try {
+    const m = /\/o\/([^?]+)/.exec(url || "");
+    return m ? decodeURIComponent(m[1]) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function deleteUserData(uid) {
+  const bucket = admin.storage().bucket();
+  const userSnap = await db.collection("users").doc(uid).get();
+  const nickname = userSnap.exists ? (userSnap.data().nickname || "") : "";
+  const mediaPaths = new Set();
+  const summary = {};
+
+  // 1) 내가 만든 모집글: 하위 대화·신청서까지 통째로 삭제 + 대화방 미디어 폴더 삭제
+  const myPosts = await db.collection("gatherings").where("authorUid", "==", uid).get();
+  for (const doc of myPosts.docs) {
+    await db.recursiveDelete(doc.ref);
+    await bucket.deleteFiles({ prefix: `chat_media/${doc.id}/` }).catch(() => {});
+  }
+  summary.gatherings = myPosts.size;
+
+  // 2) 남의 모집글 참여 기록에서 나 제거 (이름 목록은 같은 위치의 항목을 함께 제거)
+  const joined = await db.collection("gatherings").where("participantUids", "array-contains", uid).get();
+  for (const doc of joined.docs) {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(doc.ref);
+      if (!snap.exists) return;
+      const data = snap.data();
+      const uids = Array.isArray(data.participantUids) ? [...data.participantUids] : [];
+      const names = Array.isArray(data.participantNames) ? [...data.participantNames] : [];
+      const idx = uids.indexOf(uid);
+      if (idx === -1) return;
+      uids.splice(idx, 1);
+      if (idx < names.length) names.splice(idx, 1);
+      tx.update(doc.ref, {
+        participantUids: uids,
+        participantNames: names,
+        currentMembers: Math.max(names.length, uids.length),
+        hasMemberLeft: true,
+      });
+    });
+  }
+  summary.leftGatherings = joined.size;
+
+  // 3) 내가 보낸 대화 메시지 (첨부 미디어 경로 수집 후 삭제)
+  const myMessages = await db.collectionGroup("messages").where("senderUid", "==", uid).get();
+  myMessages.docs.forEach((d) => {
+    const p = storagePathFromUrl(d.data().mediaUrl);
+    if (p) mediaPaths.add(p);
+  });
+  await deleteInChunks(myMessages.docs, (b, d) => b.delete(d.ref));
+  summary.messages = myMessages.size;
+
+  // 4) 내 뉴비존 신청서
+  const myApps = await db.collectionGroup("applications").where("applicantUid", "==", uid).get();
+  await deleteInChunks(myApps.docs, (b, d) => b.delete(d.ref));
+  summary.applications = myApps.size;
+
+  // 5) 자유게시판 글(댓글 포함)
+  const myFreePosts = await db.collection("free_posts").where("authorUid", "==", uid).get();
+  for (const doc of myFreePosts.docs) await db.recursiveDelete(doc.ref);
+  summary.freePosts = myFreePosts.size;
+
+  // 6) 남의 글에 단 댓글: 답글 구조가 깨지지 않도록 내용과 작성자 정보만 비움
+  const myComments = await db.collectionGroup("comments").where("authorUid", "==", uid).get();
+  await deleteInChunks(myComments.docs, (b, d) => b.update(d.ref, {
+    content: "",
+    isDeleted: true,
+    authorUid: "",
+    authorName: "탈퇴한 라이더",
+    isAnonymous: true,
+  }));
+  summary.comments = myComments.size;
+
+  // 7) 자유게시판 좋아요 취소
+  const liked = await db.collection("free_posts").where("likedUserIds", "array-contains", uid).get();
+  for (const doc of liked.docs) {
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(doc.ref);
+      if (!snap.exists) return;
+      const ids = (snap.data().likedUserIds || []).filter((x) => x !== uid);
+      tx.update(doc.ref, { likedUserIds: ids, likeCount: ids.length });
+    });
+  }
+
+  // 8) 설질 후기 · 실시간 한줄평
+  const myReviews = await db.collection("reviews").where("authorUid", "==", uid).get();
+  await deleteInChunks(myReviews.docs, (b, d) => b.delete(d.ref));
+  const mySnow = await db.collection("live_snow_comments").where("authorUid", "==", uid).get();
+  await deleteInChunks(mySnow.docs, (b, d) => b.delete(d.ref));
+  summary.reviews = myReviews.size;
+  summary.snowComments = mySnow.size;
+  if (nickname) {
+    const snowLiked = await db.collection("live_snow_comments").where("likedUserNames", "array-contains", nickname).get();
+    await deleteInChunks(snowLiked.docs, (b, d) => b.update(d.ref, {
+      likedUserNames: FieldValue.arrayRemove(nickname),
+      likes: FieldValue.increment(-1),
+    }));
+  }
+
+  // 9) 알림 (내가 보낸 것 + 나에게 온 것)
+  const sentNoti = await db.collection("notifications").where("senderUid", "==", uid).get();
+  const recvNoti = await db.collection("notifications").where("targetUids", "array-contains", uid).get();
+  const notiRefs = new Map();
+  [...sentNoti.docs, ...recvNoti.docs].forEach((d) => notiRefs.set(d.id, d));
+  await deleteInChunks([...notiRefs.values()], (b, d) => b.delete(d.ref));
+  summary.notifications = notiRefs.size;
+
+  // 10) 랜덤 매칭 대기열 · 상태
+  const queueDocs = await db.collectionGroup("riders").where("uid", "==", uid).get();
+  await deleteInChunks(queueDocs.docs, (b, d) => b.delete(d.ref));
+  await db.collection("user_match_status").doc(uid).delete().catch(() => {});
+
+  // 11) 신고 기록은 보존하되 내 닉네임은 지움 (운영·분쟁 대응)
+  const myReports = await db.collection("reports").where("reporterUid", "==", uid).get();
+  await deleteInChunks(myReports.docs, (b, d) => b.update(d.ref, { reporterNickname: "탈퇴한 라이더" }));
+
+  // 12) 업로드 파일
+  await bucket.deleteFiles({ prefix: `review_photos/${uid}/` }).catch(() => {});
+  await bucket.deleteFiles({ prefix: `free_board_photos/${uid}/` }).catch(() => {});
+  for (const p of mediaPaths) {
+    await bucket.file(p).delete().catch(() => {});
+  }
+  summary.mediaFiles = mediaPaths.size;
+
+  // 13) 프로필 문서(하위 컬렉션 포함) → 인증 계정
+  await db.recursiveDelete(db.collection("users").doc(uid));
+  await admin.auth().deleteUser(uid).catch((e) => {
+    if (e.code !== "auth/user-not-found") throw e;
+  });
+  return summary;
+}
+
+exports.deleteAccount = onRequest(
+  {
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 300,
+    memory: "512MiB",
+    maxInstances: 5,
+  },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ error: "method_not_allowed" });
+      return;
+    }
+    const header = req.get("Authorization") || "";
+    const idToken = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+    if (!idToken) {
+      res.status(401).json({ error: "missing_token" });
+      return;
+    }
+    let uid;
+    try {
+      // 최근 로그인 세션만 허용 (토큰 해지 여부까지 확인)
+      const decoded = await admin.auth().verifyIdToken(idToken, true);
+      uid = decoded.uid;
+    } catch (e) {
+      res.status(401).json({ error: "invalid_token" });
+      return;
+    }
+    try {
+      const summary = await deleteUserData(uid);
+      logger.info(`[deleteAccount] ${uid} 탈퇴 처리 완료`, summary);
+      res.status(200).json({ ok: true, summary });
+    } catch (e) {
+      logger.error(`[deleteAccount] ${uid} 탈퇴 처리 실패`, e);
+      res.status(500).json({ error: "internal" });
+    }
+  }
+);
+
+/**
+ * 📨 1:1 문의 → 운영자 메일 (예전 앱은 앱에서 직접 메일을 보내므로 mailVia == "server" 인 문의만 발송)
+ */
+exports.onInquiryCreated = functions
+  .region("asia-northeast3")
+  .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com" })
+  .firestore.document("inquiries/{inquiryId}")
+  .onCreate(async (snap, context) => {
+    const q = snap.data() || {};
+    if (q.mailVia !== "server") return;
+    const sent = await sendOperatorMail(`[같이타요 문의] [${q.category || "기타"}] ${q.title || ""}`, {
+      "카테고리": q.category || "",
+      "제목": q.title || "",
+      "내용": q.content || "",
+      "회신받을이메일": q.replyEmail || "미기재",
+      "보낸유저": `${q.senderNickname || "익명"} (${q.senderUid || "-"})`,
+      "앱 버전": q.appVersion || "-",
+      "콘솔에서 보기": `${REPORT_CONSOLE_URL}inquiries~2F${context.params.inquiryId}`,
+    });
+    await snap.ref.update({ operatorNotified: sent }).catch(() => {});
+  });
+
+/**
+ * 🧹 매일 새벽 오래된 데이터 정리 (저장 비용·읽기 비용 절감)
+ *  - 모집글: 작성 30일 지난 글(대화·신청서·대화방 사진/영상 포함). 앱은 최근 10일 글만 보여주므로 화면 영향 없음
+ *  - 알림: 30일 지난 알림 (앱은 최근 2분 알림만 실시간 수신)
+ */
+const CLEANUP_DAYS = 30;
+
+async function cleanupOldData() {
+  const cutoff = Timestamp.fromMillis(Date.now() - CLEANUP_DAYS * 24 * 3600 * 1000);
+  const bucket = admin.storage().bucket();
+  const summary = { gatherings: 0, notifications: 0 };
+
+  for (;;) {
+    const snap = await db.collection("gatherings").where("createdAt", "<", cutoff).limit(100).get();
+    if (snap.empty) break;
+    for (const doc of snap.docs) {
+      await db.recursiveDelete(doc.ref);
+      await bucket.deleteFiles({ prefix: `chat_media/${doc.id}/` }).catch(() => {});
+      summary.gatherings++;
+    }
+    if (summary.gatherings >= 2000) break; // 한 번 실행에 너무 오래 걸리지 않도록
+  }
+
+  for (;;) {
+    const snap = await db.collection("notifications").where("createdAt", "<", cutoff).limit(400).get();
+    if (snap.empty) break;
+    const batch = db.batch();
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    summary.notifications += snap.size;
+    if (summary.notifications >= 20000) break;
+  }
+  return summary;
+}
+
+exports.cleanupOldData = onSchedule(
+  {
+    schedule: "30 4 * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+  },
+  async () => {
+    const summary = await cleanupOldData();
+    logger.info("[cleanupOldData] 오래된 데이터 정리 완료", summary);
+  }
+);
+if (process.env.FUNCTIONS_EMULATOR === "true") {
+  exports.cleanupOldDataForTest = onRequest({ region: "asia-northeast3" }, async (req, res) => {
+    res.json(await cleanupOldData());
+  });
+}
+
+/**
+ * 🌙 매일 03:00 랜덤 매칭 대기열 일괄 정리 (모든 스키장 — 리조트 목록을 코드에 고정하지 않음)
+ * 예전에는 앱이 3개 스키장만 지웠으나, 서버가 전체 대기열(riders)을 정리
+ */
+async function flushMatchQueues() {
+  let total = 0;
+  for (;;) {
+    const snap = await db.collectionGroup("riders").limit(400).get();
+    const docs = snap.docs.filter((d) => d.ref.parent.parent && d.ref.parent.parent.parent.id === "random_match_queues");
+    if (docs.length === 0) break;
+    const batch = db.batch();
+    docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+    total += docs.length;
+    if (snap.size < 400) break;
+  }
+  return total;
+}
+
+exports.flushMatchQueues = onSchedule(
+  {
+    schedule: "0 3 * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    memory: "256MiB",
+  },
+  async () => {
+    const total = await flushMatchQueues();
+    logger.info(`[flushMatchQueues] 03:00 랜덤 매칭 대기열 ${total}건 정리`);
+  }
+);
+if (process.env.FUNCTIONS_EMULATOR === "true") {
+  exports.flushMatchQueuesForTest = onRequest({ region: "asia-northeast3" }, async (req, res) => {
+    res.json({ total: await flushMatchQueues() });
+  });
+}

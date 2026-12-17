@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- 공식 스키장 실시간 HLS 웹캠(곤지암·무주·하이원·오투) 미디어 스트림만 최소 범위로 HTTP 허용 -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">konjiam.live.cdn.cloudn.co.kr</domain>
+        <domain includeSubdomains="false">muju.cache.cdn.cloudn.co.kr</domain>
+        <domain includeSubdomains="false">59.30.12.195</domain>
+        <domain includeSubdomains="false">118.46.149.144</domain>
+    </domain-config>
+</network-security-config>

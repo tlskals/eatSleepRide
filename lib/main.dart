@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,15 +8,19 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'firebase_options.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
+import 'services/slope_live_service.dart';
+import 'services/webcam_live_service.dart';
 import 'screens/newbie_zone_screen.dart';
 import 'screens/free_board_screen.dart';
 import 'screens/chat_room_list_screen.dart';
+import 'widgets/chat_media_widgets.dart';
 
 /// 🏔️ 스키장 이름 정규화 비교 (예: "비발디파크 (홍천)" ⇔ "비발디", "하이원리조트 (정선)" ⇔ "하이원")
 bool isSameSkiResortName(String a, String b) {
@@ -40,6 +45,20 @@ void main() async {
   } catch (e) {
     debugPrint('Firebase init error: $e');
   }
+
+  // 🧯 앱 오류 수집 (Crashlytics): 출시 빌드에서만 수집, 개발 중 오류는 보내지 않음
+  try {
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode);
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
+  } catch (e) {
+    debugPrint('Crashlytics init error: $e');
+  }
+
+  unawaited(loadAppVersion());
 
   // 🟡 카카오 SDK 초기화
   KakaoSdk.init(
@@ -405,6 +424,12 @@ class ChatMessage {
   final bool isMe;
   final bool isSystem;
 
+  /// 📎 첨부 미디어 (사진/동영상) — Firebase Storage 다운로드 URL
+  final String? mediaUrl;
+
+  /// 'image' | 'video'
+  final String? mediaType;
+
   ChatMessage({
     required this.sender,
     this.senderUid,
@@ -413,7 +438,20 @@ class ChatMessage {
     required this.time,
     this.isMe = false,
     this.isSystem = false,
+    this.mediaUrl,
+    this.mediaType,
   });
+
+  bool get hasMedia => mediaUrl != null && mediaUrl!.isNotEmpty;
+  bool get isImage => hasMedia && mediaType == 'image';
+  bool get isVideo => hasMedia && mediaType == 'video';
+
+  /// 대화방 목록 미리보기·푸시 본문용 요약 텍스트
+  String get previewText {
+    if (isImage) return text.isNotEmpty ? '📷 $text' : '📷 사진';
+    if (isVideo) return text.isNotEmpty ? '🎬 $text' : '🎬 동영상';
+    return text;
+  }
 }
 
 class RidePost {
@@ -463,7 +501,7 @@ class RidePost {
   final DateTime? targetDate;
   int pendingApplicationCount;
 
-  // 💬 카카오톡형 대화방 목록 미리보기 메타데이터 (추가 Firestore 읽기 0건)
+  // 💬 대화방 목록 최신 메시지 미리보기 메타데이터 (추가 Firestore 읽기 0건)
   String? lastMessageText;
   String? lastMessageSender;
   DateTime? lastMessageAt;
@@ -524,11 +562,12 @@ class RidePost {
   }
 
   DateTime get expiresAt {
+    // 📅 일정일(targetDate)이 지정된 글(뉴비존 + v1.3.0 이후 같이타요)은 일정 다음날 02:00 만료
+    if (targetDate != null) {
+      final nextDay = DateTime(targetDate!.year, targetDate!.month, targetDate!.day).add(const Duration(days: 1));
+      return DateTime(nextDay.year, nextDay.month, nextDay.day, 2, 0, 0);
+    }
     if (isNewbiePost) {
-      if (targetDate != null) {
-        final nextDay = DateTime(targetDate!.year, targetDate!.month, targetDate!.day).add(const Duration(days: 1));
-        return DateTime(nextDay.year, nextDay.month, nextDay.day, 2, 0, 0);
-      }
       final weekLater = createdAt.add(const Duration(days: 7));
       return DateTime(weekLater.year, weekLater.month, weekLater.day, 2, 0, 0);
     }
@@ -589,12 +628,13 @@ class RidePost {
       !isBlinded;
 
   // 🛡️ Apple Guideline 1.2: 로컬 피드 즉시 숨김(Immediate Removal) 및 신고 즉시 숨김
-  // ❄️ 일반 모집글은 당일 외 숨김, 뉴비존은 7일 일정 만료(isExpired) 기준 적용
+  // ❄️ 일정일(targetDate)이 있는 글은 최대 7일 앞 일정까지 만료(isExpired) 기준으로 노출,
+  //    일정일이 없는 구버전 일반 모집글만 기존처럼 당일 외 숨김
   bool get shouldHide =>
       isBlinded ||
       reportCount >= 3 ||
       isExpired ||
-      (!isNewbiePost && !isToday) ||
+      (!isNewbiePost && targetDate == null && !isToday) ||
       (!isMyPost && gCurrentUser != null && reportedUserIds.contains(gCurrentUser!.id)) ||
       (!isMyPost && gHiddenContentIds.contains(id));
 }
@@ -1185,12 +1225,34 @@ bool isWritingHoursAllowed() {
   return true;
 }
 
-// 🔒 현재 로그인 사용자의 진행 중인 활성 모집글 조회 (1인 1글 제한)
+/// 🗑️ 이번 세션에서 삭제한 모집글 ID (Firestore 스트림 반영 전에도 1인 1글 제한에서 즉시 제외)
+final Set<String> gDeletedRidePostIds = <String>{};
+
+/// 모집글 삭제 후 로컬 상태 정리 (삭제 즉시 새 글 작성 가능하도록)
+void markRidePostDeleted(RidePost post) {
+  if (post.id.isNotEmpty) gDeletedRidePostIds.add(post.id);
+  gRidePosts.removeWhere((p) =>
+      (p.id.isNotEmpty && p.id == post.id) ||
+      (p.id.isEmpty && p.title == post.title && p.authorName == post.authorName));
+  gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+}
+
+// 🔒 현재 로그인 사용자의 진행 중인 활성 같이타요 모집글 조회 (1인 1글 제한)
+// - 작성자 UID 기준으로 판별 (익명 글도 포함), UID가 없는 구버전 글만 닉네임으로 판별
+// - 뉴비존 글·랜덤 매칭·삭제한 글·만료된 글은 제외 → 글을 삭제하면 바로 다시 작성 가능
 RidePost? getMyActivePost() {
+  final myUid = gCurrentUser?.id ?? '';
   final myNick = gCurrentUser?.nickname ?? '';
-  if (myNick.isEmpty) return null;
+  if (myUid.isEmpty && myNick.isEmpty) return null;
   return gRidePosts.cast<RidePost?>().firstWhere(
-    (p) => p != null && p.authorName == myNick && !p.isExpired && !p.purpose.contains('랜덤'),
+    (p) {
+      if (p == null) return false;
+      if (p.isNewbiePost || p.isExpired || p.purpose.contains('랜덤')) return false;
+      if (p.id.isNotEmpty && gDeletedRidePostIds.contains(p.id)) return false;
+      final uid = p.authorUid ?? '';
+      if (uid.isNotEmpty) return myUid.isNotEmpty && uid == myUid;
+      return myNick.isNotEmpty && p.authorName == myNick;
+    },
     orElse: () => null,
   );
 }
@@ -1297,7 +1359,7 @@ Future<void> tryOpenWriteRidePostScreen(
           ],
         ),
         content: Text(
-          '\'${activePost.title}\' 모집글이 현재 진행 중입니다.\n\n같이타요는 원활한 매칭을 위해 한 번에 1개의 모집글만 등록할 수 있습니다. 기존 글이 명일 02시에 자동 만료된 후 새 글을 작성하실 수 있습니다.',
+          '\'${activePost.title}\' 모집글이 현재 진행 중입니다.\n\n같이타요는 원활한 매칭을 위해 한 번에 1개의 모집글만 등록할 수 있습니다. 기존 글을 삭제하면 바로 새 글을 작성할 수 있어요. (삭제하지 않으면 일정 다음날 02시에 자동 만료됩니다)',
           style: const TextStyle(fontSize: 13.5, height: 1.45),
         ),
         actions: [
@@ -2388,7 +2450,7 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '머큐리', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '949m', slopeDegree: '15.1°'),
     ],
     availableTimeSlots: ['주간 (09:30~16:30)', '오후 (13:00~16:30)', '야간 (18:30~23:00)', '심야 (21:30~01:00)'],
-    officialWebcamUrl: 'https://golf.edenvalley.co.kr/Board/view.asp?location=04',
+    officialWebcamUrl: 'https://www.edenvalley.co.kr/ski/slope.asp',
   ),
 ];
 
@@ -2397,14 +2459,27 @@ const List<SkiResort> kSkiResorts = [
 // -------------------------------------------------------------
 
 class WeatherService {
+  static final ValueNotifier<Map<String, ResortWeather>> weathersNotifier =
+      ValueNotifier<Map<String, ResortWeather>>(<String, ResortWeather>{});
   static final Map<String, ResortWeather> _cache = {};
   static final Map<String, DateTime> _cacheTime = {};
+  static final Map<String, Future<ResortWeather?>> _inFlight = {};
   static bool _isOpenMeteoDegraded = false;
   static DateTime? _lastOpenMeteoCheck;
 
   static void clearCache() {
     _cache.clear();
     _cacheTime.clear();
+    _inFlight.clear();
+    weathersNotifier.value = const <String, ResortWeather>{};
+  }
+
+  static void _publishWeather(String resortId, ResortWeather weather, DateTime fetchedAt) {
+    _cache[resortId] = weather;
+    _cacheTime[resortId] = fetchedAt;
+    final next = Map<String, ResortWeather>.from(weathersNotifier.value);
+    next[resortId] = weather;
+    weathersNotifier.value = next;
   }
 
   static Future<ResortWeather?> fetchWeather(SkiResort resort, {bool forceRefresh = false}) async {
@@ -2417,7 +2492,24 @@ class WeatherService {
       }
     }
 
-    // 2. Open-Meteo 장애 상태 확인 (장애 감지 시 5분간 wttr.in 우선 사용)
+    // 2. 동일 스키장 동시 중복 요청 합치기 (홈·스키장정보 동시 호출 시 엔진 불일치·트래픽 2배 방지)
+    if (!forceRefresh && _inFlight.containsKey(resort.id)) {
+      return _inFlight[resort.id];
+    }
+
+    final future = _fetchWeatherInternal(resort, now);
+    _inFlight[resort.id] = future;
+    try {
+      return await future;
+    } finally {
+      if (_inFlight[resort.id] == future) {
+        _inFlight.remove(resort.id);
+      }
+    }
+  }
+
+  static Future<ResortWeather?> _fetchWeatherInternal(SkiResort resort, DateTime now) async {
+    // Open-Meteo 장애 상태 확인 (장애 감지 시 5분간 wttr.in 우선 사용)
     bool tryOpenMeteo = true;
     if (_isOpenMeteoDegraded && _lastOpenMeteoCheck != null) {
       if (now.difference(_lastOpenMeteoCheck!) < const Duration(minutes: 5)) {
@@ -2429,8 +2521,7 @@ class WeatherService {
       final om = await _fetchFromOpenMeteo(resort);
       if (om != null) {
         _isOpenMeteoDegraded = false;
-        _cache[resort.id] = om;
-        _cacheTime[resort.id] = now;
+        _publishWeather(resort.id, om, now);
         return om;
       } else {
         _isOpenMeteoDegraded = true;
@@ -2438,15 +2529,14 @@ class WeatherService {
       }
     }
 
-    // 3. Fallback: wttr.in 초고속 백업 엔진 호출
+    // Fallback: wttr.in 초고속 백업 엔진 호출
     final wttr = await _fetchFromWttr(resort);
     if (wttr != null) {
-      _cache[resort.id] = wttr;
-      _cacheTime[resort.id] = now;
+      _publishWeather(resort.id, wttr, now);
       return wttr;
     }
 
-    // 4. 만약 둘 다 일시 실패했지만 기존 캐시가 있다면 이전 날씨 반환
+    // 만약 둘 다 일시 실패했지만 기존 캐시가 있다면 이전 날씨 반환
     if (_cache.containsKey(resort.id)) {
       return _cache[resort.id];
     }
@@ -2475,7 +2565,7 @@ class WeatherService {
       );
       final response = await http.get(
         url,
-        headers: {'User-Agent': 'eatSleepRide/1.2.0 (Flutter App)'},
+        headers: {'User-Agent': 'eatSleepRide/${gAppVersion.value.isEmpty ? '1' : gAppVersion.value} (Flutter App)'},
       ).timeout(const Duration(seconds: 4));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -2491,6 +2581,59 @@ class WeatherService {
 // -------------------------------------------------------------
 
 final ValueNotifier<List<RidePost>> gRidePostsNotifier = ValueNotifier<List<RidePost>>([]);
+
+/// 🏔️ 라운지 하위 탭 순서
+/// 📦 설치된 앱 버전 (예: 1.3.0) — 앱 시작 시 기기에서 읽어 채움
+final ValueNotifier<String> gAppVersion = ValueNotifier<String>('');
+
+Future<void> loadAppVersion() async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    gAppVersion.value = info.version;
+  } catch (e) {
+    debugPrint('App version load failed: $e');
+  }
+}
+
+const int kLoungeTabResortInfo = 0;
+const int kLoungeTabWebcam = 1;
+const int kLoungeTabFreeBoard = 2;
+const int kLoungeTabCount = 3;
+
+/// 📺 '이 스키장 웹캠 보기' 요청 — 라운지가 웹캠 탭으로 전환하고 해당 스키장을 선택
+final ValueNotifier<String?> gWebcamHubFocusRequest = ValueNotifier<String?>(null);
+
+void requestWebcamHubFocus(String resortId) {
+  // 같은 스키장을 연달아 요청해도 리스너가 반응하도록 한 번 비웠다가 설정
+  gWebcamHubFocusRequest.value = null;
+  gWebcamHubFocusRequest.value = resortId;
+}
+
+/// 🌐 스키장 공식 웹캠/홈페이지를 인앱 브라우저로 열기 (실패 시 외부 브라우저)
+Future<void> launchResortOfficialWebcam(BuildContext context, SkiResort resort) async {
+  final uri = Uri.parse(resort.officialWebcamUrl);
+  try {
+    bool launched = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    if (!launched) {
+      launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${resort.name} 웹캠 페이지를 열 수 없습니다.')),
+      );
+    }
+  } catch (e) {
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e2) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('웹캠 연결 실패: $e2')),
+        );
+      }
+    }
+  }
+}
 List<RidePost> get gRidePosts => gRidePostsNotifier.value;
 set gRidePosts(List<RidePost> posts) {
   gRidePostsNotifier.value = List<RidePost>.from(posts);
@@ -2848,9 +2991,12 @@ class _MainScreenState extends State<MainScreen> {
     });
   }
 
-  int _countActiveNewbiePosts(List<RidePost> posts) {
+  int _countActiveNewbiePosts(List<RidePost> posts) => _countActiveTabPosts(posts, newbie: true);
+
+  /// 🔢 하단 탭 배지용 진행 중 모집글 수 (같이타요: 일반 모집글 / 뉴비존: 뉴비 글)
+  int _countActiveTabPosts(List<RidePost> posts, {required bool newbie}) {
     return posts.where((post) {
-      if (!post.isNewbiePost) return false;
+      if (post.isNewbiePost != newbie) return false;
       if (post.purpose.contains('랜덤')) return false;
       if (post.shouldHide) return false;
       if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
@@ -2871,7 +3017,7 @@ class _MainScreenState extends State<MainScreen> {
   bool get _hasBottomRightWriteFab {
     if (_currentIndex == 1 && _hubSubTabIndex == 0) return true;
     if (_currentIndex == 2) return true;
-    if (_currentIndex == 3 && _loungeSubTabIndex == 1) return true;
+    if (_currentIndex == 3 && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
     return false;
   }
 
@@ -2967,6 +3113,18 @@ class _MainScreenState extends State<MainScreen> {
         valueListenable: gRidePostsNotifier,
         builder: (context, currentPosts, _) {
           final activeNewbieCount = _countActiveNewbiePosts(currentPosts);
+          final activeRideCount = _countActiveTabPosts(currentPosts, newbie: false);
+          Widget rideIcon(IconData iconData) {
+            if (activeRideCount <= 0) return Icon(iconData);
+            return Badge.count(
+              key: const ValueKey('ride_tab_post_count_badge'),
+              count: activeRideCount,
+              backgroundColor: const Color(0xFF2563EB),
+              textColor: Colors.white,
+              child: Icon(iconData),
+            );
+          }
+
           Widget newbieIcon(IconData iconData) {
             if (activeNewbieCount <= 0) return Icon(iconData);
             return Badge.count(
@@ -2993,9 +3151,9 @@ class _MainScreenState extends State<MainScreen> {
                 selectedIcon: Icon(Icons.home_rounded),
                 label: '홈',
               ),
-              const NavigationDestination(
-                icon: Icon(Icons.snowboarding_outlined),
-                selectedIcon: Icon(Icons.snowboarding_rounded),
+              NavigationDestination(
+                icon: rideIcon(Icons.snowboarding_outlined),
+                selectedIcon: rideIcon(Icons.snowboarding_rounded),
                 label: '같이타요',
               ),
               NavigationDestination(
@@ -3026,10 +3184,12 @@ class _MainScreenState extends State<MainScreen> {
 // -------------------------------------------------------------
 class HomeScreen extends StatefulWidget {
   final void Function(int tabIndex, {int subTabIndex, String? newbieMode}) onNavigateToTab;
+  final Stream<List<FreePost>>? customFreePostsStream;
 
   const HomeScreen({
     super.key,
     required this.onNavigateToTab,
+    this.customFreePostsStream,
   });
 
   @override
@@ -3037,23 +3197,34 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final Map<String, ResortWeather> _weathers = {};
+  Map<String, ResortWeather> get _weathers => WeatherService.weathersNotifier.value;
   SkiResort _selectedSnowResort = kSkiResorts.first;
+  Stream<List<FreePost>>? _freePostsStream;
 
   @override
   void initState() {
     super.initState();
+    WeatherService.weathersNotifier.addListener(_onWeatherUpdated);
+    _freePostsStream = widget.customFreePostsStream ??
+        (Firebase.apps.isNotEmpty
+            ? AppFirebaseService.instance.streamFreePosts(limit: 8)
+            : const Stream<List<FreePost>>.empty());
     _loadWeathers();
+  }
+
+  @override
+  void dispose() {
+    WeatherService.weathersNotifier.removeListener(_onWeatherUpdated);
+    super.dispose();
+  }
+
+  void _onWeatherUpdated() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadWeathers({bool forceRefresh = false}) async {
     await Future.wait(kSkiResorts.map((resort) async {
-      final w = await WeatherService.fetchWeather(resort, forceRefresh: forceRefresh);
-      if (w != null && mounted) {
-        setState(() {
-          _weathers[resort.id] = w;
-        });
-      }
+      await WeatherService.fetchWeather(resort, forceRefresh: forceRefresh);
     }));
   }
 
@@ -3205,12 +3376,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       // -------------------------------------------------------
                       _buildRecentPostsSection(displayedRecentPosts),
 
-                      const SizedBox(height: 26),
+                      const SizedBox(height: 24),
 
                       // -------------------------------------------------------
-                      // 3. ❄️ 주요 스키장 실시간 날씨 & 설질 현황
+                      // 3-2. 💬 자유게시판 최신글 컴팩트 목록
                       // -------------------------------------------------------
-                      _buildResortWeatherSection(),
+                      _buildCompactFreeBoardSection(),
 
                       const SizedBox(height: 24),
 
@@ -4560,6 +4731,256 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // -------------------------------------------------------------
+  // 위젯 2-2: 💬 자유게시판 최신글 컴팩트 미리보기 목록
+  // -------------------------------------------------------------
+  bool _isVisibleFreePost(FreePost post) {
+    if (post.shouldHide) return false;
+    if (post.isMine) return true;
+    if (post.authorUid.isNotEmpty &&
+        (gCurrentUser?.isUserBlocked(post.authorUid, uid: post.authorUid) ?? false)) {
+      return false;
+    }
+    if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
+      return false;
+    }
+    return true;
+  }
+
+  Widget _buildCompactFreeBoardSection() {
+    return Column(
+      key: const ValueKey('home_free_board_section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '자유게시판 최신글 💬',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.bold, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '슬로프 인증샷 · 장비 이야기 · 시즌 잡담',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              key: const ValueKey('home_free_board_more_btn'),
+              onPressed: () {
+                widget.onNavigateToTab(3, subTabIndex: kLoungeTabFreeBoard); // 라운지 > 자유게시판 탭으로 이동
+              },
+              child: const Row(
+                children: [
+                  Text('전체보기', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                  Icon(Icons.chevron_right, size: 18, color: Color(0xFF2563EB)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        StreamBuilder<List<FreePost>>(
+          stream: _freePostsStream,
+          builder: (context, snapshot) {
+            final posts = (snapshot.data ?? const <FreePost>[])
+                .where(_isVisibleFreePost)
+                .take(4)
+                .toList();
+
+            if (posts.isEmpty) {
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.grey.shade200, width: 1.1),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => widget.onNavigateToTab(3, subTabIndex: kLoungeTabFreeBoard),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.forum_outlined, size: 17, color: Color(0xFF2563EB)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '아직 등록된 자유게시판 글이 없어요 · 첫 글 남기기',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, size: 18, color: Colors.grey.shade400),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.grey.shade200, width: 1.1),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Column(
+                  children: List.generate(posts.length, (idx) {
+                    final post = posts[idx];
+                    return Column(
+                      children: [
+                        InkWell(
+                          key: ValueKey('home_free_post_${post.id}'),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => FreePostDetailScreen(post: post)),
+                            ).then((_) {
+                              if (mounted) setState(() {});
+                            });
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        post.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black87,
+                                          height: 1.25,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              post.displayAuthorName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: Colors.grey.shade600,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            ' · ${formatFreeBoardTimeAgo(post.createdAt)}',
+                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+                                          ),
+                                          if (post.imageUrls.isNotEmpty) ...[
+                                            const SizedBox(width: 6),
+                                            Icon(Icons.photo_outlined, size: 12.5, color: Colors.grey.shade400),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              '${post.imageUrls.length}',
+                                              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (post.imageUrls.isNotEmpty) ...[
+                                  const SizedBox(width: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Image.network(
+                                      post.imageUrls.first,
+                                      width: 36,
+                                      height: 36,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => Container(
+                                        width: 36,
+                                        height: 36,
+                                        color: Colors.grey.shade100,
+                                        child: Icon(Icons.photo_outlined, size: 16, color: Colors.grey.shade400),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: post.commentCount > 0
+                                        ? const Color(0xFFEFF6FF)
+                                        : const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.chat_bubble_outline_rounded,
+                                        size: 11.5,
+                                        color: post.commentCount > 0
+                                            ? const Color(0xFF2563EB)
+                                            : Colors.grey.shade500,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        '${post.commentCount}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: post.commentCount > 0
+                                              ? const Color(0xFF2563EB)
+                                              : Colors.grey.shade600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (idx < posts.length - 1)
+                          Divider(height: 1, indent: 14, endIndent: 14, color: Colors.grey.shade100),
+                      ],
+                    );
+                  }),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildPostCard(RidePost post) {
     final isRandom = post.purpose.contains('랜덤');
 
@@ -4674,127 +5095,6 @@ class _HomeScreenState extends State<HomeScreen> {
         text,
         style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textColor),
       ),
-    );
-  }
-
-  // -------------------------------------------------------------
-  // 위젯 3: 스키장 실시간 날씨 가로 스크롤
-  // -------------------------------------------------------------
-  Widget _buildResortWeatherSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  '주요 스키장 실시간 날씨 ❄️',
-                  style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.bold, color: Colors.black87),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '기온 및 설질 상태 실시간 확인',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-                ),
-              ],
-            ),
-            TextButton(
-              onPressed: () {
-                widget.onNavigateToTab(3); // 스키장 정보 탭으로 이동
-              },
-              child: const Row(
-                children: [
-                  Text('전체 스키장', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
-                  Icon(Icons.chevron_right, size: 18, color: Color(0xFF2563EB)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-
-        SizedBox(
-          height: 130,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: kSkiResorts.length,
-            itemBuilder: (context, index) {
-              final resort = kSkiResorts[index];
-              final weather = _weathers[resort.id];
-
-              return Container(
-                width: 140,
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200, width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 26,
-                          padding: const EdgeInsets.all(2),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: Image.asset(
-                            resort.logoAsset,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Icon(resort.icon, color: resort.themeColor, size: 16),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            resort.shortName,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          weather != null ? '${weather.iconEmoji} ${weather.temp > 0 ? '+' : ''}${weather.temp.toStringAsFixed(1)}°' : '❄️ --.-°',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.black87),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      weather != null ? '체감 ${weather.apparentTemp.toStringAsFixed(1)}° • ${weather.weatherDesc}' : '날씨 정보를 불러올 수 없습니다',
-                      style: TextStyle(fontSize: 10.5, color: Colors.grey.shade600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ],
     );
   }
 
@@ -8990,51 +9290,103 @@ class ResortInfoScreen extends StatefulWidget {
 }
 
 class _ResortInfoScreenState extends State<ResortInfoScreen> {
-  // 스키장별 실시간 날씨 캐시
-  final Map<String, ResortWeather> _weathers = {};
+  // 스키장별 실시간 날씨 (전역 WeatherService 단일 소스 공유)
+  Map<String, ResortWeather> get _weathers => WeatherService.weathersNotifier.value;
 
   @override
   void initState() {
     super.initState();
+    WeatherService.weathersNotifier.addListener(_onWeatherUpdated);
     _loadAllWeathers();
+    unawaited(_loadLiveSlopes());
+    unawaited(WebcamLiveService.instance.fetchLiveWebcams());
   }
 
-  void _loadAllWeathers({bool forceRefresh = false}) async {
+  @override
+  void dispose() {
+    WeatherService.weathersNotifier.removeListener(_onWeatherUpdated);
+    super.dispose();
+  }
+
+  void _onWeatherUpdated() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadLiveSlopes({bool forceRefresh = false}) async {
+    await SlopeLiveService.instance.fetchLiveSlopes(forceRefresh: forceRefresh);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadAllWeathers({bool forceRefresh = false}) async {
     await Future.wait(kSkiResorts.map((resort) async {
-      final w = await WeatherService.fetchWeather(resort, forceRefresh: forceRefresh);
-      if (w != null && mounted) {
-        setState(() {
-          _weathers[resort.id] = w;
-        });
-      }
+      await WeatherService.fetchWeather(resort, forceRefresh: forceRefresh);
     }));
   }
 
-  Future<void> _launchOfficialWebcamUrl(BuildContext context, SkiResort resort) async {
-    final uri = Uri.parse(resort.officialWebcamUrl);
-    try {
-      // 1순위: 앱 내 사파리 뷰어(SFSafariViewController)로 앱 이탈 없이 쾌적하게 띄움 (시뮬레이터 & 실기기 완벽 지원)
-      bool launched = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
-      if (!launched) {
-        // 2순위 fallback: 외부 사파리 브라우저 앱으로 열기
-        launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      }
-      if (!launched && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${resort.name} 웹캠 페이지를 열 수 없습니다.')),
+  Future<void> _launchOfficialWebcamUrl(BuildContext context, SkiResort resort) =>
+      launchResortOfficialWebcam(context, resort);
+
+  /// 📺 스키장 상세 → 라운지 웹캠 탭 바로가기 카드
+  Widget _buildWebcamShortcutCard(BuildContext context, SkiResort resort) {
+    return ValueListenableBuilder<WebcamLiveSnapshot?>(
+      valueListenable: WebcamLiveService.instance.snapshotNotifier,
+      builder: (context, snapshot, _) {
+        final camCount = snapshot?.resorts[resort.id]?.cams.length ?? 0;
+        return Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            key: const ValueKey('resort_detail_webcam_shortcut'),
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              if (camCount == 0) {
+                unawaited(_launchOfficialWebcamUrl(context, resort));
+                return;
+              }
+              Navigator.of(context).pop();
+              requestWebcamHubFocus(resort.id);
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.videocam_rounded, color: Colors.redAccent, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          camCount > 0 ? '실시간 웹캠 $camCount대 보기' : '공식 홈페이지에서 현장 확인',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          camCount > 0 ? '라운지 > 웹캠 탭에서 크게 볼 수 있어요' : '앱에서 볼 수 있는 웹캠이 없어요',
+                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
+                ],
+              ),
+            ),
+          ),
         );
-      }
-    } catch (e) {
-      try {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } catch (e2) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('웹캠 연결 실패: $e2')),
-          );
-        }
-      }
-    }
+      },
+    );
   }
 
   void _showFullScreenTrailMapImage(BuildContext context, SkiResort resort) {
@@ -9437,98 +9789,8 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // 3. 실시간 슬로프 웹캠 (리조트 공식 라이브캠)
-                  Row(
-                    children: [
-                      const Text('📹 실시간 슬로프 웹캠 (공식 라이브캠)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.red.shade200),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.fiber_manual_record, color: Colors.red, size: 8),
-                            SizedBox(width: 4),
-                            Text('OFFICIAL LIVE', style: TextStyle(color: Colors.red, fontSize: 10.5, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(9),
-                              decoration: BoxDecoration(
-                                color: resort.themeColor.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(Icons.videocam_rounded, color: resort.themeColor, size: 22),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    '${resort.shortName} 공식 실시간 웹캠',
-                                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '리조트 공식 실시간 슬로프 현장 영상을 확인합니다.',
-                                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: resort.themeColor,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            onPressed: () => _launchOfficialWebcamUrl(context, resort),
-                            icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                            label: Text(
-                              '${resort.shortName} 공식 웹캠 바로가기',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  // 3. 실시간 웹캠 → 라운지 '웹캠' 탭으로 분리 (여기서는 바로가기만 제공)
+                  _buildWebcamShortcutCard(context, resort),
                   const SizedBox(height: 18),
 
                   // 3. 26/27 시즌 운영 시간대
@@ -9564,10 +9826,13 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
   Widget build(BuildContext context) {
     final grid = RefreshIndicator(
       onRefresh: () async {
-        _loadAllWeathers(forceRefresh: true);
+        await Future.wait([
+          _loadAllWeathers(forceRefresh: true),
+          _loadLiveSlopes(forceRefresh: true),
+        ]);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('전체 스키장 실시간 날씨를 갱신했습니다.')),
+            const SnackBar(content: Text('전체 스키장 실시간 날씨 및 슬로프 현황을 갱신했습니다.')),
           );
         }
       },
@@ -9743,20 +10008,50 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                     ),
                   ),
                   const SizedBox(width: 3),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                    decoration: BoxDecoration(
-                      color: resort.themeColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '${resort.slopes.length}개',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        color: resort.themeColor,
-                      ),
-                    ),
+                  ValueListenableBuilder<SlopeLiveSnapshot?>(
+                    valueListenable: SlopeLiveService.instance.snapshotNotifier,
+                    builder: (context, snapshot, _) {
+                      final live = snapshot?.resorts[resort.id];
+                      final hasLiveSlopes = live != null && live.hasLiveSlopes;
+                      final hasLiveOpen = hasLiveSlopes && live.openCount > 0;
+
+                      final String label;
+                      final Color bgColor;
+                      final Color textColor;
+                      if (hasLiveOpen) {
+                        label = '오픈 ${live.openCount}/${live.totalCount}';
+                        bgColor = const Color(0xFFECFDF5);
+                        textColor = const Color(0xFF047857);
+                      } else if (live != null && live.isPreSeason) {
+                        label = '오픈 준비중';
+                        bgColor = const Color(0xFFFFF7ED);
+                        textColor = const Color(0xFFC2410C);
+                      } else if (hasLiveSlopes) {
+                        label = '오픈 0/${live.totalCount}';
+                        bgColor = Colors.grey.shade100;
+                        textColor = Colors.grey.shade600;
+                      } else {
+                        label = '오픈 미제공';
+                        bgColor = Colors.grey.shade100;
+                        textColor = Colors.grey.shade500;
+                      }
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.bold,
+                            color: textColor,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -10527,153 +10822,436 @@ class DetailedSlopeStatusWidget extends StatefulWidget {
 
 class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
   String _selectedSection = '전체';
+  bool _onlyOpen = false;
+  bool _isRefreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(SlopeLiveService.instance.fetchLiveSlopes());
+  }
+
+  Future<void> _refreshLiveSlopes() async {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    await SlopeLiveService.instance.fetchLiveSlopes(forceRefresh: true);
+    if (mounted) setState(() => _isRefreshing = false);
+  }
+
+  /// 📊 개방 슬로프 비율 진행 막대 (시즌 개장 전이면 '오픈 준비중' 안내)
+  Widget _buildSlopeOpenProgress(ResortLiveSlopeData live) {
+    final ratio = live.totalCount == 0 ? 0.0 : (live.openCount / live.totalCount).clamp(0.0, 1.0);
+    final accent = live.openCount > 0 ? const Color(0xFF059669) : Colors.grey.shade500;
+    final label = live.isPreSeason
+        ? '시즌 오픈 준비중 · 전 슬로프 미운영'
+        : '전체 ${live.totalCount}면 중 ${live.openCount}면 개방';
+    return Container(
+      key: const ValueKey('slope_open_progress'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: live.isPreSeason ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: live.isPreSeason ? const Color(0xFFFED7AA) : Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: live.isPreSeason ? const Color(0xFFC2410C) : Colors.grey.shade800,
+                  ),
+                ),
+              ),
+              Text(
+                '${(ratio * 100).round()}%',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: ratio,
+              minHeight: 6,
+              backgroundColor: Colors.grey.shade200,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSessionPill(String label, Color bg, Color fg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: fg),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final slopes = widget.resort.detailedSlopes;
     final sections = ['전체', ...{for (var s in slopes) s.section}];
 
-    final filteredSlopes = _selectedSection == '전체'
-        ? slopes
-        : slopes.where((s) => s.section == _selectedSection).toList();
+    return ValueListenableBuilder<SlopeLiveSnapshot?>(
+      valueListenable: SlopeLiveService.instance.snapshotNotifier,
+      builder: (context, snapshot, _) {
+        final live = snapshot?.resorts[widget.resort.id];
+        final hasLiveInfo = live != null && live.isOk;
+        final hasSlopeStatuses = hasLiveInfo && live.hasLiveSlopes;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        final matchedOpenCount = hasSlopeStatuses
+            ? slopes.where((s) => live.findSlopeStatus(s.name)?.isOpen ?? false).length
+            : (hasLiveInfo ? live.openCount : 0);
+
+        final sectionFiltered = _selectedSection == '전체'
+            ? slopes
+            : slopes.where((s) => s.section == _selectedSection).toList();
+
+        final filteredSlopes = (_onlyOpen && hasSlopeStatuses)
+            ? sectionFiltered.where((s) => live.findSlopeStatus(s.name)?.isOpen ?? false).toList()
+            : sectionFiltered;
+
+        // 운영 중인 슬로프가 상단에 먼저 오도록 부드럽게 정렬
+        final displaySlopes = hasSlopeStatuses
+            ? (List<DetailedSlope>.from(filteredSlopes)
+              ..sort((a, b) {
+                final aOpen = live.findSlopeStatus(a.name)?.isOpen ?? false;
+                final bOpen = live.findSlopeStatus(b.name)?.isOpen ?? false;
+                if (aOpen != bOpen) return aOpen ? -1 : 1;
+                return 0;
+              }))
+            : filteredSlopes;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Text('⛷️ 슬로프 코스 제원 & 난이도 안내', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold)),
-                const SizedBox(width: 6),
-                Text('총 ${slopes.length}개', style: TextStyle(fontSize: 13, color: widget.resort.themeColor, fontWeight: FontWeight.bold)),
-              ],
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.2)),
-              ),
-              child: const Text('코스 제원 가이드', style: TextStyle(fontSize: 10.5, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-
-        // 구역(Section) 선택 필터 칩
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: sections.map((sec) {
-              final isSelected = _selectedSection == sec;
-              final count = sec == '전체' ? slopes.length : slopes.where((s) => s.section == sec).length;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text('$sec ($count)'),
-                  selected: isSelected,
-                  selectedColor: widget.resort.themeColor,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? Colors.white : Colors.black87,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          hasLiveInfo ? '⛷️ 슬로프 실시간 운영 & 제원' : '⛷️ 슬로프 코스 제원 & 난이도 안내',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '총 ${slopes.length}개',
+                        style: TextStyle(fontSize: 13, color: widget.resort.themeColor, fontWeight: FontWeight.bold),
+                      ),
+                    ],
                   ),
-                  visualDensity: VisualDensity.compact,
-                  onSelected: (val) {
-                    if (val) setState(() => _selectedSection = sec);
-                  },
                 ),
-              );
-            }).toList(),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 깔끔한 슬로프 제원 카드 목록
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: filteredSlopes.length,
-          separatorBuilder: (context, idx) => const SizedBox(height: 8),
-          itemBuilder: (context, idx) {
-            final slope = filteredSlopes[idx];
-
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  // 난이도 배지
+                const SizedBox(width: 6),
+                if (hasLiveInfo)
+                  InkWell(
+                    onTap: _refreshLiveSlopes,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: (hasSlopeStatuses && live.openCount > 0)
+                            ? const Color(0xFFECFDF5)
+                            : Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: (hasSlopeStatuses && live.openCount > 0)
+                              ? const Color(0xFFA7F3D0)
+                              : Colors.grey.shade300,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _isRefreshing ? Icons.sync_rounded : Icons.circle,
+                            size: _isRefreshing ? 12 : 8,
+                            color: (hasSlopeStatuses && live.openCount > 0)
+                                ? const Color(0xFF059669)
+                                : Colors.grey.shade500,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            hasSlopeStatuses
+                                ? '오픈 ${live.openCount}/${live.totalCount}'
+                                : '개별 오픈 미제공',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: (hasSlopeStatuses && live.openCount > 0)
+                                  ? const Color(0xFF047857)
+                                  : Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: slope.difficulty.color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: slope.difficulty.color.withValues(alpha: 0.3)),
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey.shade300),
                     ),
-                    child: Text(
-                      slope.difficulty.label,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: slope.difficulty.color),
-                    ),
+                    child: Text('개별 오픈 미제공', style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700, fontWeight: FontWeight.bold)),
                   ),
-                  const SizedBox(width: 10),
-                  // 슬로프 이름 및 상세 제원
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          slope.name,
-                          style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
-                          ),
+              ],
+            ),
+            if (hasLiveInfo) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (live.dayHours.isNotEmpty)
+                    Text(
+                      '☀️ 주간 ${live.dayHours}',
+                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                    ),
+                  if (live.nightHours.isNotEmpty)
+                    Text(
+                      '🌙 야간 ${live.nightHours}',
+                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                    ),
+                  if (!hasSlopeStatuses)
+                    Text(
+                      '공식 사이트에 개별 오픈 슬로프 미등록',
+                      style: TextStyle(fontSize: 11, color: Colors.orange.shade800, fontWeight: FontWeight.w600),
+                    )
+                  else if (snapshot != null && snapshot.formattedUpdatedTime.isNotEmpty)
+                    Text(
+                      '공식 홈페이지 ${snapshot.formattedUpdatedTime}',
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                    ),
+                ],
+              ),
+              if (hasSlopeStatuses && live.totalCount > 0) ...[
+                const SizedBox(height: 8),
+                _buildSlopeOpenProgress(live),
+              ],
+            ],
+            const SizedBox(height: 12),
+
+            // 구역(Section) + 운영중만 보기 필터 칩
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  if (hasSlopeStatuses)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        key: const ValueKey('slope_only_open_chip'),
+                        label: Text('운영중만 ($matchedOpenCount)'),
+                        selected: _onlyOpen,
+                        selectedColor: const Color(0xFF059669),
+                        checkmarkColor: Colors.white,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: _onlyOpen ? FontWeight.bold : FontWeight.w600,
+                          color: _onlyOpen ? Colors.white : const Color(0xFF047857),
                         ),
-                        const SizedBox(height: 4),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (slope.length.isNotEmpty) ...[
-                              Icon(Icons.straighten_rounded, size: 13, color: Colors.grey.shade500),
-                              const SizedBox(width: 3),
-                              Text(slope.length, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-                              Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
-                            ],
-                            if (slope.slopeDegree.isNotEmpty) ...[
-                              Icon(Icons.trending_up_rounded, size: 13, color: Colors.grey.shade600),
-                              const SizedBox(width: 3),
-                              Text('평균경사 ${slope.slopeDegree}', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-                              Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
-                            ],
-                            Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade500),
-                            const SizedBox(width: 2),
-                            Text(slope.section, style: TextStyle(fontSize: 11.5, color: Colors.blueGrey.shade600)),
-                          ],
+                        backgroundColor: const Color(0xFFECFDF5),
+                        side: BorderSide(color: const Color(0xFF059669).withValues(alpha: 0.3)),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (val) => setState(() => _onlyOpen = val),
+                      ),
+                    ),
+                  ...sections.map((sec) {
+                    final isSelected = _selectedSection == sec;
+                    final count = sec == '전체' ? slopes.length : slopes.where((s) => s.section == sec).length;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text('$sec ($count)'),
+                        selected: isSelected,
+                        selectedColor: widget.resort.themeColor,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                          color: isSelected ? Colors.white : Colors.black87,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (val) {
+                          if (val) setState(() => _selectedSection = sec);
+                        },
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            if (displaySlopes.isEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.ac_unit_rounded, color: Colors.grey.shade400, size: 28),
+                    const SizedBox(height: 8),
+                    Text(
+                      '현재 조건에 해당하는 운영 중 슬로프가 없습니다.',
+                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              )
+            else
+              // 깔끔한 슬로프 제원 + 실시간 운영 상태 카드 목록
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: displaySlopes.length,
+                separatorBuilder: (context, idx) => const SizedBox(height: 8),
+                itemBuilder: (context, idx) {
+                  final slope = displaySlopes[idx];
+                  final liveStatus = hasSlopeStatuses ? live.findSlopeStatus(slope.name) : null;
+                  final isOpen = liveStatus?.isOpen ?? false;
+                  final isClosedKnown = liveStatus != null && !liveStatus.isOpen;
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isClosedKnown ? Colors.grey.shade50 : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isOpen
+                            ? const Color(0xFF10B981).withValues(alpha: 0.45)
+                            : Colors.grey.shade200,
+                        width: isOpen ? 1.3 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.02),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
-                  ),
-                ],
+                    child: Row(
+                      children: [
+                        // 난이도 배지
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: slope.difficulty.color.withValues(alpha: isClosedKnown ? 0.07 : 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: slope.difficulty.color.withValues(alpha: isClosedKnown ? 0.2 : 0.3)),
+                          ),
+                          child: Text(
+                            slope.difficulty.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: isClosedKnown
+                                  ? slope.difficulty.color.withValues(alpha: 0.7)
+                                  : slope.difficulty.color,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        // 슬로프 이름 및 상세 제원
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      slope.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: isClosedKnown ? Colors.grey.shade600 : Colors.black87,
+                                      ),
+                                    ),
+                                  ),
+                                  if (liveStatus != null) ...[
+                                    const SizedBox(width: 6),
+                                    if (liveStatus.isOpen)
+                                      Wrap(
+                                        spacing: 4,
+                                        children: [
+                                          if (liveStatus.day)
+                                            _buildSessionPill('주간', const Color(0xFFECFDF5), const Color(0xFF047857)),
+                                          if (liveStatus.night)
+                                            _buildSessionPill('야간', const Color(0xFFEEF2FF), const Color(0xFF4338CA)),
+                                          if (liveStatus.late)
+                                            _buildSessionPill('심야', const Color(0xFFF5F3FF), const Color(0xFF6D28D9)),
+                                        ],
+                                      )
+                                    else
+                                      _buildSessionPill('미운영', Colors.grey.shade200, Colors.grey.shade600),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (slope.length.isNotEmpty) ...[
+                                    Icon(Icons.straighten_rounded, size: 13, color: Colors.grey.shade500),
+                                    const SizedBox(width: 3),
+                                    Text(slope.length, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
+                                    Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                                  ],
+                                  if (slope.slopeDegree.isNotEmpty) ...[
+                                    Icon(Icons.trending_up_rounded, size: 13, color: Colors.grey.shade600),
+                                    const SizedBox(width: 3),
+                                    Text('평균경사 ${slope.slopeDegree}', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
+                                    Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                                  ],
+                                  Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade500),
+                                  const SizedBox(width: 2),
+                                  Text(slope.section, style: TextStyle(fontSize: 11.5, color: Colors.blueGrey.shade600)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
@@ -11719,7 +12297,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             children: [
               const Text(
                 '정말 회원탈퇴 하시겠습니까?\n\n'
-                '탈퇴 시 모든 계정 정보, 성사된 동행 내역, 작성한 모집글 및 대화 기록, 보유 파우더 포인트가 즉시 영구 삭제되며 복구할 수 없습니다.',
+                '탈퇴 시 계정 정보, 작성한 모집글·게시글·후기·한줄평, 보낸 대화와 사진·영상, 보유 파우더 포인트가 즉시 영구 삭제되며 복구할 수 없습니다.\n\n'
+                '다른 사람 글에 남긴 댓글은 답글 흐름 유지를 위해 내용 없이 \'탈퇴한 라이더의 삭제된 댓글\'로 남으며, 신고 기록은 운영 목적으로 닉네임 없이 보관됩니다.',
                 style: TextStyle(fontSize: 13.5, height: 1.45, color: Colors.black87),
               ),
               const SizedBox(height: 14),
@@ -11754,21 +12333,47 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               onPressed: () async {
                 Navigator.pop(context);
                 final currentUser = gCurrentUser;
-                if (currentUser != null) {
-                  await AppFirebaseService.instance.deleteUserAccount(currentUser.id);
+                if (currentUser == null) return;
+                final messenger = ScaffoldMessenger.of(this.context);
+                // ⏳ 서버에서 데이터를 모두 지우는 동안 진행 표시 (되돌리기 방지)
+                showDialog(
+                  context: this.context,
+                  barrierDismissible: false,
+                  builder: (_) => const PopScope(
+                    canPop: false,
+                    child: AlertDialog(
+                      content: Row(
+                        children: [
+                          SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
+                          SizedBox(width: 16),
+                          Expanded(child: Text('탈퇴 처리 중이에요...\n작성한 글과 대화, 사진을 삭제하고 있어요.')),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+                final error = await AppFirebaseService.instance.deleteUserAccount(currentUser.id);
+                if (!mounted) return;
+                Navigator.of(this.context, rootNavigator: true).pop();
+                if (error != null) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(error), backgroundColor: Colors.red.shade700),
+                  );
+                  return;
                 }
                 setState(() {
                   gCurrentUser = null;
                 });
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
+                notifyCurrentUserChanged();
+                // 확인 대화상자는 이미 닫혔으므로 화면(State)의 context로 안내·이동
+                messenger.showSnackBar(
                   const SnackBar(
                     content: Text('회원탈퇴 및 모든 데이터 파기가 완료되었습니다.'),
                     backgroundColor: Colors.black87,
                   ),
                 );
                 Navigator.pushAndRemoveUntil(
-                  context,
+                  this.context,
                   MaterialPageRoute(builder: (_) => const LoginScreen()),
                   (route) => false,
                 );
@@ -11886,10 +12491,15 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
                             const SizedBox(height: 30),
                             Center(
-                              child: Text(
-                                '같이타요 v1.2.0 • 26/27 시즌\n카카오 • Apple 공식 OAuth 연동',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 11.5, color: Colors.grey.shade400, height: 1.4),
+                              // 📦 설치된 앱의 실제 버전(pubspec version)을 그대로 표시
+                              child: ValueListenableBuilder<String>(
+                                valueListenable: gAppVersion,
+                                builder: (context, version, _) => Text(
+                                  '같이타요${version.isEmpty ? '' : ' v$version'} • 26/27 시즌\n카카오 • Apple • Google 공식 OAuth 연동',
+                                  key: const ValueKey('settings_app_version_label'),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade400, height: 1.4),
+                                ),
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -12675,14 +13285,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           SwitchListTile(
             secondary: const Icon(Icons.landscape_rounded, color: Color(0xFF7C3AED)),
             title: const Text('내 베이스 스키장 새 글 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            subtitle: Text(
-              '[${gCurrentUser?.homeResort ?? '비발디파크'}] 새 같이타요·뉴비존 글 등록 시 알림 (4인 파티 제외)',
-              style: const TextStyle(fontSize: 11.5, color: Colors.grey),
+            subtitle: const Text(
+              '설정한 홈 스키장에 새 모집글이 등록되면 푸시 알림',
+              style: TextStyle(fontSize: 11.5, color: Colors.grey),
             ),
             value: _baseResortNotification,
             activeThumbColor: const Color(0xFF7C3AED),
             onChanged: (val) => _persistNotificationSetting(
-              label: '[${gCurrentUser?.homeResort ?? '내 베이스'}] 새 글 알림',
+              label: '내 베이스 스키장 새 글 알림',
               enabled: val,
               baseResort: val,
             ),
@@ -13577,8 +14187,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
               if (widget.post.id.isNotEmpty) {
                 await AppFirebaseService.instance.deleteRidePost(widget.post.id);
               }
-              gRidePosts.removeWhere((p) => (p.id.isNotEmpty && p.id == widget.post.id) || (p.title == widget.post.title && p.authorName == widget.post.authorName));
-              gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+              markRidePostDeleted(widget.post);
               if (!mounted) return;
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -14148,6 +14757,15 @@ class ChatRoomScreen extends StatefulWidget {
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ImagePicker _mediaPicker = ImagePicker();
+
+  /// 📎 사진/동영상 업로드 진행 상태 (null = 업로드 중 아님)
+  double? _mediaUploadProgress;
+  String _mediaUploadLabel = '';
+
+  /// 동영상 첨부 제한 (데이터·저장공간 보호)
+  static const Duration kChatVideoMaxDuration = Duration(seconds: 60);
+  static const int kChatVideoMaxBytes = 50 * 1024 * 1024;
   StreamSubscription<Map<String, dynamic>?>? _postDocSub;
 
   @override
@@ -14244,21 +14862,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       return;
     }
 
-    final String myNickname;
-    if (widget.post.isAnonymous) {
-      if (widget.post.isAuthor) {
-        myNickname = '익명의라이더 A (방장)';
-      } else {
-        final anonJoined = widget.post.participantNames.firstWhere(
-          (name) => name != widget.post.authorName && name.startsWith('익명의라이더'),
-          orElse: () => '익명의라이더 B',
-        );
-        myNickname = anonJoined;
-      }
-    } else {
-      myNickname = gCurrentUser?.nickname ?? '익명의 라이더';
-    }
-
+    final myNickname = _myChatNickname();
     final newMsg = ChatMessage(
       sender: myNickname,
       senderUid: gCurrentUser?.id,
@@ -14268,7 +14872,155 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       isMe: true,
     );
 
+    _deliverMessage(newMsg, myNickname);
+    _msgController.clear();
+  }
 
+  /// 대화방 내 내 표시 이름 (익명방이면 익명 배정명)
+  String _myChatNickname() {
+    if (widget.post.isAnonymous) {
+      if (widget.post.isAuthor) {
+        return '익명의라이더 A (방장)';
+      }
+      return widget.post.participantNames.firstWhere(
+        (name) => name != widget.post.authorName && name.startsWith('익명의라이더'),
+        orElse: () => '익명의라이더 B',
+      );
+    }
+    return gCurrentUser?.nickname ?? '익명의 라이더';
+  }
+
+  bool _ensureCanSend() {
+    if (widget.post.isExpired) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('종료된 대화방에서는 메시지를 전송할 수 없습니다.')),
+      );
+      return false;
+    }
+    return ensureUserLoggedIn(context, actionName: '채팅 메시지를 전송');
+  }
+
+  /// 📎 + 버튼: 사진/동영상 첨부 시트
+  Future<void> _showMediaAttachSheet() async {
+    if (_mediaUploadProgress != null) return;
+    if (!_ensureCanSend()) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const ValueKey('chat_attach_gallery_photo'),
+              leading: const Icon(Icons.photo_library_outlined, color: Color(0xFF2563EB)),
+              title: const Text('앨범에서 사진 보내기'),
+              onTap: () => Navigator.pop(ctx, 'gallery_photo'),
+            ),
+            ListTile(
+              key: const ValueKey('chat_attach_camera_photo'),
+              leading: const Icon(Icons.photo_camera_outlined, color: Color(0xFF2563EB)),
+              title: const Text('카메라로 찍어서 보내기'),
+              onTap: () => Navigator.pop(ctx, 'camera_photo'),
+            ),
+            ListTile(
+              key: const ValueKey('chat_attach_gallery_video'),
+              leading: const Icon(Icons.video_library_outlined, color: Color(0xFF2563EB)),
+              title: const Text('앨범에서 동영상 보내기'),
+              subtitle: Text('최대 ${kChatVideoMaxDuration.inSeconds}초 · 50MB', style: const TextStyle(fontSize: 12)),
+              onTap: () => Navigator.pop(ctx, 'gallery_video'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    XFile? picked;
+    final isVideo = choice == 'gallery_video';
+    try {
+      if (isVideo) {
+        picked = await _mediaPicker.pickVideo(
+          source: ImageSource.gallery,
+          maxDuration: kChatVideoMaxDuration,
+        );
+      } else {
+        picked = await _mediaPicker.pickImage(
+          source: choice == 'camera_photo' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 1920,
+          maxHeight: 1920,
+          imageQuality: 82,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('사진·동영상에 접근할 수 없어요. 설정에서 권한을 확인해주세요.')),
+        );
+      }
+      return;
+    }
+    if (picked == null || !mounted) return;
+
+    if (isVideo) {
+      final size = await picked.length();
+      if (size > kChatVideoMaxBytes) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('동영상은 50MB 이하만 보낼 수 있어요.')),
+          );
+        }
+        return;
+      }
+    }
+
+    await _uploadAndSendMedia(picked.path, isVideo: isVideo);
+  }
+
+  Future<void> _uploadAndSendMedia(String filePath, {required bool isVideo}) async {
+    if (widget.post.id.isEmpty) return;
+    setState(() {
+      _mediaUploadProgress = 0;
+      _mediaUploadLabel = isVideo ? '동영상 보내는 중' : '사진 보내는 중';
+    });
+
+    final url = await AppFirebaseService.instance.uploadChatMediaFile(
+      postId: widget.post.id,
+      filePath: filePath,
+      isVideo: isVideo,
+      onProgress: (p) {
+        if (mounted) setState(() => _mediaUploadProgress = p);
+      },
+    );
+
+    if (!mounted) return;
+    setState(() => _mediaUploadProgress = null);
+
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isVideo ? '동영상 전송에 실패했어요. 다시 시도해주세요.' : '사진 전송에 실패했어요. 다시 시도해주세요.')),
+      );
+      return;
+    }
+
+    final myNickname = _myChatNickname();
+    final mediaMsg = ChatMessage(
+      sender: myNickname,
+      senderUid: gCurrentUser?.id,
+      realSenderName: gCurrentUser?.nickname,
+      text: '',
+      time: DateTime.now(),
+      isMe: true,
+      mediaUrl: url,
+      mediaType: isVideo ? 'video' : 'image',
+    );
+    _deliverMessage(mediaMsg, myNickname);
+  }
+
+  /// 메시지 로컬 반영 + Firestore 저장 + 상대방 푸시 + 스크롤
+  void _deliverMessage(ChatMessage newMsg, String myNickname) {
     setState(() {
       widget.post.chatMessages.add(newMsg);
     });
@@ -14302,13 +15054,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         targetParticipants: targetParticipants,
         targetUids: targetUids.isNotEmpty ? targetUids : null,
         title: '💬 [${widget.post.resortName.split(' ')[0]}] 새 메시지',
-        body: '$myNickname: $text',
+        body: '$myNickname: ${newMsg.previewText}',
         type: 'chat_message',
         postId: widget.post.id,
       );
     }
-
-    _msgController.clear();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
@@ -14661,8 +15411,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               if (widget.post.id.isNotEmpty) {
                 await AppFirebaseService.instance.deleteRidePost(widget.post.id);
               }
-              gRidePosts.removeWhere((p) => (p.id.isNotEmpty && p.id == widget.post.id) || (p.title == widget.post.title && p.authorName == widget.post.authorName));
-              gRidePostsNotifier.value = List<RidePost>.from(gRidePosts);
+              markRidePostDeleted(widget.post);
               if (!mounted) return;
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -15129,15 +15878,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                     ),
                                   const SizedBox(height: 3),
                                 ],
-                                Text(
-                                  msg.text,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: isBlockedSender
-                                        ? const Color(0xFF991B1B)
-                                        : (msg.isMe ? Colors.white : Colors.black87),
+                                if (msg.hasMedia && !isBlockedSender)
+                                  ChatMediaBubbleContent(
+                                    mediaUrl: msg.mediaUrl!,
+                                    isVideo: msg.isVideo,
+                                    maxWidth: (MediaQuery.of(context).size.width * 0.70 - 28).clamp(120.0, 240.0),
+                                  )
+                                else if (msg.hasMedia && isBlockedSender)
+                                  Text(
+                                    msg.isVideo ? '차단한 사용자가 보낸 동영상입니다.' : '차단한 사용자가 보낸 사진입니다.',
+                                    style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
                                   ),
-                                ),
+                                if (msg.text.isNotEmpty) ...[
+                                  if (msg.hasMedia) const SizedBox(height: 6),
+                                  Text(
+                                    msg.text,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: isBlockedSender
+                                          ? const Color(0xFF991B1B)
+                                          : (msg.isMe ? Colors.white : Colors.black87),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -15171,8 +15934,45 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     border: Border(top: BorderSide(color: Colors.grey.shade200)),
                   ),
                   child: SafeArea(
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (_mediaUploadProgress != null)
+                          Padding(
+                            key: const ValueKey('chat_media_upload_progress'),
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                Text(
+                                  '$_mediaUploadLabel ${(_mediaUploadProgress! * 100).round()}%',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: _mediaUploadProgress,
+                                      minHeight: 4,
+                                      backgroundColor: Colors.grey.shade200,
+                                      color: const Color(0xFF2563EB),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Row(
+                      children: [
+                        IconButton(
+                          key: const ValueKey('chat_attach_media_btn'),
+                          tooltip: '사진·동영상 보내기',
+                          onPressed: _mediaUploadProgress != null ? null : _showMediaAttachSheet,
+                          icon: Icon(
+                            Icons.add_circle_outline_rounded,
+                            color: _mediaUploadProgress != null ? Colors.grey.shade400 : const Color(0xFF2563EB),
+                          ),
+                        ),
                         Expanded(
                           child: TextField(
                             controller: _msgController,
@@ -15193,6 +15993,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           icon: const Icon(Icons.send_rounded, size: 18, color: Colors.white),
                           onPressed: _sendMessage,
                         ),
+                      ],
+                    ),
                       ],
                     ),
                   ),
@@ -15276,21 +16078,71 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
     super.dispose();
   }
 
-  void _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  /// 📅 같이타요 일정 선택 가능 범위: 오늘 ~ 7일 후 (총 8일) — 당일 모집이 어려워 미리 모집할 수 있도록
+  static const int kRidePostScheduleDays = 8;
 
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 120)),
+  DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  void _selectDayOffset(int offset) {
+    setState(() {
+      _selectedDate = _today.add(Duration(days: offset));
+    });
+  }
+
+  Widget _buildScheduleDayChips() {
+    const accent = Color(0xFF2563EB);
+    final today = _today;
+    final selectedDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+    return SizedBox(
+      height: 58,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: kRidePostScheduleDays,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, idx) {
+          final dt = today.add(Duration(days: idx));
+          final sel = selectedDay == dt;
+          final topLabel = idx == 0 ? '오늘' : (idx == 1 ? '내일' : (idx == 7 ? '7일 후' : '${_getWeekDayName(dt.weekday)}요일'));
+          return GestureDetector(
+            key: ValueKey('ride_schedule_day_$idx'),
+            onTap: () => _selectDayOffset(idx),
+            child: Container(
+              width: 72,
+              decoration: BoxDecoration(
+                color: sel ? accent : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: sel ? accent : Colors.grey.shade300, width: sel ? 1.5 : 1),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    topLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: sel ? Colors.white.withValues(alpha: 0.9) : Colors.grey.shade600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${dt.month}/${dt.day}',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: sel ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
-    if (picked != null) {
-      setState(() {
-        _selectedDate = picked;
-      });
-    }
   }
 
   void _onResortChanged(SkiResort? resort) {
@@ -15379,6 +16231,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
     final author = _isAnonymous ? '익명의라이더 A' : (gCurrentUser?.nickname ?? '나 (방장)');
     final newPost = RidePost(
       id: '',
+      authorUid: gCurrentUser?.id,
       title: title,
       content: _contentController.text.trim(),
       resortName: _selectedResort!.name,
@@ -15388,6 +16241,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       skillLevel: _selectedSkillLevel,
       purpose: _selectedPurpose,
       dateText: formattedDate,
+      targetDate: DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day),
       timeSlot: _selectedTimeSlot,
       maxMembers: _selectedMemberCount,
       currentMembers: 1,
@@ -15746,19 +16600,26 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text('6. 일정 및 시간대', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const Text('6. 일정 (오늘 ~ 7일 후) 및 시간대', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
             const SizedBox(height: 6),
+            _buildScheduleDayChips(),
+            const SizedBox(height: 10),
             Row(
               children: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    side: BorderSide(color: Colors.grey.shade300),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  onPressed: _pickDate,
-                  icon: const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF2563EB)),
-                  label: Text(formattedDate, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF2563EB)),
+                      const SizedBox(width: 6),
+                      Text(formattedDate, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -15784,10 +16645,23 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Text('7. 모집 인원', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                const SizedBox(width: 6),
-                const Text('(본인 제외, 최대 3명)', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                const Spacer(),
+                // 좁은 화면에서 칩 3개와 겹쳐 오른쪽으로 넘치지 않도록 안내 문구는 남는 폭만 사용
+                const Expanded(
+                  child: Row(
+                    children: [
+                      Text('7. 모집 인원', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '(본인 제외, 최대 3명)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Row(
                   children: [1, 2, 3].map((count) {
                     final isSelected = _selectedMemberCount == count;

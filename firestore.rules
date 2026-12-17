@@ -1,9 +1,201 @@
 rules_version = '2';
 
+// 🔐 같이타요 Firestore 보안 규칙
+// - 공개 게시물(모집글·자유게시판·후기·설질 한줄평)은 비로그인 둘러보기를 위해 누구나 읽기 가능
+// - 쓰기는 로그인한 본인만. 남의 문서는 참여·좋아요·조회수·댓글 수·신고처럼 정해진 필드만 변경 가능
+// - 회원 정보·대화방·알림·신청서는 로그인 사용자(대화방은 참여자)만 읽기 가능
+// - 제재(sanction) 정보는 서버(Cloud Functions)만 기록
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------- 공통 함수 ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function onlyChanges(keys) {
+      return changedKeys().hasOnly(keys);
+    }
+
+    // 배열 필드에서 '나 자신'만 추가되거나 빠졌는지 (남을 넣거나 빼지 못하게)
+    function onlySelfToggled(field) {
+      let before = resource.data.get(field, []).toSet();
+      let after = request.resource.data.get(field, []).toSet();
+      return after.difference(before).union(before.difference(after)).hasOnly([me()]);
+    }
+
+    // 신고: 신고자 목록에 나를 추가하고 신고 수·블라인드만 변경
+    function isReportUpdate() {
+      return signedIn()
+        && onlyChanges(['reportCount', 'reportedUserIds', 'isBlinded'])
+        && request.resource.data.get('reportedUserIds', []).hasAll(resource.data.get('reportedUserIds', []))
+        && request.resource.data.get('reportedUserIds', []).hasAny([me()]);
+    }
+
+    // 숫자 필드를 1만큼만 올리거나 내림
+    function stepsByOne(field) {
+      let before = resource.data.get(field, 0);
+      let after = request.resource.data.get(field, 0);
+      return after == before + 1 || after == before - 1;
+    }
+
+    // ---------- 회원 ----------
+    function sanctionKeys() {
+      return ['sanctionCount', 'sanctionUntil', 'isPermanentlyBanned', 'sanctionReason', 'lastSanctionedAt'];
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && me() == userId
+        && !request.resource.data.keys().hasAny(sanctionKeys());
+      allow update: if signedIn() && me() == userId
+        && !changedKeys().hasAny(sanctionKeys());
+      allow delete: if signedIn() && me() == userId;
+    }
+
+    // ---------- 같이타요 · 뉴비존 모집글 ----------
+    function isGatheringMember(postId) {
+      let post = get(/databases/$(database)/documents/gatherings/$(postId)).data;
+      return signedIn()
+        && (post.get('authorUid', '') == me() || post.get('participantUids', []).hasAny([me()]));
+    }
+
+    match /gatherings/{postId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && (request.resource.data.get('authorUid', '') == me()
+            || request.resource.data.get('participantUids', []).hasAny([me()]));
+      allow update: if signedIn() && (
+        // 작성자는 자유롭게 수정
+        resource.data.get('authorUid', '') == me()
+        // 참여·퇴장·대화방 요약·신청 대기 수: 참여자 목록은 나 자신만 넣고 뺄 수 있음
+        || (onlyChanges([
+              'participantNames', 'participantUids', 'currentMembers', 'needsRefill',
+              'hasMemberLeft', 'leftAt', 'lastMessageAt', 'lastMessageSender', 'lastMessageText',
+              'pendingApplicationCount'
+            ])
+            && onlySelfToggled('participantUids'))
+        || isReportUpdate()
+      );
+      allow delete: if signedIn() && resource.data.get('authorUid', '') == me();
+
+      // 대화방 메시지: 참여자만 읽고 쓰기
+      match /messages/{messageId} {
+        allow read, create: if isGatheringMember(postId);
+        allow update, delete: if false;
+      }
+
+      // 뉴비존 참여 신청서: 신청자 본인이 작성·취소, 모집글 작성자가 수락·거절
+      match /applications/{applicantUid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && me() == applicantUid;
+        allow update, delete: if signedIn() && (
+          me() == applicantUid
+          || get(/databases/$(database)/documents/gatherings/$(postId)).data.get('authorUid', '') == me()
+        );
+      }
+    }
+
+    // ---------- 랜덤 매칭 ----------
+    // 앱이 '내 대기열 기록'을 전체 스키장에서 찾는 컬렉션 그룹 조회용 (읽기만)
+    match /{path=**}/riders/{riderUid} {
+      allow read: if signedIn();
+    }
+
+    match /random_match_queues/{resortId}/riders/{riderUid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && me() == riderUid;
+      // 매칭 성사 시 매칭한 사람이 다른 대기자도 큐에서 빼고, 새벽 정리도 수행
+      allow delete: if signedIn();
+    }
+
+    match /user_match_status/{userId} {
+      allow read: if signedIn();
+      // 매칭 성사 시 매칭한 사람이 파티원 4명의 상태를 함께 기록
+      allow write: if signedIn();
+    }
+
+    // ---------- 알림 ----------
+    match /notifications/{notificationId} {
+      allow read: if signedIn()
+        && (resource.data.get('targetUids', []).hasAny([me()]) || resource.data.get('senderUid', '') == me());
+      allow create: if signedIn() && request.resource.data.get('senderUid', '') == me();
+      allow update, delete: if false;
+    }
+
+    // ---------- 자유게시판 ----------
+    match /free_posts/{postId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.get('authorUid', '') == me()
+        && request.resource.data.get('likeCount', 0) == 0
+        && request.resource.data.get('viewCount', 0) == 0;
+      allow update: if signedIn() && (
+        resource.data.get('authorUid', '') == me()
+        // 조회수 +1
+        || (onlyChanges(['viewCount'])
+            && request.resource.data.viewCount == resource.data.get('viewCount', 0) + 1)
+        // 좋아요: 나만 추가/취소, 개수는 목록 길이와 일치
+        || (onlyChanges(['likedUserIds', 'likeCount'])
+            && onlySelfToggled('likedUserIds')
+            && request.resource.data.likeCount == request.resource.data.likedUserIds.size())
+        // 댓글 수 ±1
+        || (onlyChanges(['commentCount']) && stepsByOne('commentCount'))
+        || isReportUpdate()
+      );
+      allow delete: if signedIn() && resource.data.get('authorUid', '') == me();
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn() && request.resource.data.get('authorUid', '') == me();
+        allow update: if signedIn() && (resource.data.get('authorUid', '') == me() || isReportUpdate());
+        // 작성자 삭제 + 답글이 모두 지워진 '삭제된 원댓글' 정리
+        allow delete: if signedIn()
+          && (resource.data.get('authorUid', '') == me() || resource.data.get('isDeleted', false) == true);
+      }
+    }
+
+    // ---------- 설질 후기 ----------
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.get('authorUid', '') == me();
+      allow update: if signedIn() && (resource.data.get('authorUid', '') == me() || isReportUpdate());
+      allow delete: if signedIn() && resource.data.get('authorUid', '') == me();
+    }
+
+    // ---------- 실시간 설질 한줄평 ----------
+    match /live_snow_comments/{commentId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.get('authorUid', '') == me();
+      allow update: if signedIn() && (
+        resource.data.get('authorUid', '') == me()
+        || (onlyChanges(['likedUserNames', 'likes']) && stepsByOne('likes'))
+        || isReportUpdate()
+      );
+      allow delete: if signedIn() && resource.data.get('authorUid', '') == me();
+    }
+
+    // ---------- 신고 · 문의 (작성만 가능, 조회는 운영자 콘솔/서버) ----------
+    match /reports/{reportId} {
+      allow create: if signedIn() && request.resource.data.get('reporterUid', '') == me();
+      allow read, update, delete: if false;
+    }
+
+    match /inquiries/{inquiryId} {
+      allow create: if request.resource.data.size() <= 20;
+      allow read, update, delete: if false;
+    }
+
+    // 그 외 모든 경로는 차단
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

@@ -76,3 +76,6 @@ releases/**/*.ipa
 releases/**/*.xcarchive
 releases/**/*.zip
 releases/**/mapping.txt
+functions/.env
+functions/.env.local
+functions/.secret.local

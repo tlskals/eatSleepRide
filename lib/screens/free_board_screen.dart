@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../main.dart';
 import '../services/firebase_service.dart';
+import '../widgets/webcam_hub_view.dart';
 
 // -------------------------------------------------------------
 // 💬 자유게시판 데이터 모델 (게시글 / 댓글)
@@ -18,6 +19,9 @@ class FreePost {
   final String content;
   final List<String> imageUrls;
   final int commentCount;
+  final int viewCount;
+  final int likeCount;
+  final List<String> likedUserIds;
   final int reportCount;
   final bool isBlinded;
   final List<String> reportedUserIds;
@@ -32,6 +36,9 @@ class FreePost {
     required this.content,
     this.imageUrls = const [],
     this.commentCount = 0,
+    this.viewCount = 0,
+    this.likeCount = 0,
+    this.likedUserIds = const [],
     this.reportCount = 0,
     this.isBlinded = false,
     this.reportedUserIds = const [],
@@ -41,6 +48,24 @@ class FreePost {
   bool get isMine => gCurrentUser != null && authorUid.isNotEmpty && authorUid == gCurrentUser!.id;
   bool get shouldHide => isBlinded || reportCount >= 3;
   String get displayAuthorName => isAnonymous ? '익명의라이더' : (authorName.isNotEmpty ? authorName : '라이더');
+
+  /// ❤️ 현재 로그인 사용자가 이 글에 좋아요를 눌렀는지
+  bool get isLikedByMe {
+    final uid = gCurrentUser?.id ?? '';
+    return uid.isNotEmpty && likedUserIds.contains(uid);
+  }
+}
+
+/// 게시판 목록용 짧은 숫자 표기 (1234 → 1.2천, 12000 → 1.2만)
+String formatFreeBoardCount(int n) {
+  if (n >= 10000) {
+    final v = n / 10000;
+    return '${v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceAll('.0', '')}만';
+  }
+  if (n >= 1000) {
+    return '${(n / 1000).toStringAsFixed(1).replaceAll('.0', '')}천';
+  }
+  return '$n';
 }
 
 class FreeComment {
@@ -49,6 +74,9 @@ class FreeComment {
   final String authorName;
   final bool isAnonymous;
   final String content;
+  final String? parentCommentId;
+  final String? replyToAuthorName;
+  final bool isDeleted;
   final int reportCount;
   final bool isBlinded;
   final List<String> reportedUserIds;
@@ -60,6 +88,9 @@ class FreeComment {
     required this.authorName,
     this.isAnonymous = false,
     required this.content,
+    this.parentCommentId,
+    this.replyToAuthorName,
+    this.isDeleted = false,
     this.reportCount = 0,
     this.isBlinded = false,
     this.reportedUserIds = const [],
@@ -68,10 +99,59 @@ class FreeComment {
 
   bool get isMine => gCurrentUser != null && authorUid.isNotEmpty && authorUid == gCurrentUser!.id;
   bool get shouldHide => isBlinded || reportCount >= 3;
+  bool get isReply => parentCommentId != null && parentCommentId!.isNotEmpty;
   String get displayAuthorName => isAnonymous ? '익명의라이더' : (authorName.isNotEmpty ? authorName : '라이더');
 }
 
-String _formatFreeBoardTimeAgo(DateTime dt) {
+/// 🧵 댓글 1개와 그 아래에 달린 대댓글(답글) 묶음
+class FreeCommentThread {
+  final FreeComment? parent;
+  final List<FreeComment> replies;
+
+  const FreeCommentThread({
+    required this.parent,
+    required this.replies,
+  });
+}
+
+/// 댓글 목록을 원댓글 + 대댓글(1단계 중첩) 스레드 순으로 정리합니다.
+/// - 삭제된 원댓글에 대댓글이 없으면 스레드 자체를 생략합니다.
+/// - 원댓글이 유실되었더라도 대댓글이 남아있으면 삭제된 원댓글 헤더 아래에 안전하게 노출합니다.
+List<FreeCommentThread> groupFreeComments(List<FreeComment> comments) {
+  final sorted = List<FreeComment>.from(comments)
+    ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+  final parents = <FreeComment>[];
+  final repliesByParent = <String, List<FreeComment>>{};
+
+  for (final c in sorted) {
+    if (c.isReply) {
+      repliesByParent.putIfAbsent(c.parentCommentId!, () => []).add(c);
+    } else {
+      parents.add(c);
+    }
+  }
+
+  final threads = <FreeCommentThread>[];
+  final consumedParentIds = <String>{};
+
+  for (final p in parents) {
+    final childReplies = repliesByParent[p.id] ?? const <FreeComment>[];
+    consumedParentIds.add(p.id);
+    if (p.isDeleted && childReplies.isEmpty) continue;
+    threads.add(FreeCommentThread(parent: p, replies: childReplies));
+  }
+
+  // 원댓글 문서가 이미 삭제되었으나 대댓글이 남아 있는 경우
+  for (final entry in repliesByParent.entries) {
+    if (consumedParentIds.contains(entry.key) || entry.value.isEmpty) continue;
+    threads.add(FreeCommentThread(parent: null, replies: entry.value));
+  }
+
+  return threads;
+}
+
+String formatFreeBoardTimeAgo(DateTime dt) {
   final diff = DateTime.now().difference(dt);
   if (diff.inSeconds < 60) return '방금 전';
   if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
@@ -106,22 +186,31 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 2,
+      length: kLoungeTabCount,
       vsync: this,
-      initialIndex: widget.initialSubTabIndex.clamp(0, 1),
+      initialIndex: widget.initialSubTabIndex.clamp(0, kLoungeTabCount - 1),
     );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         widget.onSubTabChanged?.call(_tabController.index);
       }
     });
+    gWebcamHubFocusRequest.addListener(_handleWebcamFocusRequest);
+  }
+
+  /// 스키장 상세의 '웹캠 보기' → 웹캠 탭으로 전환 (스키장 선택은 WebcamHubView가 처리)
+  void _handleWebcamFocusRequest() {
+    if (gWebcamHubFocusRequest.value == null || !mounted) return;
+    if (_tabController.index != kLoungeTabWebcam) {
+      _tabController.animateTo(kLoungeTabWebcam);
+    }
   }
 
   @override
   void didUpdateWidget(covariant LoungeHubScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.subTabTick != oldWidget.subTabTick) {
-      final target = widget.initialSubTabIndex.clamp(0, 1);
+      final target = widget.initialSubTabIndex.clamp(0, kLoungeTabCount - 1);
       if (_tabController.index != target) {
         _tabController.animateTo(target);
       }
@@ -130,6 +219,7 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
 
   @override
   void dispose() {
+    gWebcamHubFocusRequest.removeListener(_handleWebcamFocusRequest);
     _tabController.dispose();
     super.dispose();
   }
@@ -205,6 +295,17 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
                   ),
                 ),
                 Tab(
+                  key: ValueKey('lounge_tab_webcam'),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.videocam_rounded, size: 17),
+                      SizedBox(width: 5),
+                      Text('웹캠'),
+                    ],
+                  ),
+                ),
+                Tab(
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -223,6 +324,7 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
         controller: _tabController,
         children: const [
           ResortInfoScreen(embeddedInHub: true),
+          WebcamHubView(),
           FreeBoardTabView(),
         ],
       ),
@@ -457,7 +559,7 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    '· ${_formatFreeBoardTimeAgo(post.createdAt)}',
+                    '· ${formatFreeBoardTimeAgo(post.createdAt)}',
                     style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
                   ),
                   const Spacer(),
@@ -470,6 +572,26 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                     ),
                     const SizedBox(width: 10),
                   ],
+                  Icon(Icons.visibility_outlined, size: 14, color: Colors.grey.shade500),
+                  const SizedBox(width: 3),
+                  Text(
+                    formatFreeBoardCount(post.viewCount),
+                    key: ValueKey('free_post_view_count_${post.id}'),
+                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 10),
+                  Icon(
+                    post.isLikedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    size: 14,
+                    color: post.isLikedByMe ? const Color(0xFFEF4444) : Colors.grey.shade500,
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    formatFreeBoardCount(post.likeCount),
+                    key: ValueKey('free_post_like_count_${post.id}'),
+                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(width: 10),
                   Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.grey.shade500),
                   const SizedBox(width: 3),
                   Text(
@@ -860,12 +982,17 @@ class _PickedPhoto {
 }
 
 // -------------------------------------------------------------
-// 📄 자유게시판 상세 화면 (사진 핀치 줌 · 실시간 댓글 · 신고/차단/삭제)
+// 📄 자유게시판 상세 화면 (사진 핀치 줌 · 실시간 댓글/대댓글 · 신고/차단/삭제)
 // -------------------------------------------------------------
 class FreePostDetailScreen extends StatefulWidget {
   final FreePost post;
+  final Stream<List<FreeComment>>? customCommentsStream;
 
-  const FreePostDetailScreen({super.key, required this.post});
+  const FreePostDetailScreen({
+    super.key,
+    required this.post,
+    this.customCommentsStream,
+  });
 
   @override
   State<FreePostDetailScreen> createState() => _FreePostDetailScreenState();
@@ -873,13 +1000,147 @@ class FreePostDetailScreen extends StatefulWidget {
 
 class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
   final _commentController = TextEditingController();
+  final _commentFocusNode = FocusNode();
+  Stream<List<FreeComment>>? _commentsStream;
   bool _commentAnonymous = false;
   bool _isSendingComment = false;
+  FreeComment? _replyTargetComment;
+  String? _replyRootCommentId;
+
+  // ❤️ 좋아요 · 👀 조회수 (누르는 즉시 화면에 반영하고 서버 결과로 보정)
+  late bool _liked = widget.post.isLikedByMe;
+  late int _likeCount = widget.post.likeCount;
+  late int _viewCount = widget.post.viewCount;
+  bool _isTogglingLike = false;
+
+  /// 같은 글을 한 번 실행 중에 여러 번 열어도 조회수는 1번만 올림
+  static final Set<String> _viewedPostIds = <String>{};
+
+  bool get _isLiveFirebase => widget.customCommentsStream == null;
+
+  @override
+  void initState() {
+    super.initState();
+    _commentsStream =
+        widget.customCommentsStream ?? AppFirebaseService.instance.streamFreeComments(widget.post.id);
+    _countView();
+  }
+
+  void _countView() {
+    final post = widget.post;
+    if (post.id.isEmpty || post.isMine || _viewedPostIds.contains(post.id)) return;
+    _viewedPostIds.add(post.id);
+    _viewCount += 1;
+    if (_isLiveFirebase) {
+      AppFirebaseService.instance.incrementFreePostView(post.id);
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    if (_isTogglingLike) return;
+    if (gCurrentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('로그인 후 좋아요를 누를 수 있어요.')),
+      );
+      return;
+    }
+    HapticFeedback.lightImpact();
+    final prevLiked = _liked;
+    final prevCount = _likeCount;
+    setState(() {
+      _isTogglingLike = true;
+      _liked = !prevLiked;
+      _likeCount = (prevCount + (prevLiked ? -1 : 1)).clamp(0, 1 << 31);
+    });
+    if (!_isLiveFirebase) {
+      setState(() => _isTogglingLike = false);
+      return;
+    }
+    final result = await AppFirebaseService.instance.toggleFreePostLike(widget.post.id);
+    if (!mounted) return;
+    setState(() {
+      _isTogglingLike = false;
+      if (result == null) {
+        _liked = prevLiked;
+        _likeCount = prevCount;
+      } else {
+        _liked = result.liked;
+        _likeCount = result.likeCount;
+      }
+    });
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.')),
+      );
+    }
+  }
+
+  Widget _buildLikeButton() {
+    const likeColor = Color(0xFFEF4444);
+    return Center(
+      child: Material(
+        color: _liked ? likeColor.withValues(alpha: 0.08) : Colors.white,
+        shape: StadiumBorder(
+          side: BorderSide(color: _liked ? likeColor.withValues(alpha: 0.45) : Colors.grey.shade300, width: 1.2),
+        ),
+        child: InkWell(
+          key: const ValueKey('free_post_like_button'),
+          customBorder: const StadiumBorder(),
+          onTap: _toggleLike,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+                  child: Icon(
+                    _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    key: ValueKey(_liked),
+                    size: 20,
+                    color: _liked ? likeColor : Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  '좋아요 $_likeCount',
+                  key: const ValueKey('free_post_detail_like_count'),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: _liked ? likeColor : Colors.grey.shade700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
     _commentController.dispose();
+    _commentFocusNode.dispose();
     super.dispose();
+  }
+
+  void _startReply(FreeComment target) {
+    if (target.isDeleted) return;
+    setState(() {
+      _replyTargetComment = target;
+      _replyRootCommentId = target.isReply ? target.parentCommentId! : target.id;
+    });
+    _commentFocusNode.requestFocus();
+  }
+
+  void _cancelReply() {
+    setState(() {
+      _replyTargetComment = null;
+      _replyRootCommentId = null;
+    });
   }
 
   void _openFullImageViewer(String url) {
@@ -929,15 +1190,26 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
 
     setState(() => _isSendingComment = true);
     try {
+      final replyTarget = _replyTargetComment;
+      final replyRootId = _replyRootCommentId;
       await AppFirebaseService.instance.addFreeComment(
         postId: widget.post.id,
         postTitle: widget.post.title,
         postAuthorUid: widget.post.authorUid,
         content: text,
         isAnonymous: _commentAnonymous,
+        parentCommentId: replyRootId,
+        replyToAuthorUid: replyTarget?.authorUid,
+        replyToAuthorName: replyTarget != null && replyTarget.isReply ? replyTarget.displayAuthorName : null,
       );
       _commentController.clear();
-      if (mounted) FocusScope.of(context).unfocus();
+      if (mounted) {
+        setState(() {
+          _replyTargetComment = null;
+          _replyRootCommentId = null;
+        });
+        FocusScope.of(context).unfocus();
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1073,6 +1345,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
   }
 
   bool _isVisibleComment(FreeComment c) {
+    if (c.isDeleted) return true; // 대댓글 스레드 유지를 위해 groupFreeComments에서 조건부 노출
     if (c.shouldHide) return false;
     if (c.isMine) return true;
     if (c.authorUid.isNotEmpty &&
@@ -1080,6 +1353,150 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
       return false;
     }
     return true;
+  }
+
+  Widget _buildDeletedParentCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline_rounded, size: 15, color: Colors.grey.shade500),
+          const SizedBox(width: 6),
+          Text(
+            '삭제된 댓글입니다.',
+            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentCard(FreeComment c, {required bool isReply}) {
+    final post = widget.post;
+    final isReplyingTarget = _replyTargetComment?.id == c.id;
+
+    return Container(
+      key: ValueKey('free_comment_${c.id}'),
+      margin: EdgeInsets.only(left: isReply ? 22 : 0, bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isReplyingTarget
+            ? const Color(0xFFEFF6FF)
+            : (isReply ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isReplyingTarget
+              ? const Color(0xFF2563EB)
+              : (isReply ? const Color(0xFFE2E8F0) : Colors.grey.shade200),
+          width: isReplyingTarget ? 1.3 : 1.0,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              // 작성자·시간 영역이 남는 폭을 모두 차지해 답글/삭제/차단 버튼을 카드 오른쪽 끝에 고정
+              // (Flexible 닉네임 + Spacer 조합은 남는 폭을 반씩 나눠 버튼 오른쪽에 빈 여백이 생김)
+              Expanded(
+                child: Row(
+                  children: [
+                    if (isReply) ...[
+                      Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Colors.grey.shade500),
+                      const SizedBox(width: 4),
+                    ],
+                    Flexible(
+                      child: Text(
+                        c.displayAuthorName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (c.authorUid.isNotEmpty && c.authorUid == post.authorUid) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          '작성자',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 6),
+                    Text(
+                      formatFreeBoardTimeAgo(c.createdAt),
+                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                key: ValueKey('reply_btn_${c.id}'),
+                onTap: () => _startReply(c),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Text(
+                    '답글',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: isReplyingTarget ? const Color(0xFF2563EB) : Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (c.isMine)
+                GestureDetector(
+                  onTap: () async {
+                    if (_replyTargetComment?.id == c.id) {
+                      _cancelReply();
+                    }
+                    await AppFirebaseService.instance.deleteFreeComment(post.id, c.id);
+                  },
+                  child: Text('삭제', style: TextStyle(fontSize: 11.5, color: Colors.red.shade400)),
+                )
+              else
+                GestureDetector(
+                  onTap: () => _confirmBlockAuthor(c.authorUid, c.displayAuthorName),
+                  child: Text('차단', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Padding(
+            padding: EdgeInsets.only(left: isReply ? 19 : 0),
+            child: Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: 13.5, color: Colors.grey.shade800, height: 1.4),
+                children: [
+                  if (isReply && c.replyToAuthorName != null && c.replyToAuthorName!.isNotEmpty)
+                    TextSpan(
+                      text: '@${c.replyToAuthorName} ',
+                      style: const TextStyle(
+                        color: Color(0xFF2563EB),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  TextSpan(text: c.content),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1146,7 +1563,8 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
                           ),
                           Text(
-                            _formatFreeBoardTimeAgo(post.createdAt),
+                            '${formatFreeBoardTimeAgo(post.createdAt)} · 조회 ${formatFreeBoardCount(_viewCount)}',
+                            key: const ValueKey('free_post_detail_view_count'),
                             style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
                           ),
                         ],
@@ -1190,24 +1608,29 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                         )),
                   ],
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
+                  _buildLikeButton(),
+                  const SizedBox(height: 18),
                   Divider(color: Colors.grey.shade200, thickness: 1),
                   const SizedBox(height: 12),
 
-                  // 실시간 댓글 섹션
+                  // 실시간 댓글 · 대댓글 섹션
                   StreamBuilder<List<FreeComment>>(
-                    stream: AppFirebaseService.instance.streamFreeComments(post.id),
+                    stream: _commentsStream,
                     builder: (context, snap) {
-                      final comments = (snap.data ?? []).where(_isVisibleComment).toList();
+                      final visible = (snap.data ?? []).where(_isVisibleComment).toList();
+                      final threads = groupFreeComments(visible);
+                      final activeCount = visible.where((c) => !c.isDeleted).length;
+
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '댓글 ${comments.length}',
+                            '댓글 $activeCount',
                             style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.black87),
                           ),
                           const SizedBox(height: 12),
-                          if (comments.isEmpty)
+                          if (threads.isEmpty)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 20),
                               child: Center(
@@ -1218,63 +1641,20 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                               ),
                             )
                           else
-                            ...comments.map((c) => Container(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: Colors.grey.shade200),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Text(
-                                            c.displayAuthorName,
-                                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
-                                          ),
-                                          if (c.authorUid.isNotEmpty && c.authorUid == post.authorUid) ...[
-                                            const SizedBox(width: 5),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF2563EB).withValues(alpha: 0.12),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: const Text(
-                                                '작성자',
-                                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
-                                              ),
-                                            ),
-                                          ],
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            _formatFreeBoardTimeAgo(c.createdAt),
-                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
-                                          ),
-                                          const Spacer(),
-                                          if (c.isMine)
-                                            GestureDetector(
-                                              onTap: () => AppFirebaseService.instance.deleteFreeComment(post.id, c.id),
-                                              child: Text('삭제', style: TextStyle(fontSize: 11.5, color: Colors.red.shade400)),
-                                            )
-                                          else
-                                            GestureDetector(
-                                              onTap: () => _confirmBlockAuthor(c.authorUid, c.displayAuthorName),
-                                              child: Text('차단', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500)),
-                                            ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 5),
-                                      Text(
-                                        c.content,
-                                        style: TextStyle(fontSize: 13.5, color: Colors.grey.shade800, height: 1.4),
-                                      ),
-                                    ],
-                                  ),
-                                )),
+                            ...threads.expand((thread) {
+                              final widgets = <Widget>[];
+                              if (thread.parent == null || thread.parent!.isDeleted) {
+                                widgets.add(_buildDeletedParentCard());
+                              } else {
+                                widgets.add(_buildCommentCard(thread.parent!, isReply: false));
+                              }
+                              for (final reply in thread.replies) {
+                                if (!reply.isDeleted) {
+                                  widgets.add(_buildCommentCard(reply, isReply: true));
+                                }
+                              }
+                              return widgets;
+                            }),
                         ],
                       );
                     },
@@ -1284,68 +1664,109 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
             ),
           ),
 
-          // 하단 댓글 입력 바
+          // 하단 댓글/대댓글 입력 바
           SafeArea(
             top: false,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border(top: BorderSide(color: Colors.grey.shade200)),
               ),
-              child: Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  GestureDetector(
-                    onTap: () => setState(() => _commentAnonymous = !_commentAnonymous),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _commentAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.12) : Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade300,
-                        ),
-                      ),
-                      child: Text(
-                        '익명',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      maxLines: 3,
-                      minLines: 1,
-                      decoration: InputDecoration(
-                        hintText: '댓글을 입력하세요...',
-                        hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        filled: true,
-                        fillColor: const Color(0xFFF8FAFC),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
-                        ),
+                  if (_replyTargetComment != null)
+                    Container(
+                      key: const ValueKey('reply_target_banner'),
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(14, 8, 10, 6),
+                      color: const Color(0xFFEFF6FF),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Color(0xFF2563EB)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${_replyTargetComment!.displayAuthorName}님에게 답글 작성 중',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1D4ED8),
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            key: const ValueKey('cancel_reply_btn'),
+                            onTap: _cancelReply,
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(Icons.close_rounded, size: 16, color: Color(0xFF1D4ED8)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  IconButton(
-                    onPressed: _isSendingComment ? null : _submitComment,
-                    icon: _isSendingComment
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.send_rounded, color: Color(0xFF2563EB)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => setState(() => _commentAnonymous = !_commentAnonymous),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: _commentAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.12) : Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                              ),
+                            ),
+                            child: Text(
+                              '익명',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.bold,
+                                color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _commentController,
+                            focusNode: _commentFocusNode,
+                            maxLines: 3,
+                            minLines: 1,
+                            decoration: InputDecoration(
+                              hintText: _replyTargetComment != null ? '답글을 입력하세요...' : '댓글을 입력하세요...',
+                              hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              filled: true,
+                              fillColor: const Color(0xFFF8FAFC),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                borderSide: BorderSide(color: Colors.grey.shade200),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                borderSide: BorderSide(color: Colors.grey.shade200),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          onPressed: _isSendingComment ? null : _submitComment,
+                          icon: _isSendingComment
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.send_rounded, color: Color(0xFF2563EB)),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
