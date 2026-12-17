@@ -3,7 +3,8 @@ name: Update Live Slope Status
 on:
   schedule:
     # 겨울 스키 시즌(11월~3월) 30분 간격 자동 갱신 (UTC 기준, 무료 public repo 액션)
-    - cron: '*/30 * * 11,12,1,2,3 *'
+    # 정각·30분은 GitHub 전체 예약이 몰려 실행이 지연·누락되기 쉬워 붐비지 않는 분(7분·37분)으로 지정
+    - cron: '7,37 * * 11,12,1,2,3 *'
   workflow_dispatch:
 
 permissions:
