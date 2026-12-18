@@ -1074,7 +1074,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             decoration: BoxDecoration(
                               color: isBlockedSender
                                   ? context.pal.dangerSoft
-                                  : (msg.isMe ? const Color(0xFF2563EB) : Colors.grey.shade100),
+                                  : (msg.isMe ? context.pal.acc : context.pal.card2),
                               borderRadius: BorderRadius.circular(14),
                               border: isBlockedSender
                                   ? Border.all(color: context.pal.dangerLine, width: 1.2)
@@ -1100,9 +1100,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFEE2E2),
+                                            color: context.pal.dangerSoft,
                                             borderRadius: BorderRadius.circular(4),
-                                            border: Border.all(color: const Color(0xFFF87171), width: 0.8),
+                                            border: Border.all(color: context.pal.dangerLine, width: 0.8),
                                           ),
                                           child: const Row(
                                             mainAxisSize: MainAxisSize.min,
@@ -1151,8 +1151,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       color: isBlockedSender
-                                          ? const Color(0xFF991B1B)
-                                          : (msg.isMe ? Colors.white : Colors.black87),
+                                          ? context.pal.danger
+                                          : (msg.isMe ? context.pal.on : context.pal.text),
                                     ),
                                   ),
                                 ],

@@ -701,18 +701,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
+                        color: context.pal.soft2,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF86EFAC)),
+                        border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.flash_on_rounded, size: 18, color: Color(0xFF16A34A)),
+                          Icon(Icons.flash_on_rounded, size: 18, color: context.pal.acc2),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               '작성 후 전송하시면 개발자에게 즉시 메일이 발송되며, 24시간 이내 검토 및 조치됩니다.',
-                              style: TextStyle(fontSize: 11.5, color: Color(0xFF166534), height: 1.35),
+                              style: TextStyle(fontSize: 11.5, color: context.pal.acc2, height: 1.35),
                             ),
                           ),
                         ],
@@ -1670,19 +1670,17 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: user.providerColor.withValues(alpha: 0.15),
+                        color: context.pal.card2,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '${user.providerDisplayName} (${user.email})',
+                        '${user.providerDisplayName} · ${user.email}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: user.provider == SocialAuthProvider.kakao
-                              ? const Color(0xFF854D0E)
-                              : (user.provider == SocialAuthProvider.google
-                                  ? const Color(0xFF1E3A8A)
-                                  : Colors.black87),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.pal.sub,
                         ),
                       ),
                     ),
@@ -1921,11 +1919,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               margin: const EdgeInsets.fromLTRB(14, 14, 14, 6),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: isOsDenied ? const Color(0xFFFFF7ED) : context.pal.soft2,
+                color: isOsDenied ? context.pal.warnSoft : context.pal.soft2,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: isOsDenied
-                      ? Colors.orange.shade300
+                      ? context.pal.warn.withValues(alpha: 0.4)
                       : context.pal.acc2.withValues(alpha: 0.35),
                 ),
               ),

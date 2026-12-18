@@ -1350,12 +1350,12 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
       decoration: BoxDecoration(
         color: isReplyingTarget
             ? context.pal.soft
-            : (isReply ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC)),
+            : (isReply ? context.pal.card2 : context.pal.card),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isReplyingTarget
               ? context.pal.acct
-              : (isReply ? const Color(0xFFE2E8F0) : Colors.grey.shade200),
+              : context.pal.line,
           width: isReplyingTarget ? 1.3 : 1.0,
         ),
       ),

@@ -111,18 +111,18 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: context.pal.warnSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.shade200),
+                border: Border.all(color: context.pal.warn.withValues(alpha: 0.4)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.timer_outlined, color: Colors.orange.shade800, size: 18),
+                  Icon(Icons.timer_outlined, color: context.pal.warn, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '남은 제한 시간: $timeStr',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: context.pal.warn),
                     ),
                   ),
                 ],
@@ -379,7 +379,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50.withValues(alpha: 0.5),
+                      color: context.pal.card,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: context.pal.line, width: 1.2),
                     ),
@@ -408,10 +408,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: context.pal.acc,
+                                      color: context.pal.soft,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: Text('빠른 매칭', style: TextStyle(color: context.pal.on, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                    child: Text('빠른 매칭', style: TextStyle(color: context.pal.acct, fontSize: 10.5, fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ),
@@ -440,19 +440,19 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.purple.shade50.withValues(alpha: 0.5),
+                      color: context.pal.card,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.purple.shade200, width: 1.2),
+                      border: Border.all(color: context.pal.line, width: 1.2),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.purple.shade600,
+                            color: context.pal.acc2,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.tune_rounded, color: Colors.white, size: 24),
+                          child: Icon(Icons.tune_rounded, color: context.pal.on2, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -469,10 +469,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.purple.shade600,
+                                      color: context.pal.soft2,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Text('취향/연령 필터', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                    child: Text('취향/연령 필터', style: TextStyle(color: context.pal.acc2, fontSize: 10.5, fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ),
@@ -543,10 +543,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.purple.shade100,
+                              color: context.pal.soft2,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(Icons.tune_rounded, color: Colors.purple.shade700, size: 24),
+                            child: Icon(Icons.tune_rounded, color: context.pal.acc2, size: 24),
                           ),
                           const SizedBox(width: 12),
                           Column(
@@ -721,7 +721,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                               ),
                             ),
                             selected: isSelected,
-                            selectedColor: Colors.purple.shade600,
+                            selectedColor: context.pal.acc,
                             backgroundColor: context.pal.card2,
                             checkmarkColor: Colors.white,
                             onSelected: (val) {
@@ -762,8 +762,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             );
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.purple.shade600,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.pal.acc,
+                            foregroundColor: context.pal.on,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             elevation: 2,
                           ),
@@ -1000,13 +1000,13 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   decoration: BoxDecoration(
                     color: post.isCustomMatch ? context.pal.card2 : context.pal.soft,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: post.isCustomMatch ? Colors.purple.shade200 : context.pal.line),
+                    border: Border.all(color: post.isCustomMatch ? context.pal.acc2.withValues(alpha: 0.4) : context.pal.line),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         post.isCustomMatch ? Icons.tune_rounded : Icons.downhill_skiing_rounded,
-                        color: post.isCustomMatch ? Colors.purple.shade700 : context.pal.acct,
+                        color: post.isCustomMatch ? context.pal.acc2 : context.pal.acct,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
@@ -1018,7 +1018,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
-                            color: post.isCustomMatch ? Colors.purple.shade900 : Colors.blue.shade900,
+                            color: post.isCustomMatch ? context.pal.acc2 : context.pal.acct,
                           ),
                         ),
                       ),
@@ -1054,7 +1054,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: isMe ? context.pal.acc : Colors.indigo.shade400,
+                          backgroundColor: isMe ? context.pal.acc : context.pal.acc2,
                           child: Text(
                             rider.nickname.isNotEmpty ? rider.nickname.characters.first : '?',
                             style: TextStyle(color: context.pal.on, fontWeight: FontWeight.bold, fontSize: 14),
@@ -1114,11 +1114,11 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                       decoration: BoxDecoration(
                                         color: context.pal.card2,
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: Colors.purple.shade200, width: 0.8),
+                                        border: Border.all(color: context.pal.acc2.withValues(alpha: 0.4), width: 0.8),
                                       ),
                                       child: Text(
                                         rider.ageGroup.isNotEmpty ? rider.ageGroup : '20대',
-                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.purple.shade800),
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: context.pal.acc2),
                                       ),
                                     ),
                                 ],
@@ -1604,7 +1604,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               color: _currentIsCustomMatch ? context.pal.card2 : context.pal.soft,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _currentIsCustomMatch ? Colors.purple.shade200 : context.pal.line,
+                color: _currentIsCustomMatch ? context.pal.acc2.withValues(alpha: 0.4) : context.pal.line,
                 width: 0.8,
               ),
             ),
@@ -1615,7 +1615,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: _currentIsCustomMatch ? Colors.purple.shade800 : context.pal.acct,
+                color: _currentIsCustomMatch ? context.pal.acc2 : context.pal.acct,
               ),
             ),
           ),

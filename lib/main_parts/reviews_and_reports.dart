@@ -354,18 +354,18 @@ bool checkUserSanctionAndAlert(BuildContext context) {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: context.pal.warnSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.orange.shade200),
+                border: Border.all(color: context.pal.warn.withValues(alpha: 0.4)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.timer_outlined, color: Colors.orange.shade800, size: 20),
+                  Icon(Icons.timer_outlined, color: context.pal.warn, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       '남은 제한 시간: $timeStr',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.orange.shade900),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: context.pal.warn),
                     ),
                   ),
                 ],
