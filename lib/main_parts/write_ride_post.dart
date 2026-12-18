@@ -151,9 +151,9 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 24),
+            Icon(Icons.warning_amber_rounded, color: context.pal.warn, size: 24),
             SizedBox(width: 8),
             Text('등록 제한 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5)),
           ],
@@ -179,7 +179,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       final remainingMin = gPostBanUntil!.difference(DateTime.now()).inMinutes;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade800,
+          backgroundColor: context.pal.danger,
           content: Text('슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
         ),
       );
@@ -380,7 +380,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$sec', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade800)),
+                        Text('$sec', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.sub)),
                         const SizedBox(height: 4),
                         Wrap(
                           spacing: 6,
@@ -398,17 +398,17 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                  color: isSelected ? context.pal.text : context.pal.text,
+                                  color: isSelected ? context.pal.on : context.pal.text,
                                 ),
                               ),
                               selected: isSelected,
-                              selectedColor: context.pal.acct.withValues(alpha: 0.15),
+                              selectedColor: context.pal.acc,
                               visualDensity: VisualDensity.compact,
                               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                              checkmarkColor: const Color(0xFF2563EB),
+                              checkmarkColor: context.pal.on,
                               side: BorderSide(
-                                color: isSelected ? context.pal.acct : context.pal.line,
+                                color: isSelected ? context.pal.acc : context.pal.line,
                               ),
                               onSelected: (selected) {
                                 setState(() {
@@ -450,7 +450,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 6),
-                          Text('스키:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.acct)),
+                          Text('스키:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.sub)),
                           const Spacer(),
                           ..._skiStyles.map((style) {
                             return Padding(
@@ -471,7 +471,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 6),
-                          Text('보드:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.acct)),
+                          Text('보드:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.sub)),
                           const Spacer(),
                           ..._boardStyles.map((style) {
                             return Padding(
@@ -510,9 +510,9 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                         decoration: BoxDecoration(
-                          color: isSelected ? context.pal.acct.withValues(alpha: 0.12) : context.pal.card,
+                          color: isSelected ? context.pal.acc : context.pal.card,
                           border: Border.all(
-                            color: isSelected ? context.pal.acct : context.pal.line,
+                            color: isSelected ? context.pal.acc : context.pal.line,
                             width: isSelected ? 1.5 : 1.0,
                           ),
                           borderRadius: BorderRadius.circular(8),
@@ -521,12 +521,12 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                           children: [
                             Text(
                               skill['level']!,
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: isSelected ? const Color(0xFF2563EB) : Colors.black87),
+                              style: TextStyle(fontSize: 13.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? context.pal.on : context.pal.text),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               skill['desc']!,
-                              style: TextStyle(fontSize: 10, color: isSelected ? const Color(0xFF1E40AF) : Colors.grey.shade600),
+                              style: TextStyle(fontSize: 10, color: isSelected ? context.pal.on.withValues(alpha: 0.75) : context.pal.sub),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -558,7 +558,6 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                           Radio<String>(
                             value: purpose,
                             groupValue: _selectedPurpose,
-                            activeColor: context.pal.acct,
                             visualDensity: VisualDensity.compact,
                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             onChanged: (val) {
@@ -568,7 +567,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                           const SizedBox(width: 4),
                           Text(
                             purpose,
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: isSelected ? const Color(0xFF2563EB) : Colors.black87),
+                            style: TextStyle(fontSize: 13.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: context.pal.text),
                           ),
                         ],
                       ),
@@ -648,10 +647,10 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: ChoiceChip(
                         label: Text('$count명', style: const TextStyle(fontSize: 12.5)),
                         selected: isSelected,
-                        selectedColor: context.pal.acct.withValues(alpha: 0.15),
+                        selectedColor: context.pal.acc,
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        side: BorderSide(color: isSelected ? context.pal.acct : context.pal.line),
+                        side: BorderSide(color: isSelected ? context.pal.acc : context.pal.line),
                         onSelected: (selected) {
                           if (selected) setState(() => _selectedMemberCount = count);
                         },
@@ -694,11 +693,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.06) : context.pal.card2,
+                color: _isAnonymous ? context.pal.soft : context.pal.card2,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.3) : context.pal.line,
-                  width: _isAnonymous ? 1.5 : 1.0,
+                  color: _isAnonymous ? context.pal.acc : context.pal.line,
+                  width: 1.0,
                 ),
               ),
               child: Row(
@@ -706,12 +705,12 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.15) : context.pal.card2,
+                      color: _isAnonymous ? context.pal.acc : context.pal.card2,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       _isAnonymous ? Icons.shield_rounded : Icons.person_outline_rounded,
-                      color: _isAnonymous ? context.pal.acct : context.pal.sub,
+                      color: _isAnonymous ? context.pal.on : context.pal.sub,
                       size: 18,
                     ),
                   ),
@@ -722,10 +721,8 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  Switch.adaptive(
+                  Switch(
                     value: _isAnonymous,
-                    activeTrackColor: context.pal.acct,
-                    activeThumbColor: Colors.white,
                     onChanged: (val) {
                       setState(() {
                         _isAnonymous = val;
@@ -761,7 +758,6 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             Radio<String>(
               value: value,
               groupValue: _selectedDiscipline,
-              activeColor: context.pal.acct,
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               onChanged: (val) {
@@ -774,7 +770,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? context.pal.acct : context.pal.text,
+                color: context.pal.text,
               ),
             ),
           ],
@@ -791,11 +787,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
     return ChoiceChip(
       label: Text(label, style: const TextStyle(fontSize: 11.5)),
       selected: isSelected,
-      selectedColor: context.pal.acct.withValues(alpha: 0.15),
+      selectedColor: context.pal.acc,
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-      side: BorderSide(color: isSelected ? context.pal.acct : context.pal.line),
+      side: BorderSide(color: isSelected ? context.pal.acc : context.pal.line),
       onSelected: (_) => onSelected(),
     );
   }

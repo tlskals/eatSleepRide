@@ -63,8 +63,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     line: Color(0xFFE3E3DE),
     text: Color(0xFF111214),
     sub: Color(0xFF6A6D73),
-    acc: Color(0xFF111214),
-    on: Color(0xFFD4FF4A),
+    acc: Color(0xFFD4FF4A), // 강조 바탕: 네온 라임 (검정 바탕은 쓰지 않음)
+    on: Color(0xFF111214), // 강조 바탕 위 글자: 블랙
     acct: Color(0xFF111214), // 라이트 강조 글자색: 올리브 대신 블랙 (라임은 배경 강조에만)
     soft: Color(0xFFE6F8B0),
     acc2: Color(0xFF0E8F63),
@@ -217,7 +217,7 @@ class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelColor: p.text,
         unselectedLabelColor: p.sub,
-        indicatorColor: p.acc,
+        indicatorColor: p.acct,
         dividerColor: p.line,
         indicatorSize: TabBarIndicatorSize.tab,
         labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -276,10 +276,13 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.line)),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: p.acct, width: 1.5)),
       ),
+      // 토글: 앱 전체 한 가지 색. 켜짐=강조 트랙+네온 손잡이 / 꺼짐=회색 트랙+흰 손잡이.
+      // thumbIcon을 항상 주면 Material 3에서도 켜짐/꺼짐 손잡이 크기가 같아짐.
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.on : p.sub),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : p.card2),
-        trackOutlineColor: WidgetStateProperty.all(p.line),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.on : (b == Brightness.dark ? p.sub : Colors.white)),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : p.line),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : p.line),
+        thumbIcon: const WidgetStatePropertyAll(Icon(Icons.circle, color: Colors.transparent)),
       ),
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : Colors.transparent),
@@ -288,7 +291,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acct : p.sub),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : p.sub),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.card,

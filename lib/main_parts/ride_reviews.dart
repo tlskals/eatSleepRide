@@ -43,7 +43,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -287,9 +287,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          title: const Row(
+                          title: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded, color: Colors.red, size: 22),
+                              Icon(Icons.delete_outline_rounded, color: context.pal.danger, size: 22),
                               SizedBox(width: 8),
                               Text('후기 삭제', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                             ],
@@ -318,7 +318,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                                 );
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red.shade600,
+                                backgroundColor: context.pal.danger,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
@@ -345,23 +345,23 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'report',
                         child: Row(
                           children: [
-                            Icon(Icons.flag_outlined, size: 16, color: Colors.orange),
+                            Icon(Icons.flag_outlined, size: 16, color: context.pal.warn),
                             SizedBox(width: 8),
                             Text('후기 신고하기 (24h 검토)', style: TextStyle(fontSize: 13)),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'block',
                         child: Row(
                           children: [
-                            Icon(Icons.block_rounded, size: 16, color: Colors.red),
+                            Icon(Icons.block_rounded, size: 16, color: context.pal.danger),
                             SizedBox(width: 8),
-                            Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: Colors.red)),
+                            Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: context.pal.danger)),
                           ],
                         ),
                       ),
@@ -517,9 +517,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                                       color: Colors.black.withValues(alpha: 0.5),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       children: [
-                                        Icon(Icons.verified, color: Colors.amber, size: 12),
+                                        Icon(Icons.verified, color: context.pal.warn, size: 12),
                                         SizedBox(width: 4),
                                         Text('현장 인증', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                                       ],
@@ -539,8 +539,8 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            const Color(0xFF1E3A8A),
-                            const Color(0xFF2563EB).withValues(alpha: 0.8),
+                            context.pal.acct,
+                            context.pal.acct.withValues(alpha: 0.8),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -638,7 +638,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                         Icon(
                           review.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                           size: 18,
-                          color: review.isLiked ? Colors.red : context.pal.sub,
+                          color: review.isLiked ? context.pal.danger : context.pal.sub,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -646,7 +646,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: review.isLiked ? Colors.red : context.pal.sub,
+                            color: review.isLiked ? context.pal.danger : context.pal.sub,
                           ),
                         ),
                       ],
@@ -774,7 +774,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(color: context.pal.warnSoft, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.camera_alt_rounded, color: Colors.amber),
+                  child: Icon(Icons.camera_alt_rounded, color: context.pal.warn),
                 ),
                 title: const Text('카메라로 바로 촬영하기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
                 subtitle: const Text('슬로프에서 지금 바로 촬영하여 등록합니다.', style: TextStyle(fontSize: 12)),
@@ -809,9 +809,9 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
         context: context,
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 24),
+              Icon(Icons.warning_amber_rounded, color: context.pal.warn, size: 24),
               SizedBox(width: 8),
               Text('등록 제한 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5)),
             ],
@@ -916,23 +916,23 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.shield_rounded, color: Color(0xFFDC2626), size: 18),
+                      Icon(Icons.shield_rounded, color: context.pal.danger, size: 18),
                       SizedBox(width: 6),
                       Text(
                         '커뮤니티 안전 가이드라인 및 이용 수칙',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.danger),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     '• 본 서비스는 만 19세(18+) 이상 성인 라이더 전용 커뮤니티입니다.\n'
                     '• 부적절한 후기 및 음란/선정적 사진 등록 시 즉각 삭제 처리될 수 있습니다.\n'
                     '• 이용 규정을 위반하는 경우 계정 이용에 제한이 있을 수 있습니다.\n'
                     '• 후기 등록 시 서비스 이용약관(EULA)에 동의한 것으로 간주됩니다.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D), height: 1.4),
+                    style: TextStyle(fontSize: 11, color: context.pal.danger, height: 1.4),
                   ),
                   const SizedBox(height: 6),
                   InkWell(
@@ -1116,7 +1116,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                   label: Text(tag),
                   selected: isSelected,
                   selectedColor: context.pal.soft,
-                  checkmarkColor: const Color(0xFF2563EB),
+                  checkmarkColor: context.pal.acct,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     color: isSelected ? context.pal.text : context.pal.text,

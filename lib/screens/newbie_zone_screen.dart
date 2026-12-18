@@ -308,7 +308,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
             child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.pal.danger, foregroundColor: Colors.white),
             onPressed: () async {
               Navigator.pop(ctx);
               markRidePostDeleted(post);
@@ -442,10 +442,10 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
 
   Widget _buildModeFilterBar(List<RidePost> allPosts) {
     final tabs = [
-      ('all', '전체', '🌱', const Color(0xFF059669)),
-      ('buddy', '뉴비끼리', '🐣', const Color(0xFF059669)),
-      ('mentee', '일일제자', '🙋‍♂️', const Color(0xFFD97706)),
-      ('mentor', '일일스승', '🎓', const Color(0xFF4F46E5)),
+      ('all', '전체', '🌱', context.pal.acc2),
+      ('buddy', '뉴비끼리', '🐣', context.pal.acc2),
+      ('mentee', '일일제자', '🙋‍♂️', context.pal.warn),
+      ('mentor', '일일스승', '🎓', context.pal.acct),
     ];
 
     return SingleChildScrollView(
@@ -633,7 +633,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       ),
                       child: Text(
                         '초기화',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.pal.danger),
                       ),
                     ),
                   ),
@@ -756,7 +756,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
-                              color: dday == '오늘' ? Colors.red.shade700 : context.pal.sub,
+                              color: dday == '오늘' ? context.pal.danger : context.pal.sub,
                             ),
                           ),
                         ),
@@ -766,14 +766,14 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                             decoration: BoxDecoration(
                               color: context.pal.warnSoft,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFF59E0B)),
+                              border: Border.all(color: context.pal.warn),
                             ),
                             child: Text(
                               '신청 ${post.pendingApplicationCount}건',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFFB45309),
+                                color: context.pal.warn,
                               ),
                             ),
                           ),
@@ -845,9 +845,9 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       },
                       itemBuilder: (ctx) => post.isMyPost
                           ? [
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
-                                child: Text('게시글 삭제', style: TextStyle(color: Colors.red, fontSize: 13)),
+                                child: Text('게시글 삭제', style: TextStyle(color: context.pal.danger, fontSize: 13)),
                               ),
                             ]
                           : [
@@ -855,9 +855,9 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                                 value: 'report',
                                 child: Text('신고하기 (유료강습·성별언급 등)', style: TextStyle(fontSize: 13)),
                               ),
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'block',
-                                child: Text('작성자 차단하기', style: TextStyle(color: Colors.red, fontSize: 13)),
+                                child: Text('작성자 차단하기', style: TextStyle(color: context.pal.danger, fontSize: 13)),
                               ),
                             ],
                     ),
@@ -1284,7 +1284,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
   void _showAlert(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: Colors.red.shade700,
+        backgroundColor: context.pal.danger,
         content: Text(msg),
       ),
     );
@@ -1691,7 +1691,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                       ),
                       child: Text(
                         '$tpl',
-                        style: const TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w500),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1769,9 +1769,8 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                       ],
                     ),
                   ),
-                  CupertinoSwitch(
+                  Switch(
                     value: _isAnonymous,
-                    activeTrackColor: context.pal.acct,
                     onChanged: (v) => setState(() => _isAnonymous = v),
                   ),
                 ],
@@ -2012,7 +2011,7 @@ Future<bool> showNewbieApplicationSheet({
                     const SizedBox(height: 6),
                     Text(
                       errorText!,
-                      style: TextStyle(fontSize: 12, color: Colors.red.shade700, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 12, color: context.pal.danger, fontWeight: FontWeight.w600),
                     ),
                   ],
                   const SizedBox(height: 6),
@@ -2159,7 +2158,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: pendingApps.isNotEmpty ? const Color(0xFFB45309) : context.pal.sub,
+                          color: pendingApps.isNotEmpty ? context.pal.warn : context.pal.sub,
                         ),
                       ),
                     ),
@@ -2222,7 +2221,7 @@ class NewbieApplicationsSection extends StatelessWidget {
             color: (isPending && !isFullWhilePending) ? context.pal.warnSoft : context.pal.card2,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: (isPending && !isFullWhilePending) ? const Color(0xFFFCD34D) : context.pal.line,
+              color: (isPending && !isFullWhilePending) ? context.pal.warn : context.pal.line,
             ),
           ),
           child: Column(
@@ -2233,7 +2232,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                   Icon(
                     (isPending && !isFullWhilePending) ? Icons.hourglass_top_rounded : Icons.info_outline_rounded,
                     size: 18,
-                    color: (isPending && !isFullWhilePending) ? const Color(0xFFD97706) : context.pal.sub,
+                    color: (isPending && !isFullWhilePending) ? context.pal.warn : context.pal.sub,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -2246,7 +2245,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.bold,
-                        color: (isPending && !isFullWhilePending) ? const Color(0xFF92400E) : context.pal.text,
+                        color: (isPending && !isFullWhilePending) ? context.pal.warn : context.pal.text,
                       ),
                     ),
                   ),
@@ -2263,7 +2262,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     style: TextButton.styleFrom(
-                      foregroundColor: Colors.red.shade600,
+                      foregroundColor: context.pal.danger,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     ),
                     onPressed: () async {
@@ -2302,7 +2301,7 @@ class NewbieApplicationsSection extends StatelessWidget {
         border: Border.all(
           color: isPending
               ? context.pal.acc2.withValues(alpha: 0.3)
-              : (isAccepted ? Colors.green.shade200 : Colors.grey.shade200),
+              : (isAccepted ? context.pal.acc2 : context.pal.line),
         ),
       ),
       child: Column(
@@ -2384,19 +2383,19 @@ class NewbieApplicationsSection extends StatelessWidget {
                         );
                         onStateChanged();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('신청자를 차단하고 거절 처리했습니다.')),
+                          SnackBar(content: Text('신청자를 차단하고 거절 처리했습니다.')),
                         );
                       }
                     }
                   },
-                  itemBuilder: (ctx) => const [
+                  itemBuilder: (ctx) => [
                     PopupMenuItem(
                       value: 'report',
                       child: Text('부적절한 신청자 신고', style: TextStyle(fontSize: 13)),
                     ),
                     PopupMenuItem(
                       value: 'block',
-                      child: Text('신청자 차단 및 거절', style: TextStyle(fontSize: 13, color: Colors.red)),
+                      child: Text('신청자 차단 및 거절', style: TextStyle(fontSize: 13, color: context.pal.danger)),
                     ),
                   ],
                 ),
@@ -2450,7 +2449,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                   flex: 6,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: post.isFull ? Colors.grey : context.pal.acc2,
+                      backgroundColor: post.isFull ? context.pal.sub : context.pal.acc2,
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -2465,7 +2464,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                             if (!context.mounted) return;
                             if (err != null) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(backgroundColor: Colors.red.shade700, content: Text(err)),
+                                SnackBar(backgroundColor: context.pal.danger, content: Text(err)),
                               );
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(

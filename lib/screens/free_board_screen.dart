@@ -542,7 +542,7 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                   Icon(
                     post.isLikedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                     size: 14,
-                    color: post.isLikedByMe ? const Color(0xFFEF4444) : context.pal.sub,
+                    color: post.isLikedByMe ? context.pal.danger : context.pal.sub,
                   ),
                   const SizedBox(width: 3),
                   Text(
@@ -703,14 +703,14 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
     final badTitle = ContentFilterService.validate(title);
     if (badTitle != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: Colors.red.shade700, content: Text(badTitle)),
+        SnackBar(backgroundColor: context.pal.danger, content: Text(badTitle)),
       );
       return;
     }
     final badContent = ContentFilterService.validate(content);
     if (badContent != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: Colors.red.shade700, content: Text(badContent)),
+        SnackBar(backgroundColor: context.pal.danger, content: Text(badContent)),
       );
       return;
     }
@@ -766,7 +766,7 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.pal.card,
+      backgroundColor: context.pal.bg,
       appBar: AppBar(
         elevation: 0,
         title: Text(
@@ -781,7 +781,7 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
               style: TextButton.styleFrom(
                 backgroundColor: context.pal.acc,
                 foregroundColor: context.pal.on,
-                disabledBackgroundColor: Colors.grey.shade300,
+                disabledBackgroundColor: context.pal.line,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               ),
@@ -921,11 +921,10 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
               child: Material(
                 type: MaterialType.transparency,
                 child: SwitchListTile(
-                secondary: const Icon(Icons.visibility_off_outlined, color: Color(0xFF475569)),
+                secondary: Icon(Icons.visibility_off_outlined, color: context.pal.sub),
                 title: const Text('익명으로 작성하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 subtitle: Text('닉네임 대신 "익명의라이더"로 표시됩니다', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
                 value: _isAnonymous,
-                activeThumbColor: const Color(0xFF2563EB),
                 onChanged: _isSubmitting ? null : (val) => setState(() => _isAnonymous = val),
               ),
               ),
@@ -1038,7 +1037,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
   }
 
   Widget _buildLikeButton() {
-    const likeColor = Color(0xFFEF4444);
+    final likeColor = context.pal.danger;
     return Center(
       child: Material(
         color: _liked ? likeColor.withValues(alpha: 0.08) : context.pal.card,
@@ -1145,7 +1144,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     final bad = ContentFilterService.validate(text);
     if (bad != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: Colors.red.shade700, content: Text(bad)),
+        SnackBar(backgroundColor: context.pal.danger, content: Text(bad)),
       );
       return;
     }
@@ -1194,7 +1193,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('취소')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.pal.danger, foregroundColor: Colors.white),
             child: const Text('삭제'),
           ),
         ],
@@ -1235,7 +1234,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       selectedReason == r ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: selectedReason == r ? Colors.red.shade600 : context.pal.sub,
+                      color: selectedReason == r ? context.pal.danger : context.pal.sub,
                       size: 20,
                     ),
                     title: Text(r, style: const TextStyle(fontSize: 13.5)),
@@ -1261,7 +1260,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: context.pal.danger, foregroundColor: Colors.white),
               child: const Text('신고하기'),
             ),
           ],
@@ -1298,7 +1297,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                 setState(() {});
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.pal.danger, foregroundColor: Colors.white),
             child: const Text('차단하기'),
           ),
         ],
@@ -1427,7 +1426,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                     }
                     await AppFirebaseService.instance.deleteFreeComment(post.id, c.id);
                   },
-                  child: Text('삭제', style: TextStyle(fontSize: 11.5, color: Colors.red.shade400)),
+                  child: Text('삭제', style: TextStyle(fontSize: 11.5, color: context.pal.danger)),
                 )
               else
                 GestureDetector(
@@ -1466,14 +1465,14 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     final post = widget.post;
 
     return Scaffold(
-      backgroundColor: context.pal.card,
+      backgroundColor: context.pal.bg,
       appBar: AppBar(
         elevation: 0,
         title: Text('자유게시판', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: context.pal.text)),
         actions: [
           if (post.isMine)
             IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
+              icon: Icon(Icons.delete_outline_rounded, color: context.pal.danger),
               tooltip: '게시글 삭제',
               onPressed: _confirmDeletePost,
             )

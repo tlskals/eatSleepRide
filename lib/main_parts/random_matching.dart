@@ -117,9 +117,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.hourglass_bottom_rounded, color: Colors.orange, size: 24),
+            Icon(Icons.hourglass_bottom_rounded, color: context.pal.warn, size: 24),
             SizedBox(width: 8),
             Text('매칭 일시 제한 (5분 페널티)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
@@ -176,9 +176,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.lock_clock_rounded, color: Colors.red, size: 24),
+              Icon(Icons.lock_clock_rounded, color: context.pal.danger, size: 24),
               SizedBox(width: 8),
               Text('오늘 매칭 횟수 소진', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ],
@@ -194,14 +194,14 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: context.pal.dangerLine),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline_rounded, color: Colors.red, size: 18),
+                    Icon(Icons.info_outline_rounded, color: context.pal.danger, size: 18),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '오늘의 4인 파티 매칭 기회(2회)를 모두 사용하셨습니다.',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Colors.red),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.danger),
                       ),
                     ),
                   ],
@@ -243,9 +243,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.nightlight_round, color: Colors.indigo, size: 24),
+            Icon(Icons.nightlight_round, color: context.pal.acct, size: 24),
             SizedBox(width: 8),
             Text('심야 정설 및 휴장 시간', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           ],
@@ -281,9 +281,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.nightlight_round, color: Colors.indigo, size: 24),
+            Icon(Icons.nightlight_round, color: context.pal.acct, size: 24),
             SizedBox(width: 8),
             Text('심야 운영 마감 (03:00)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           ],
@@ -1160,17 +1160,17 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                   decoration: BoxDecoration(
                     color: context.pal.warnSoft,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.amber.shade200),
+                    border: Border.all(color: context.pal.warn),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.shield_outlined, color: Colors.amber.shade900, size: 16),
+                      Icon(Icons.shield_outlined, color: context.pal.warn, size: 16),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           '프로필 확인 후 [파티 참여하기]를 눌러야 대화방에 연결됩니다.\n[다음에 하기] 선택 시 악용 방지를 위해 5분간 재매칭이 제한됩니다.',
-                          style: TextStyle(fontSize: 11, color: Colors.amber.shade900, height: 1.35),
+                          style: TextStyle(fontSize: 11, color: context.pal.warn, height: 1.35),
                         ),
                       ),
                     ],
@@ -1196,7 +1196,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       setState(() {});
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          backgroundColor: Colors.orange.shade900,
+                          backgroundColor: context.pal.warn,
                           content: const Text('파티 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
                         ),
                       );
@@ -1255,9 +1255,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       builder: (ctx) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.timer_off_rounded, color: Colors.orange, size: 24),
+              Icon(Icons.timer_off_rounded, color: context.pal.warn, size: 24),
               SizedBox(width: 8),
               Text('대기 시간 종료', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             ],
@@ -1658,7 +1658,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                 border: Border.all(color: context.pal.acct.withValues(alpha: 0.3), width: 3),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.2),
+                    color: context.pal.acct.withValues(alpha: 0.2),
                     blurRadius: 24,
                     spreadRadius: 6,
                   ),
@@ -1774,8 +1774,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
             child: OutlinedButton(
               onPressed: _cancelMatching,
               style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.red,
-                side: BorderSide(color: Colors.red.shade300),
+                foregroundColor: context.pal.danger,
+                side: BorderSide(color: context.pal.danger),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               child: const Text('매칭 취소하기', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),

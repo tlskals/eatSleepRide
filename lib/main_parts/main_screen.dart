@@ -196,23 +196,23 @@ class _MainScreenState extends State<MainScreen> {
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: context.pal.dangerLine),
                     ),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 18),
+                            Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 18),
                             SizedBox(width: 6),
                             Text(
                               '커뮤니티 클린 이용 수칙',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.pal.danger),
                             ),
                           ],
                         ),
                         SizedBox(height: 6),
                         Text(
                           '같이타요는 만 19세(18+) 성인 라이더 전용 커뮤니티입니다. 타인에 대한 욕설, 비방, 음란물, 불법 정보 게시 시 즉각 삭제되며 공정 검증을 거쳐 계정 이용에 제한이 있을 수 있습니다.',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF7F1D1D), height: 1.4),
+                          style: TextStyle(fontSize: 11.5, color: context.pal.danger, height: 1.4),
                         ),
                       ],
                     ),
@@ -399,9 +399,9 @@ class _MainScreenState extends State<MainScreen> {
                 final fab = FloatingActionButton(
                   key: const ValueKey('global_floating_chat_button'),
                   heroTag: 'global_floating_chat_button',
-                  // 네온 강조: 라이트=라임 바탕+검정 아이콘, 다크=하늘색 바탕
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : pal.on,
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.on : pal.acc,
+                  // 말풍선 아이콘만 네온(라이트=라임, 다크=하늘색), 바탕은 짙은 색
+                  backgroundColor: Theme.of(context).brightness == Brightness.dark ? pal.card2 : pal.text,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : const Color(0xFFD4FF4A),
                   elevation: 4,
                   shape: const CircleBorder(),
                   onPressed: _openChatRoomListScreen,
@@ -420,7 +420,7 @@ class _MainScreenState extends State<MainScreen> {
                             totalUnreadCount > 99 ? '99+' : '$totalUnreadCount',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: context.pal.danger,
                           child: fab,
                         )
                       : fab,

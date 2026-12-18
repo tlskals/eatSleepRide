@@ -414,7 +414,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -513,7 +513,7 @@ class _RidePostListViewState extends State<RidePostListView> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (isHomeBadge) ...[
-            const Icon(Icons.star_rounded, size: 14, color: Colors.amber),
+            Icon(Icons.star_rounded, size: 14, color: isSelected ? context.pal.on : context.pal.text),
             const SizedBox(width: 2),
           ],
           Text(
@@ -544,14 +544,14 @@ class _RidePostListViewState extends State<RidePostListView> {
           ],
         ],
       ),
-      backgroundColor: context.pal.card2,
+      backgroundColor: context.pal.card,
       selectedColor: context.pal.acc,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: isSelected ? context.pal.acct : context.pal.line,
-          width: isSelected ? 1.5 : 1,
+          color: isSelected ? context.pal.acc : context.pal.line,
+          width: 1,
         ),
       ),
       onSelected: (_) {
@@ -573,28 +573,28 @@ class _RidePostListViewState extends State<RidePostListView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? context.pal.acct.withValues(alpha: 0.12) : context.pal.card2,
+          color: isSelected ? context.pal.acc : context.pal.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? context.pal.acct : context.pal.line,
-            width: isSelected ? 1.4 : 1,
+            color: isSelected ? context.pal.acc : context.pal.line,
+            width: 1,
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade700),
+            Icon(icon, size: 14, color: isSelected ? context.pal.on : context.pal.sub),
             const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? context.pal.acct : context.pal.text,
+                color: isSelected ? context.pal.on : context.pal.text,
               ),
             ),
             const SizedBox(width: 2),
-            Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade600),
+            Icon(Icons.keyboard_arrow_down_rounded, size: 14, color: isSelected ? context.pal.on : context.pal.sub),
           ],
         ),
       ),
@@ -723,14 +723,14 @@ class _RidePostListViewState extends State<RidePostListView> {
                     avatar: Icon(
                       _onlyRecruiting ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                       size: 14,
-                      color: _onlyRecruiting ? Colors.white : context.pal.sub,
+                      color: _onlyRecruiting ? context.pal.on : context.pal.sub,
                     ),
                     label: const Text('모집 중만', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     labelStyle: TextStyle(
-                      color: _onlyRecruiting ? Colors.white : context.pal.text,
+                      color: _onlyRecruiting ? context.pal.on : context.pal.text,
                     ),
-                    backgroundColor: context.pal.card2,
-                    selectedColor: const Color(0xFF16A34A),
+                    backgroundColor: context.pal.card,
+                    selectedColor: context.pal.acc,
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
@@ -766,8 +766,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                       decoration: BoxDecoration(
                         color: _isSearchOpen || _searchKeyword.isNotEmpty
-                            ? context.pal.acct.withValues(alpha: 0.12)
-                            : context.pal.card2,
+                            ? context.pal.acc
+                            : context.pal.card,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: _isSearchOpen || _searchKeyword.isNotEmpty
@@ -782,7 +782,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                             Icons.search_rounded,
                             size: 14,
                             color: _isSearchOpen || _searchKeyword.isNotEmpty
-                                ? context.pal.acct
+                                ? context.pal.on
                                 : context.pal.sub,
                           ),
                           if (_searchKeyword.isNotEmpty) ...[
@@ -809,12 +809,12 @@ class _RidePostListViewState extends State<RidePostListView> {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: context.pal.dangerLine),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.refresh_rounded, size: 13, color: Colors.red),
+                            Icon(Icons.refresh_rounded, size: 13, color: context.pal.danger),
                             SizedBox(width: 2),
-                            Text('초기화', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red)),
+                            Text('초기화', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.pal.danger)),
                           ],
                         ),
                       ),
@@ -1112,27 +1112,27 @@ class _RidePostListViewState extends State<RidePostListView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: context.pal.acc2.withValues(alpha: 0.15),
+                        color: context.pal.soft,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acc2)),
+                      child: Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
                     ),
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: post.isFull ? context.pal.dangerSoft : context.pal.soft2,
+                      color: post.isFull ? context.pal.dangerSoft : (post.isNewbiePost ? context.pal.soft2 : context.pal.soft),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: post.isFull ? context.pal.dangerLine : context.pal.acc2),
+                      border: Border.all(color: post.isFull ? context.pal.dangerLine : (post.isNewbiePost ? context.pal.acc2 : context.pal.soft)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.person, size: 10.5, color: post.isFull ? Colors.red.shade700 : Colors.green.shade700),
+                        Icon(Icons.person, size: 10.5, color: post.isFull ? context.pal.danger : (post.isNewbiePost ? context.pal.acc2 : context.pal.acct)),
                         const SizedBox(width: 1.5),
                         Text(
                           '${post.currentMembers}/${post.maxMembers + 1}명',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: post.isFull ? Colors.red.shade800 : Colors.green.shade800),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: post.isFull ? context.pal.danger : (post.isNewbiePost ? context.pal.acc2 : context.pal.acct)),
                         ),
                       ],
                     ),
@@ -1154,23 +1154,23 @@ class _RidePostListViewState extends State<RidePostListView> {
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'report',
                           child: Row(
                             children: [
-                              Icon(Icons.flag_outlined, size: 16, color: Colors.orange),
+                              Icon(Icons.flag_outlined, size: 16, color: context.pal.warn),
                               SizedBox(width: 8),
                               Text('모집글 신고하기 (24h 검토)', style: TextStyle(fontSize: 13)),
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'block',
                           child: Row(
                             children: [
-                              Icon(Icons.block_rounded, size: 16, color: Colors.red),
+                              Icon(Icons.block_rounded, size: 16, color: context.pal.danger),
                               SizedBox(width: 8),
-                              Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: Colors.red)),
+                              Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: context.pal.danger)),
                             ],
                           ),
                         ),
@@ -1296,9 +1296,9 @@ class _RidePostListViewState extends State<RidePostListView> {
                       decoration: BoxDecoration(
                         color: context.pal.warnSoft,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.amber.shade300),
+                        border: Border.all(color: context.pal.warn),
                       ),
-                      child: const Text('끌올', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                      child: Text('끌올', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: context.pal.warn)),
                     ),
                     const SizedBox(width: 6),
                   ],

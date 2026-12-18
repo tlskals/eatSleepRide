@@ -110,7 +110,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (filterError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red.shade800,
+          backgroundColor: context.pal.danger,
           content: Text(filterError),
         ),
       );
@@ -408,9 +408,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Row(
+              Row(
                 children: [
-                  Icon(Icons.shield_outlined, color: Colors.red, size: 22),
+                  Icon(Icons.shield_outlined, color: context.pal.danger, size: 22),
                   SizedBox(width: 8),
                   Text('비매너 참가자 차단 및 신고', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                 ],
@@ -443,7 +443,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           backgroundColor: isBlocked ? context.pal.dangerSoft : context.pal.acct.withValues(alpha: 0.1),
                           child: Icon(
                             isBlocked ? Icons.block_rounded : Icons.person,
-                            color: isBlocked ? Colors.red.shade700 : context.pal.acct,
+                            color: isBlocked ? context.pal.danger : context.pal.acct,
                             size: 18,
                           ),
                         ),
@@ -459,7 +459,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                   borderRadius: BorderRadius.circular(4),
                                   border: Border.all(color: context.pal.dangerLine, width: 0.8),
                                 ),
-                                child: const Text('차단됨', style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
+                                child: Text('차단됨', style: TextStyle(fontSize: 10, color: context.pal.danger, fontWeight: FontWeight.bold)),
                               ),
                             ],
                           ],
@@ -480,14 +480,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                backgroundColor: isBlocked ? context.pal.text : Colors.red.shade800,
+                                backgroundColor: isBlocked ? context.pal.text : context.pal.danger,
                                 content: Text(isBlocked ? '\'$name\' 님 차단을 해제했습니다.' : '\'$name\' 님을 차단했습니다.'),
                               ),
                             );
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: isBlocked ? context.pal.card2 : context.pal.dangerSoft,
-                            foregroundColor: isBlocked ? context.pal.text : Colors.red.shade700,
+                            foregroundColor: isBlocked ? context.pal.text : context.pal.danger,
                             elevation: 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           ),
@@ -512,9 +512,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         context: context,
         builder: (dialogCtx) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 24),
+              Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 24),
               SizedBox(width: 8),
               Text('슬로프 파티 대화방 퇴장 경고', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             ],
@@ -535,7 +535,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   children: [
                     Text(
                       '지금 퇴장 시 아래 페널티가 즉시 적용됩니다:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Colors.red),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: context.pal.danger),
                     ),
                     SizedBox(height: 8),
                     Text('1. 오늘의 4인 파티 매칭 기회 즉시 소멸 (금일 재매칭 불가)', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
@@ -562,7 +562,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 _executeLeave(isRandomMatch: true);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade600,
+                backgroundColor: context.pal.danger,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -589,7 +589,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 _executeLeave(isRandomMatch: false);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade600,
+                backgroundColor: context.pal.danger,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -631,7 +631,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: isRandomMatch ? Colors.red.shade800 : context.pal.text,
+        backgroundColor: isRandomMatch ? context.pal.danger : context.pal.text,
         content: Text(
           isRandomMatch
               ? '대화방에서 퇴장했습니다. (향후 2시간 동안 모집글 작성 및 참여가 제한됩니다)'
@@ -647,9 +647,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.delete_outline_rounded, color: Colors.red, size: 22),
+            Icon(Icons.delete_outline_rounded, color: context.pal.danger, size: 22),
             SizedBox(width: 8),
             Text('모집글 삭제 및 방 종료', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
@@ -674,7 +674,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -694,7 +694,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         final remainingMin = 5 - diff.inMinutes;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.grey.shade800,
+            backgroundColor: context.pal.sub,
             content: Text('게시글 끌어올리기는 5분 간격으로 가능합니다. (약 $remainingMin분 후 가능)'),
           ),
         );
@@ -757,23 +757,23 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             },
             itemBuilder: (context) => [
               if (widget.post.isAuthor)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'delete_post',
                   child: Row(
                     children: [
-                      Icon(Icons.delete_outline_rounded, size: 16, color: Colors.red),
+                      Icon(Icons.delete_outline_rounded, size: 16, color: context.pal.danger),
                       SizedBox(width: 8),
-                      Text('모집글 삭제 및 방 종료', style: TextStyle(fontSize: 13, color: Colors.red, fontWeight: FontWeight.bold)),
+                      Text('모집글 삭제 및 방 종료', style: TextStyle(fontSize: 13, color: context.pal.danger, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'block',
                 child: Row(
                   children: [
-                    Icon(Icons.block_rounded, size: 16, color: Colors.red),
+                    Icon(Icons.block_rounded, size: 16, color: context.pal.danger),
                     SizedBox(width: 8),
-                    Text('참가자 차단 및 신고', style: TextStyle(fontSize: 13, color: Colors.red)),
+                    Text('참가자 차단 및 신고', style: TextStyle(fontSize: 13, color: context.pal.danger)),
                   ],
                 ),
               ),
@@ -815,14 +815,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     color: context.pal.dangerSoft,
                     border: Border(bottom: BorderSide(color: context.pal.dangerLine)),
                   ),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFDC2626)),
+                      Icon(Icons.warning_amber_rounded, size: 16, color: context.pal.danger),
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '내가 차단한 사용자가 대화방에 참여 중입니다. 슬로프 만남 시 주의하세요.',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C), fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 11.5, color: context.pal.danger, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -852,14 +852,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
                     color: context.pal.warnSoft,
-                    border: Border(bottom: BorderSide(color: Colors.amber.shade200)),
+                    border: Border(bottom: BorderSide(color: context.pal.warn)),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         widget.post.needsRefill ? Icons.sync_rounded : Icons.group_outlined,
                         size: 18,
-                        color: const Color(0xFFD97706),
+                        color: context.pal.warn,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -870,13 +870,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                               widget.post.needsRefill
                                   ? '실시간 1명 충원 대기 중 (${widget.post.currentMembers}/4명)'
                                   : '참여자 1명이 퇴장했습니다 (현재 ${widget.post.currentMembers}명)',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFB45309)),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.warn),
                             ),
                             Text(
                               widget.post.needsRefill
                                   ? '다른 라이더가 파티 매칭 시작 시 이 방으로 즉시 합류합니다.'
                                   : '3명이서 타거나, 실시간으로 1명을 충원할 수 있습니다.',
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF92400E)),
+                              style: TextStyle(fontSize: 11, color: context.pal.warn),
                             ),
                           ],
                         ),
@@ -895,7 +895,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           if (!mounted) return;
                           messenger.showSnackBar(
                             SnackBar(
-                              backgroundColor: newStatus ? const Color(0xFFD97706) : Colors.grey.shade700,
+                              backgroundColor: newStatus ? context.pal.warn : context.pal.sub,
                               content: Text(
                                 newStatus
                                     ? '실시간 충원 대기열에 등록되었습니다! 새 메이트가 입장하면 자동 매칭됩니다.'
@@ -910,7 +910,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: widget.post.needsRefill ? Colors.grey.shade600 : const Color(0xFFD97706),
+                          backgroundColor: widget.post.needsRefill ? context.pal.sub : context.pal.warn,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -931,7 +931,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     border: Border(
                       bottom: BorderSide(
                         color: widget.post.hasMemberLeft
-                            ? Colors.amber.shade200
+                            ? context.pal.warn
                             : context.pal.line,
                       ),
                     ),
@@ -944,7 +944,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             : Icons.hourglass_empty_rounded,
                         size: 18,
                         color: widget.post.hasMemberLeft
-                            ? const Color(0xFFD97706)
+                            ? context.pal.warn
                             : context.pal.acct,
                       ),
                       const SizedBox(width: 8),
@@ -960,7 +960,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: widget.post.hasMemberLeft
-                                    ? const Color(0xFFB45309)
+                                    ? context.pal.warn
                                     : context.pal.text,
                               ),
                             ),
@@ -972,7 +972,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                               style: TextStyle(
                                 fontSize: 11,
                                 color: widget.post.hasMemberLeft
-                                    ? const Color(0xFF92400E)
+                                    ? context.pal.warn
                                     : context.pal.acct,
                               ),
                             ),
@@ -990,7 +990,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: widget.post.hasMemberLeft
-                                ? const Color(0xFFD97706)
+                                ? context.pal.warn
                                 : context.pal.acc,
                             foregroundColor: context.pal.on,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1090,10 +1090,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                       children: [
                                         Text(
                                           msg.sender,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.bold,
-                                            color: Color(0xFFDC2626),
+                                            color: context.pal.danger,
                                           ),
                                         ),
                                         const SizedBox(width: 4),
@@ -1104,17 +1104,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                             borderRadius: BorderRadius.circular(4),
                                             border: Border.all(color: context.pal.dangerLine, width: 0.8),
                                           ),
-                                          child: const Row(
+                                          child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Icon(Icons.block_rounded, size: 9.5, color: Color(0xFFDC2626)),
+                                              Icon(Icons.block_rounded, size: 9.5, color: context.pal.danger),
                                               SizedBox(width: 2.5),
                                               Text(
                                                 '차단된 사용자',
                                                 style: TextStyle(
                                                   fontSize: 9.5,
                                                   fontWeight: FontWeight.bold,
-                                                  color: Color(0xFFDC2626),
+                                                  color: context.pal.danger,
                                                 ),
                                               ),
                                             ],
@@ -1142,7 +1142,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                 else if (msg.hasMedia && isBlockedSender)
                                   Text(
                                     msg.isVideo ? '차단한 사용자가 보낸 동영상입니다.' : '차단한 사용자가 보낸 사진입니다.',
-                                    style: const TextStyle(fontSize: 13, color: Color(0xFF991B1B)),
+                                    style: TextStyle(fontSize: 13, color: context.pal.danger),
                                   ),
                                 if (msg.text.isNotEmpty) ...[
                                   if (msg.hasMedia) const SizedBox(height: 6),

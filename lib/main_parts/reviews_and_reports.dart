@@ -263,7 +263,7 @@ const List<ReportCategoryOption> kReportCategories = [
     name: '욕설 및 타인 비방 / 성희롱',
     description: '채팅·댓글 내 언어폭력, 모욕, 비하, 성적 불쾌감 유발',
     badgeText: '1회 적발 즉시 24h 제한',
-    badgeColor: Colors.red,
+    badgeColor: Color(0xFFE5484D),
     icon: Icons.record_voice_over_rounded,
   ),
   ReportCategoryOption(
@@ -271,7 +271,7 @@ const List<ReportCategoryOption> kReportCategories = [
     name: '광고 / 도배 / 상업적 유도',
     description: '강습 알바·렌탈샵 홍보, 오픈채팅 링크, 금전 요구',
     badgeText: '1회 적발 즉시 24h 제한',
-    badgeColor: Colors.orange,
+    badgeColor: Color(0xFFD97706),
     icon: Icons.campaign_rounded,
   ),
   ReportCategoryOption(
@@ -279,7 +279,7 @@ const List<ReportCategoryOption> kReportCategories = [
     name: '매칭 노쇼(No-Show) / 고의 잠수',
     description: '4인 파티 매칭 후 현장 불참, 대화 잠수, 고의적 트롤링',
     badgeText: '3회 누적 시 제재',
-    badgeColor: Colors.purple,
+    badgeColor: Color(0xFF6A6D73),
     icon: Icons.person_off_rounded,
   ),
   ReportCategoryOption(
@@ -287,7 +287,7 @@ const List<ReportCategoryOption> kReportCategories = [
     name: '허위 모집 / 불법 행위 및 기타',
     description: '실력·장비 스펙 사기, 불법 거래, 기타 커뮤니티 규칙 위반',
     badgeText: '3회 누적 시 제재',
-    badgeColor: Colors.indigo,
+    badgeColor: Color(0xFF6A6D73),
     icon: Icons.report_problem_rounded,
   ),
 ];
@@ -303,11 +303,11 @@ bool checkUserSanctionAndAlert(BuildContext context) {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.block_rounded, color: Colors.red, size: 24),
+            Icon(Icons.block_rounded, color: context.pal.danger, size: 24),
             SizedBox(width: 8),
-            Text('계정 영구 정지 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Colors.red)),
+            Text('계정 영구 정지 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: context.pal.danger)),
           ],
         ),
         content: const Text(
@@ -318,7 +318,7 @@ bool checkUserSanctionAndAlert(BuildContext context) {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade700,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -342,7 +342,7 @@ bool checkUserSanctionAndAlert(BuildContext context) {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800, size: 24),
+            Icon(Icons.warning_amber_rounded, color: context.pal.warn, size: 24),
             const SizedBox(width: 8),
             Text('계정 이용 제한 (${user.sanctionCount}차 제재)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
@@ -451,7 +451,7 @@ void showReportContentDialog({
                             color: context.pal.dangerSoft,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.flag_rounded, color: Colors.red.shade600, size: 24),
+                          child: Icon(Icons.flag_rounded, color: context.pal.danger, size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -502,7 +502,7 @@ void showReportContentDialog({
                           ),
                           child: Row(
                             children: [
-                              Icon(cat.icon, size: 20, color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade600),
+                              Icon(cat.icon, size: 20, color: isSelected ? context.pal.acct : context.pal.sub),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
@@ -592,11 +592,11 @@ void showReportContentDialog({
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.gavel_rounded, color: Colors.indigo.shade700, size: 16),
+                              Icon(Icons.gavel_rounded, color: context.pal.acct, size: 16),
                               const SizedBox(width: 6),
                               Text(
                                 '공정 검증 및 단계별 이용 제한 정책',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.indigo.shade900),
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.acct),
                               ),
                             ],
                           ),
@@ -639,7 +639,7 @@ void showReportContentDialog({
                               );
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.red.shade600,
+                              backgroundColor: context.pal.danger,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

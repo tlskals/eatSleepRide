@@ -134,7 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     if (enabled && _osNotificationStatus == 'denied') {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.orange.shade800,
+          backgroundColor: context.pal.warn,
           content: const Text('앱 내 알림은 켰지만 기기 알림 권한이 꺼져 있어요. 기기 설정에서 허용해 주세요.'),
           action: SnackBarAction(
             label: '설정 열기',
@@ -146,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: enabled ? context.pal.acc2 : Colors.grey.shade800,
+          backgroundColor: enabled ? context.pal.acc2 : context.pal.sub,
           duration: const Duration(seconds: 2),
           content: Text(enabled ? '$label을 켰습니다.' : '$label을 껐습니다.'),
         ),
@@ -166,7 +166,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     bool isChecking = false;
     bool isAvailable = false;
     String statusMessage = '';
-    Color statusColor = Colors.grey;
+    Color statusColor = context.pal.sub;
 
     showDialog(
       context: context,
@@ -211,7 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                   isDuplicateChecked = false;
                                   isAvailable = false;
                                   statusMessage = '닉네임이 변경되었습니다. 다시 중복 확인을 눌러주세요.';
-                                  statusColor = Colors.amber.shade800;
+                                  statusColor = context.pal.warn;
                                 });
                               }
                             },
@@ -242,7 +242,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                         isDuplicateChecked = true;
                                         isAvailable = false;
                                         statusMessage = '2글자 이상 입력해주세요.';
-                                        statusColor = Colors.red.shade700;
+                                        statusColor = context.pal.danger;
                                       });
                                       return;
                                     }
@@ -252,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                         isDuplicateChecked = true;
                                         isAvailable = true;
                                         statusMessage = '현재 사용 중인 본인의 닉네임입니다.';
-                                        statusColor = Colors.green.shade700;
+                                        statusColor = context.pal.acc2;
                                       });
                                       return;
                                     }
@@ -260,7 +260,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                     setDialogState(() {
                                       isChecking = true;
                                       statusMessage = '서버에서 중복 확인 중...';
-                                      statusColor = Colors.grey;
+                                      statusColor = context.pal.sub;
                                     });
 
                                     final available = await AppFirebaseService.instance.isNicknameAvailable(input, excludeUid: user.id);
@@ -271,10 +271,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                       isAvailable = available;
                                       if (available) {
                                         statusMessage = '사용 가능한 닉네임입니다.';
-                                        statusColor = Colors.green.shade700;
+                                        statusColor = context.pal.acc2;
                                       } else {
                                         statusMessage = '이미 다른 라이더가 사용 중인 닉네임입니다.';
-                                        statusColor = Colors.red.shade700;
+                                        statusColor = context.pal.danger;
                                       }
                                     });
                                   },
@@ -329,7 +329,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   style: ElevatedButton.styleFrom(
                     backgroundColor: context.pal.acc,
                     foregroundColor: context.pal.on,
-                    disabledBackgroundColor: Colors.grey.shade300,
+                    disabledBackgroundColor: context.pal.line,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text('변경 완료', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -894,7 +894,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                                   if (mounted) {
                                     messenger.showSnackBar(
                                       SnackBar(
-                                        backgroundColor: success ? context.pal.text : Colors.red.shade700,
+                                        backgroundColor: success ? context.pal.text : context.pal.danger,
                                         content: Text(
                                           success
                                               ? '문의가 개발자에게 전달되었습니다. 신속히 확인하겠습니다!'
@@ -1028,9 +1028,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       builder: (context) {
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.red, size: 24),
+              Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 24),
               SizedBox(width: 8),
               Text('회원탈퇴', style: TextStyle(fontWeight: FontWeight.bold)),
             ],
@@ -1055,12 +1055,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.security_rounded, color: Colors.red.shade700, size: 18),
+                    Icon(Icons.security_rounded, color: context.pal.danger, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Apple 개인정보 보호 규정에 따라 클라우드 데이터 및 알림 토큰이 즉시 영구 파기됩니다.',
-                        style: TextStyle(fontSize: 11.5, color: Colors.red.shade800, height: 1.35),
+                        style: TextStyle(fontSize: 11.5, color: context.pal.danger, height: 1.35),
                       ),
                     ),
                   ],
@@ -1101,7 +1101,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 Navigator.of(this.context, rootNavigator: true).pop();
                 if (error != null) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text(error), backgroundColor: Colors.red.shade700),
+                    SnackBar(content: Text(error), backgroundColor: context.pal.danger),
                   );
                   return;
                 }
@@ -1123,7 +1123,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade600,
+                backgroundColor: context.pal.danger,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
@@ -1277,7 +1277,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               Expanded(
                 child: _buildStatItem(
                   icon: Icons.military_tech_rounded,
-                  iconColor: Colors.amber.shade700,
+                  iconColor: context.pal.acct,
                   label: '라이더 칭호',
                   value: user.effectiveRiderTitle,
                   subText: '상위 15% 라이더',
@@ -1328,7 +1328,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               Expanded(
                 child: _buildStatItem(
                   icon: Icons.workspace_premium_rounded,
-                  iconColor: const Color(0xFF0D9488),
+                  iconColor: context.pal.acct,
                   label: '획득 배지',
                   value: '${user.badges.where((b) => b.isUnlocked).length}개',
                   subText: '슬로프 퀘스트 완료',
@@ -1496,7 +1496,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     color: context.pal.soft2,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text('획득일: ${badge.unlockedDate}', style: TextStyle(fontSize: 11.5, color: Colors.green.shade800, fontWeight: FontWeight.bold)),
+                  child: Text('획득일: ${badge.unlockedDate}', style: TextStyle(fontSize: 11.5, color: context.pal.acc2, fontWeight: FontWeight.bold)),
                 )
               else
                 Container(
@@ -1852,11 +1852,11 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      const Icon(Icons.block_rounded, color: Colors.red, size: 22),
+                      Icon(Icons.block_rounded, color: context.pal.danger, size: 22),
                       const SizedBox(width: 8),
                       const Text('차단된 사용자 관리', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
                       const Spacer(),
-                      Text('${user.blockedUsers.length}명', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.red)),
+                      Text('${user.blockedUsers.length}명', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.danger)),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -1881,7 +1881,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                             contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                             leading: CircleAvatar(
                               backgroundColor: context.pal.dangerSoft,
-                              child: const Icon(Icons.person_off_rounded, color: Colors.red, size: 18),
+                              child: Icon(Icons.person_off_rounded, color: context.pal.danger, size: 18),
                             ),
                             title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                             trailing: TextButton(
@@ -1943,7 +1943,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 children: [
                   Icon(
                     isOsDenied ? Icons.notifications_off_rounded : Icons.notifications_active_rounded,
-                    color: isOsDenied ? Colors.orange.shade800 : context.pal.acc2,
+                    color: isOsDenied ? context.pal.warn : context.pal.acc2,
                     size: 22,
                   ),
                   const SizedBox(width: 10),
@@ -1956,7 +1956,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: isOsDenied ? Colors.orange.shade900 : context.pal.acc2,
+                            color: isOsDenied ? context.pal.warn : context.pal.acc2,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1982,7 +1982,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                       }
                     },
                     style: TextButton.styleFrom(
-                      backgroundColor: isOsDenied ? Colors.orange.shade700 : context.pal.acc2,
+                      backgroundColor: isOsDenied ? context.pal.warn : context.pal.acc2,
                       foregroundColor: context.pal.on2,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       minimumSize: Size.zero,
@@ -1999,11 +1999,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ),
           ],
           SwitchListTile(
-            secondary: Icon(Icons.eco_rounded, color: context.pal.acc2),
+            secondary: Icon(Icons.eco_rounded, color: context.pal.acct),
             title: const Text('뉴비존 · 동행 매칭 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('뉴비존 신청·수락, 동행 참가 및 4인 파티 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _matchNotification,
-            activeThumbColor: const Color(0xFF059669),
             onChanged: (val) => _persistNotificationSetting(
               label: '뉴비존 · 동행 매칭 알림',
               enabled: val,
@@ -2016,7 +2015,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             title: const Text('새 채팅 메시지 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('대화방 새 메시지 실시간 푸시 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _chatNotification,
-            activeThumbColor: const Color(0xFF2563EB),
             onChanged: (val) => _persistNotificationSetting(
               label: '새 채팅 메시지 알림',
               enabled: val,
@@ -2025,14 +2023,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
-            secondary: const Icon(Icons.landscape_rounded, color: Color(0xFF7C3AED)),
+            secondary: Icon(Icons.landscape_rounded, color: context.pal.acct),
             title: const Text('내 베이스 스키장 새 글 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text(
               '설정한 홈 스키장에 새 모집글이 등록되면 푸시 알림',
               style: TextStyle(fontSize: 11.5, color: context.pal.sub),
             ),
             value: _baseResortNotification,
-            activeThumbColor: const Color(0xFF7C3AED),
             onChanged: (val) => _persistNotificationSetting(
               label: '내 베이스 스키장 새 글 알림',
               enabled: val,
@@ -2041,11 +2038,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
-            secondary: const Icon(Icons.card_giftcard_rounded, color: Color(0xFFE11D48)),
+            secondary: Icon(Icons.card_giftcard_rounded, color: context.pal.acct),
             title: const Text('시즌 이벤트 및 혜택 알림 (선택)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('이벤트 푸시 수신', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _eventNotification,
-            activeThumbColor: const Color(0xFF2563EB),
             onChanged: (val) async {
               setState(() {
                 _eventNotification = val;
@@ -2063,7 +2059,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: val ? context.pal.text : Colors.grey.shade800,
+                  backgroundColor: val ? context.pal.text : context.pal.sub,
                   content: Text(
                     val
                         ? '이벤트 및 혜택 알림 수신에 동의하셨습니다. ($dateStr)'
@@ -2075,7 +2071,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: const Icon(Icons.block_rounded, color: Colors.redAccent),
+            leading: Icon(Icons.block_rounded, color: context.pal.acct),
             title: const Text('차단된 사용자 관리', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('현재 ${gCurrentUser?.blockedUsers.length ?? 0}명의 사용자를 차단 중입니다', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Row(
@@ -2089,7 +2085,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.shield_outlined, color: context.pal.acc2),
+            leading: Icon(Icons.shield_outlined, color: context.pal.acct),
             title: const Text('100% 익명성 보호 정책', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('개인정보 노출 방지 및 보안 가이드', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
@@ -2139,7 +2135,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: const Icon(Icons.support_agent_rounded, color: Color(0xFF0284C7)),
+            leading: Icon(Icons.support_agent_rounded, color: context.pal.acct),
             title: const Text('고객지원 및 불량 유저 제보', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('제목·내용 작성 후 즉시 개발자 메일 전송 (24시간 조치)', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
@@ -2153,8 +2149,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.person_remove_rounded, color: Colors.red.shade400),
-            title: Text('회원탈퇴 (계정 영구 삭제)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.red.shade600)),
+            leading: Icon(Icons.person_remove_rounded, color: context.pal.danger),
+            title: Text('회원탈퇴 (계정 영구 삭제)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: context.pal.danger)),
             subtitle: Text('모든 개인 데이터 및 활동 기록 즉시 파기', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             onTap: _deleteAccount,
           ),
@@ -2193,15 +2189,15 @@ void showAppTermsDialog(BuildContext context) {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: context.pal.dangerLine),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 18),
+                    Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 18),
                     SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         '부적절한 콘텐츠 및 악성 이용자에 대한 무관용 원칙 (Zero-Tolerance Policy)\n욕설, 음란, 비방, 불법 행위 적발 시 사전 경고 없이 즉각 삭제 및 계정이 영구 정지됩니다.',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF991B1B), fontWeight: FontWeight.w600, height: 1.35),
+                        style: TextStyle(fontSize: 11.5, color: context.pal.danger, fontWeight: FontWeight.w600, height: 1.35),
                       ),
                     ),
                   ],

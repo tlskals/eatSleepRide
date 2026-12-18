@@ -987,11 +987,11 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
 
     if (!AppFirebaseService.isSnowCommentWritable()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           backgroundColor: Color(0xFF1E293B),
           content: Row(
             children: [
-              Icon(Icons.schedule_rounded, color: Colors.amberAccent, size: 20),
+              Icon(Icons.schedule_rounded, color: context.pal.warn, size: 20),
               SizedBox(width: 8),
               Expanded(
                 child: Text('새벽 슬로프 정비 시간(03:00~08:00)에는 설질 한줄평을 작성할 수 없습니다. 오전 08:00 이후에 이용해주세요!'),
@@ -1015,7 +1015,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
     final filterError = ContentFilterService.validate(text);
     if (filterError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: Colors.red.shade800, content: Text('$filterError')),
+        SnackBar(backgroundColor: context.pal.danger, content: Text('$filterError')),
       );
       return;
     }
@@ -1045,7 +1045,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
             backgroundColor: context.pal.text,
             content: Row(
               children: [
-                const Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
+                Icon(Icons.bolt_rounded, color: context.pal.warn, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('[${widget.resort.shortName}] 설질 한줄평이 등록되고 50P가 적립되었습니다!'),
@@ -1060,7 +1060,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
             backgroundColor: const Color(0xFF1E293B),
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 20),
+                Icon(Icons.check_circle_rounded, color: context.pal.acc2, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('[${widget.resort.shortName}] 설질 한줄평이 등록되었습니다. (오늘 설질 포인트는 이미 적립되었습니다)'),
@@ -1113,7 +1113,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -1142,10 +1142,10 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
           decoration: BoxDecoration(
             color: context.pal.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFDDD6FE).withValues(alpha: 0.8)),
+            border: Border.all(color: context.pal.line.withValues(alpha: 0.8)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF7C3AED).withValues(alpha: 0.04),
+                color: context.pal.acct.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -1195,10 +1195,10 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                               ),
                               child: Text(
                                 'LIVE (${comments.length})',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFDC2626),
+                                  color: context.pal.danger,
                                 ),
                               ),
                             ),
@@ -1270,16 +1270,16 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: context.pal.line),
                         ),
-                        child: const Row(
+                        child: Row(
                           children: [
-                            Icon(Icons.schedule_rounded, size: 16, color: Color(0xFF64748B)),
+                            Icon(Icons.schedule_rounded, size: 16, color: context.pal.sub),
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 '새벽 슬로프 정비 시간(03:00~08:00)에는 작성이 잠시 중단됩니다. 오전 08:00에 새롭게 오픈됩니다!',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: Color(0xFF475569),
+                                  color: context.pal.sub,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -1337,15 +1337,15 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: context.pal.dangerLine),
                       ),
-                      child: const Row(
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.shield_outlined, size: 14, color: Color(0xFFDC2626)),
+                          Icon(Icons.shield_outlined, size: 14, color: context.pal.danger),
                           SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               '욕설, 비방, 허위 설질 작성 시 24시간 이내 즉시 삭제 및 계정 이용에 제한이 있을 수 있습니다.',
-                              style: TextStyle(fontSize: 10.5, color: Color(0xFF991B1B), height: 1.35),
+                              style: TextStyle(fontSize: 10.5, color: context.pal.danger, height: 1.35),
                             ),
                           ),
                         ],
@@ -1504,9 +1504,9 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                       context: context,
                                       builder: (ctx) => AlertDialog(
                                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                        title: const Row(
+                                        title: Row(
                                           children: [
-                                            Icon(Icons.delete_outline_rounded, color: Colors.red, size: 22),
+                                            Icon(Icons.delete_outline_rounded, color: context.pal.danger, size: 22),
                                             SizedBox(width: 8),
                                             Text('설질 한줄평 삭제', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                                           ],
@@ -1532,7 +1532,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                               );
                                             },
                                             style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.red.shade600,
+                                              backgroundColor: context.pal.danger,
                                               foregroundColor: Colors.white,
                                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                             ),
@@ -1559,23 +1559,23 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                         ],
                                       ),
                                     ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'report',
                                       child: Row(
                                         children: [
-                                          Icon(Icons.flag_outlined, size: 15, color: Colors.orange),
+                                          Icon(Icons.flag_outlined, size: 15, color: context.pal.warn),
                                           SizedBox(width: 6),
                                           Text('한줄평 신고하기 (24h 검토)', style: TextStyle(fontSize: 12.5)),
                                         ],
                                       ),
                                     ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'block',
                                       child: Row(
                                         children: [
-                                          Icon(Icons.block_rounded, size: 15, color: Colors.red),
+                                          Icon(Icons.block_rounded, size: 15, color: context.pal.danger),
                                           SizedBox(width: 6),
-                                          Text('작성자 차단하기', style: TextStyle(fontSize: 12.5, color: Colors.red)),
+                                          Text('작성자 차단하기', style: TextStyle(fontSize: 12.5, color: context.pal.danger)),
                                         ],
                                       ),
                                     ),
@@ -1735,8 +1735,11 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: selected ? pal.acc : pal.card2,
-        borderRadius: BorderRadius.circular(22),
+        color: selected ? pal.acc : pal.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: selected ? pal.acc : pal.line),
+        ),
         child: InkWell(
           key: label == _kOpen ? const ValueKey('slope_only_open_chip') : null,
           borderRadius: BorderRadius.circular(22),

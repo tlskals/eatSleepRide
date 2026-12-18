@@ -81,12 +81,12 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
         final totalUnread = joinedRooms.fold<int>(0, (sum, p) => sum + p.unreadCount);
 
         return Scaffold(
-          backgroundColor: context.pal.card,
+          backgroundColor: context.pal.bg,
           appBar: AppBar(
             foregroundColor: context.pal.text,
             elevation: 0,
             scrolledUnderElevation: 0.5,
-            surfaceTintColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               tooltip: '뒤로가기',
@@ -118,7 +118,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
+                      color: context.pal.danger,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -337,7 +337,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                     constraints: const BoxConstraints(minWidth: 21),
                     padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
+                      color: context.pal.danger,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
