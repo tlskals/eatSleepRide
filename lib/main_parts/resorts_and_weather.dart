@@ -446,9 +446,9 @@ class WeatherService {
   static Future<ResortWeather?> _fetchFromOpenMeteo(SkiResort resort) async {
     try {
       final url = Uri.parse(
-        'https://api.open-meteo.com/v1/forecast?latitude=${resort.lat}&longitude=${resort.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=Asia%2FSeoul',
+        'https://api.open-meteo.com/v1/forecast?latitude=${resort.lat}&longitude=${resort.lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum&forecast_days=5&timezone=Asia%2FSeoul',
       );
-      final response = await http.get(url).timeout(const Duration(milliseconds: 1800));
+      final response = await http.get(url).timeout(const Duration(seconds: 5)); // 1.8초는 짧아서 3일짜리 백업으로 자주 넘어갔음
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         return ResortWeather.fromJson(data);
@@ -464,7 +464,7 @@ class WeatherService {
       );
       final response = await http.get(
         url,
-        headers: {'User-Agent': 'eatSleepRide/${gAppVersion.value.isEmpty ? '1' : gAppVersion.value} (Flutter App)'},
+        headers: {'User-Agent': 'eatSleepRide/${gAppVersion.value.isEmpty ?'1': gAppVersion.value} (Flutter App)'},
       ).timeout(const Duration(seconds: 4));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;

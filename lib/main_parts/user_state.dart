@@ -167,13 +167,13 @@ class UserProfile {
 
   String get effectiveRiderTitle {
     if (completedRidesCount >= 5 || snowPoints >= 300) {
-      return '골드 마스터 🏆';
+      return '골드 마스터';
     } else if (completedRidesCount >= 3 || snowPoints >= 150) {
-      return '실버 라이더 🏂';
+      return '실버 라이더';
     } else if (completedRidesCount >= 1 || snowPoints >= 50) {
-      return '슬로프 라이더 ⛷️';
+      return '슬로프 라이더';
     }
-    return riderTitle.isNotEmpty ? riderTitle : '비기너 라이더 🏂';
+    return riderTitle.isNotEmpty ? riderTitle : '비기너 라이더';
   }
 
   UserProfile({
@@ -203,7 +203,7 @@ class UserProfile {
     this.sanctionUntil,
     this.isPermanentlyBanned = false,
     this.sanctionReason,
-  })  : riderTitle = riderTitle ?? '비기너 라이더 🏂',
+  })  : riderTitle = riderTitle ?? '비기너 라이더',
         blockedUsers = blockedUsers ?? [];
 
   String get disciplineAvatarAsset {
@@ -359,7 +359,7 @@ class UserProfile {
       completedRidesCount: json['completedRidesCount'] ?? 0,
       taggedReviewsCount: json['taggedReviewsCount'] ?? 0,
       snowPoints: json['snowPoints'] ?? 0,
-      riderTitle: json['riderTitle'] ?? '비기너 라이더 🏂',
+      riderTitle: json['riderTitle'] ?? '비기너 라이더',
       blockedUsers: (List<String>.from(json['blockedUsers'] ?? []))
           .where((b) {
             final lower = b.trim().toLowerCase();
@@ -452,7 +452,6 @@ Future<void> consumeMatchTicket() async {
 }
 DateTime? gPostBanUntil; // 🚨 랜덤 매칭 중도 퇴장 탈주 시 2시간 작성/참여 페널티 만료 시간
 DateTime? gPartySkipCooldownUntil; // ⏱️ 파티 수락 창에서 '다음에 하기' 거절(또는 강제종료 이탈) 시 5분간 매칭 제한 만료 시간
-bool gBypassWritingHoursForQA = false; // 🛠️ QA 샌드박스용 시간제한 우회
 
 Duration getRemainingSkipCooldown() {
   if (gPartySkipCooldownUntil == null) return Duration.zero;
@@ -552,17 +551,6 @@ Future<void> applyPartySkipCooldown({
   }
 }
 
-// ⏰ 모집글 작성 가능 시간 (07:00 ~ 익일 02:00) 체크
-bool isWritingHoursAllowed() {
-  if (gBypassWritingHoursForQA) return true;
-  final now = DateTime.now();
-  // 새벽 02:00 ~ 06:59:59 (새벽 2시~7시)에는 작성 제한
-  if (now.hour >= 2 && now.hour < 7) {
-    return false;
-  }
-  return true;
-}
-
 /// 🗑️ 이번 세션에서 삭제한 모집글 ID (Firestore 스트림 반영 전에도 1인 1글 제한에서 즉시 제외)
 final Set<String> gDeletedRidePostIds = <String>{};
 
@@ -602,21 +590,21 @@ bool ensureUserLoggedIn(BuildContext context, {String actionName = '이 기능'}
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.lock_rounded, color: Color(0xFF2563EB), size: 24),
+          Icon(Icons.lock_rounded, color: context.pal.acct, size: 24),
           SizedBox(width: 8),
           Text('로그인이 필요합니다', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         ],
       ),
       content: Text(
-        '$actionName을(를) 이용하시려면 로그인이 필요합니다.\n\n카카오, Apple, Google 소셜 계정으로 3초 만에 안전하게 시작해보세요 🎿',
-        style: const TextStyle(fontSize: 13.5, height: 1.45, color: Colors.black87),
+        '$actionName을(를) 이용하시려면 로그인이 필요합니다.\n\n카카오, Apple, Google 소셜 계정으로 3초 만에 안전하게 시작해보세요',
+        style: TextStyle(fontSize: 13.5, height: 1.45, color: context.pal.text),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('취소', style: TextStyle(color: Colors.grey)),
+          child: Text('취소', style: TextStyle(color: context.pal.sub)),
         ),
         ElevatedButton(
           onPressed: () {
@@ -627,8 +615,8 @@ bool ensureUserLoggedIn(BuildContext context, {String actionName = '이 기능'}
             );
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2563EB),
-            foregroundColor: Colors.white,
+            backgroundColor: context.pal.acc,
+            foregroundColor: context.pal.on,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           child: const Text('소셜 로그인하기'),
@@ -639,7 +627,7 @@ bool ensureUserLoggedIn(BuildContext context, {String actionName = '이 기능'}
   return false;
 }
 
-// ✍️ 안전한 모집글 작성 화면 오픈 핸들러 (로그인 검증 / 새벽시간 제한 / 1인 1글 제한 / 탈주 페널티 전방위 검증)
+// ✍️ 안전한 모집글 작성 화면 오픈 핸들러 (로그인 검증 / 1인 1글 제한 / 탈주 페널티 전방위 검증)
 Future<void> tryOpenWriteRidePostScreen(
   BuildContext context, {
   VoidCallback? onPostCreated,
@@ -649,39 +637,6 @@ Future<void> tryOpenWriteRidePostScreen(
   if (!ensureUserLoggedIn(context, actionName: '모집글을 작성')) return;
   if (checkUserSanctionAndAlert(context)) return;
 
-  // 1. 새벽 글작성 제한 시간대 검사 (02:00 ~ 07:00)
-  if (!isWritingHoursAllowed()) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.nightlight_round, color: Color(0xFF6366F1), size: 22),
-            SizedBox(width: 8),
-            Text('새벽 슬로프 정비 시간', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-          ],
-        ),
-        content: const Text(
-          '새벽 02:00 ~ 오전 07:00에는 슬로프 정비 및 안전을 위해 신규 같이타요 모집글 작성이 제한됩니다.\n\n오전 7시부터 작성하실 수 있습니다. ⛷️',
-          style: TextStyle(fontSize: 13.5, height: 1.45),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('확인'),
-          ),
-        ],
-      ),
-    );
-    return;
-  }
-
   // 2. 1인 1 활성 모집글 제한 검사
   final activePost = getMyActivePost();
   if (activePost != null) {
@@ -689,9 +644,9 @@ Future<void> tryOpenWriteRidePostScreen(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.info_outline_rounded, color: Color(0xFF2563EB), size: 22),
+            Icon(Icons.info_outline_rounded, color: context.pal.acct, size: 22),
             SizedBox(width: 8),
             Text('진행 중인 모집글 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
@@ -703,7 +658,7 @@ Future<void> tryOpenWriteRidePostScreen(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('닫기', style: TextStyle(color: Colors.grey)),
+            child: Text('닫기', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -714,8 +669,8 @@ Future<void> tryOpenWriteRidePostScreen(
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('내 모집글 보기'),
@@ -742,7 +697,7 @@ Future<void> tryOpenWriteRidePostScreen(
           ],
         ),
         content: Text(
-          '최근 4인 슬로프 파티 대화방에서 퇴장하여 $minutes분 동안 새 모집글 작성이 제한됩니다.',
+          '최근 4인 매칭 대화방에서 퇴장하여 $minutes분 동안 새 모집글 작성이 제한됩니다.',
           style: const TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [

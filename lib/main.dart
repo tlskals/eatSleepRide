@@ -13,6 +13,8 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'firebase_options.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/app_widgets.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
 import 'services/slope_live_service.dart';
@@ -27,7 +29,6 @@ part 'main_parts/user_state.dart';
 part 'main_parts/reviews_and_reports.dart';
 part 'main_parts/resorts_and_weather.dart';
 part 'main_parts/main_screen.dart';
-part 'main_parts/home_screen.dart';
 part 'main_parts/ride_post_list.dart';
 part 'main_parts/random_matching.dart';
 part 'main_parts/ride_reviews.dart';
@@ -37,6 +38,7 @@ part 'main_parts/login_screen.dart';
 part 'main_parts/ride_post_detail.dart';
 part 'main_parts/chat_room.dart';
 part 'main_parts/write_ride_post.dart';
+part 'main_parts/match_progress.dart';
 
 /// 🏔️ 스키장 이름 정규화 비교 (예: "비발디파크 (홍천)" ⇔ "비발디", "하이원리조트 (정선)" ⇔ "하이원")
 bool isSameSkiResortName(String a, String b) {
@@ -85,6 +87,7 @@ void main() async {
   unawaited(loadHiddenContentIds());
   await loadMatchPenaltyState();
   await loadDailyMatchCount();
+  await ThemeModeController.instance.load();
 
   // 🚀 앱 UI를 먼저 즉시 띄워 아이폰 실기기 스플래시 화면 멈춤 현상 원천 차단
   runApp(const MyApp());
@@ -99,16 +102,20 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '같이타요',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB),
-        ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.instance.mode,
+      builder: (context, mode, _) => MaterialApp(
+        title: '같이타요',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: mode,
+        navigatorKey: gRootNavigatorKey,
+        navigatorObservers: [gRouteDepthObserver],
+        // 4인 파티 매칭 중이면 어느 화면에서든 맨 위에 진행 띠 표시
+        builder: (context, child) => MatchProgressOverlay(child: child ?? const SizedBox.shrink()),
+        home: const MainScreen(),
       ),
-      home: const MainScreen(),
     );
   }
 }

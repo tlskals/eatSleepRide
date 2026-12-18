@@ -24,7 +24,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -37,13 +37,13 @@ class _RideReviewListViewState extends State<RideReviewListView> {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: context.pal.text,
                   content: Text('\'$nickname\' 님을 차단했습니다.'),
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
+              backgroundColor: context.pal.danger,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -72,12 +72,12 @@ class _RideReviewListViewState extends State<RideReviewListView> {
         : unblockedReviews.where((r) => r.resortName.contains(_selectedResort)).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.pal.bg,
       body: Column(
         children: [
           // 상단 스키장 필터 칩
           Container(
-            color: Colors.white,
+            color: context.pal.card,
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: SizedBox(
               height: 38,
@@ -105,21 +105,21 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           Container(
                             padding: const EdgeInsets.all(20),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                              color: context.pal.acct.withValues(alpha: 0.08),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.photo_camera_back_outlined, size: 52, color: Color(0xFF2563EB)),
+                            child: Icon(Icons.photo_camera_back_outlined, size: 52, color: context.pal.acct),
                           ),
                           const SizedBox(height: 16),
                           Text(
                             '[$_selectedResort] 등록된 후기가 없습니다',
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.black87),
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: context.pal.text),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             '오늘의 생생한 슬로프 현장 사진과\n설질 후기를 첫 번째로 공유해보세요! (+100P 지급)',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 13, color: Colors.grey, height: 1.4),
+                            style: TextStyle(fontSize: 13, color: context.pal.sub, height: 1.4),
                           ),
                           const SizedBox(height: 20),
                           ElevatedButton.icon(
@@ -133,8 +133,8 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                               });
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
-                              foregroundColor: Colors.white,
+                              backgroundColor: context.pal.acc,
+                              foregroundColor: context.pal.on,
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                             ),
@@ -166,8 +166,8 @@ class _RideReviewListViewState extends State<RideReviewListView> {
             if (mounted) setState(() {});
           });
         },
-        backgroundColor: const Color(0xFF2563EB),
-        foregroundColor: Colors.white,
+        backgroundColor: context.pal.acc,
+        foregroundColor: context.pal.on,
         icon: const Icon(Icons.add_photo_alternate_rounded, size: 20),
         label: const Text('후기 & 사진 남기기', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
@@ -186,10 +186,10 @@ class _RideReviewListViewState extends State<RideReviewListView> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade100,
+          color: isSelected ? context.pal.acc : context.pal.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+            color: isSelected ? context.pal.acct : context.pal.line,
           ),
         ),
         child: Center(
@@ -198,7 +198,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? Colors.white : Colors.black87,
+              color: isSelected ? context.pal.on : context.pal.text,
             ),
           ),
         ),
@@ -218,9 +218,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Colors.grey.shade200, width: 1.2),
+        side: BorderSide(color: context.pal.line, width: 1.2),
       ),
-      color: Colors.white,
+      color: context.pal.card,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -231,7 +231,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
               children: [
                 CircleAvatar(
                   radius: 17,
-                  backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                  backgroundColor: context.pal.acct.withValues(alpha: 0.08),
                   child: Padding(
                     padding: const EdgeInsets.all(2.0),
                     child: Image.asset(
@@ -252,7 +252,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           Flexible(
                             child: Text(
                               review.authorName,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black87),
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: context.pal.text),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -261,24 +261,24 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
+                              color: context.pal.soft,
                               borderRadius: BorderRadius.circular(5),
                             ),
                             child: Text(
                               review.resortName.split(' ')[0],
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.blue.shade800),
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: context.pal.acct),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(timeStr, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                      Text(timeStr, style: TextStyle(fontSize: 11, color: context.pal.sub)),
                     ],
                   ),
                 ),
                 if (review.isMyReview)
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20, color: Colors.grey),
+                    icon: Icon(Icons.delete_outline_rounded, size: 20, color: context.pal.sub),
                     tooltip: '후기 삭제',
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -287,9 +287,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          title: const Row(
+                          title: Row(
                             children: [
-                              Icon(Icons.delete_outline_rounded, color: Colors.red, size: 22),
+                              Icon(Icons.delete_outline_rounded, color: context.pal.danger, size: 22),
                               SizedBox(width: 8),
                               Text('후기 삭제', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                             ],
@@ -301,7 +301,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(ctx),
-                              child: const Text('취소', style: TextStyle(color: Colors.grey)),
+                              child: Text('취소', style: TextStyle(color: context.pal.sub)),
                             ),
                             ElevatedButton(
                               onPressed: () async {
@@ -318,7 +318,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                                 );
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red.shade600,
+                                backgroundColor: context.pal.danger,
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               ),
@@ -331,37 +331,37 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                   )
                 else
                   PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert, size: 18, color: Colors.grey),
+                    icon: Icon(Icons.more_vert, size: 18, color: context.pal.sub),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
                     itemBuilder: (context) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'hide',
                         child: Row(
                           children: [
-                            Icon(Icons.visibility_off_outlined, size: 16, color: Colors.black87),
+                            Icon(Icons.visibility_off_outlined, size: 16, color: context.pal.text),
                             SizedBox(width: 8),
                             Text('이 후기 피드에서 즉시 숨기기', style: TextStyle(fontSize: 13)),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'report',
                         child: Row(
                           children: [
-                            Icon(Icons.flag_outlined, size: 16, color: Colors.orange),
+                            Icon(Icons.flag_outlined, size: 16, color: context.pal.warn),
                             SizedBox(width: 8),
                             Text('후기 신고하기 (24h 검토)', style: TextStyle(fontSize: 13)),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'block',
                         child: Row(
                           children: [
-                            Icon(Icons.block_rounded, size: 16, color: Colors.red),
+                            Icon(Icons.block_rounded, size: 16, color: context.pal.danger),
                             SizedBox(width: 8),
-                            Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: Colors.red)),
+                            Text('작성자 차단하기', style: TextStyle(fontSize: 13, color: context.pal.danger)),
                           ],
                         ),
                       ),
@@ -372,8 +372,8 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                         hideContentPermanently(review.id);
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          backgroundColor: Color(0xFF1E3A8A),
+                        SnackBar(
+                          backgroundColor: context.pal.text,
                           content: Text('후기가 회원님의 피드에서 즉시 숨김(삭제) 처리되었습니다.'),
                         ),
                       );
@@ -420,9 +420,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           );
 
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              backgroundColor: Color(0xFF1E3A8A),
-                              content: Text('🚨 신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
+                            SnackBar(
+                              backgroundColor: context.pal.text,
+                              content: Text('신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
                             ),
                           );
                         },
@@ -437,7 +437,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
             // 후기 본문 텍스트
             Text(
               review.content,
-              style: const TextStyle(fontSize: 14.5, color: Colors.black87, height: 1.45),
+              style: TextStyle(fontSize: 14.5, color: context.pal.text, height: 1.45),
             ),
             const SizedBox(height: 12),
 
@@ -497,15 +497,15 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                                   loadingBuilder: (context, child, progress) {
                                     if (progress == null) return child;
                                     return Container(
-                                      color: Colors.grey.shade200,
+                                      color: context.pal.card2,
                                       child: const Center(
                                         child: CircularProgressIndicator(strokeWidth: 2),
                                       ),
                                     );
                                   },
                                   errorBuilder: (context, error, stackTrace) => Container(
-                                    color: Colors.grey.shade300,
-                                    child: const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+                                    color: context.pal.card2,
+                                    child: Center(child: Icon(Icons.broken_image, color: context.pal.sub)),
                                   ),
                                 ),
                                 Positioned(
@@ -517,9 +517,9 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                                       color: Colors.black.withValues(alpha: 0.5),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Row(
+                                    child: Row(
                                       children: [
-                                        Icon(Icons.verified, color: Colors.amber, size: 12),
+                                        Icon(Icons.verified, color: context.pal.warn, size: 12),
                                         SizedBox(width: 4),
                                         Text('현장 인증', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                                       ],
@@ -539,8 +539,8 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
                           colors: [
-                            const Color(0xFF1E3A8A),
-                            const Color(0xFF2563EB).withValues(alpha: 0.8),
+                            context.pal.acct,
+                            context.pal.acct.withValues(alpha: 0.8),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -604,12 +604,12 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: context.pal.card2,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       tag,
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w500),
                     ),
                   );
                 }).toList(),
@@ -638,7 +638,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                         Icon(
                           review.isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                           size: 18,
-                          color: review.isLiked ? Colors.red : Colors.grey,
+                          color: review.isLiked ? context.pal.danger : context.pal.sub,
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -646,7 +646,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: review.isLiked ? Colors.red : Colors.grey.shade700,
+                            color: review.isLiked ? context.pal.danger : context.pal.sub,
                           ),
                         ),
                       ],
@@ -656,7 +656,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
                 const Spacer(),
                 Text(
                   '100% 실명 비공개',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade400),
+                  style: TextStyle(fontSize: 11, color: context.pal.sub),
                 ),
               ],
             ),
@@ -688,7 +688,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
 
 
   final List<String> _presetTags = [
-    '#4인파티매칭후기',
+    '#4인매칭후기',
     '#설질대박',
     '#야간라이딩',
     '#초보환영',
@@ -744,25 +744,25 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
+                  decoration: BoxDecoration(color: context.pal.card2, borderRadius: BorderRadius.circular(2)),
                 ),
               ),
               const SizedBox(height: 16),
               const Text('슬로프 사진 추가 방식 선택', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text('오늘 촬영한 슬로프 현장 사진을 업로드해 보세요.', style: TextStyle(fontSize: 12.5, color: Colors.grey)),
+              Text('오늘 촬영한 슬로프 현장 사진을 업로드해 보세요.', style: TextStyle(fontSize: 12.5, color: context.pal.sub)),
               const SizedBox(height: 16),
 
               // 1. 갤러리에서 선택
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.photo_library_rounded, color: Color(0xFF2563EB)),
+                  decoration: BoxDecoration(color: context.pal.soft, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.photo_library_rounded, color: context.pal.acct),
                 ),
                 title: const Text('앨범/갤러리에서 사진 선택', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
                 subtitle: const Text('여러 장의 고화질 현장 사진을 첨부할 수 있습니다.', style: TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                trailing: Icon(Icons.chevron_right, color: context.pal.sub),
                 onTap: () {
                   Navigator.pop(context);
                   _pickFromGallery();
@@ -773,12 +773,12 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.camera_alt_rounded, color: Colors.amber),
+                  decoration: BoxDecoration(color: context.pal.warnSoft, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(Icons.camera_alt_rounded, color: context.pal.warn),
                 ),
                 title: const Text('카메라로 바로 촬영하기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5)),
                 subtitle: const Text('슬로프에서 지금 바로 촬영하여 등록합니다.', style: TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                trailing: Icon(Icons.chevron_right, color: context.pal.sub),
                 onTap: () {
                   Navigator.pop(context);
                   _pickFromCamera();
@@ -809,9 +809,9 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
         context: context,
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 24),
+              Icon(Icons.warning_amber_rounded, color: context.pal.warn, size: 24),
               SizedBox(width: 8),
               Text('등록 제한 안내', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16.5)),
             ],
@@ -821,8 +821,8 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
+                backgroundColor: context.pal.acc,
+                foregroundColor: context.pal.on,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: const Text('확인'),
@@ -876,13 +876,13 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
       });
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF1E3A8A),
+        SnackBar(
+          backgroundColor: context.pal.text,
           content: Row(
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
               SizedBox(width: 8),
-              Text('후기와 사진이 클라우드에 성공적으로 등록되었습니다! 🎿 (+100P 지급)'),
+              Text('후기와 사진이 클라우드에 성공적으로 등록되었습니다! (+100P 지급)'),
             ],
           ),
         ),
@@ -893,10 +893,10 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.pal.bg,
       appBar: AppBar(
         title: const Text('후기 & 사진 작성', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.white,
+        backgroundColor: context.pal.card,
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -909,37 +909,37 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               margin: const EdgeInsets.only(bottom: 20),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
+                color: context.pal.dangerSoft,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
+                border: Border.all(color: context.pal.dangerLine),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.shield_rounded, color: Color(0xFFDC2626), size: 18),
+                      Icon(Icons.shield_rounded, color: context.pal.danger, size: 18),
                       SizedBox(width: 6),
                       Text(
                         '커뮤니티 안전 가이드라인 및 이용 수칙',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.danger),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     '• 본 서비스는 만 19세(18+) 이상 성인 라이더 전용 커뮤니티입니다.\n'
                     '• 부적절한 후기 및 음란/선정적 사진 등록 시 즉각 삭제 처리될 수 있습니다.\n'
                     '• 이용 규정을 위반하는 경우 계정 이용에 제한이 있을 수 있습니다.\n'
                     '• 후기 등록 시 서비스 이용약관(EULA)에 동의한 것으로 간주됩니다.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D), height: 1.4),
+                    style: TextStyle(fontSize: 11, color: context.pal.danger, height: 1.4),
                   ),
                   const SizedBox(height: 6),
                   InkWell(
                     onTap: () => showAppTermsDialog(context),
-                    child: const Text(
-                      '📜 서비스 이용약관(EULA) 전문 확인하기 >',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB), decoration: TextDecoration.underline),
+                    child: Text(
+                      '서비스 이용약관(EULA) 전문 확인하기 >',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.pal.acct, decoration: TextDecoration.underline),
                     ),
                   ),
                 ],
@@ -951,9 +951,9 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.pal.card,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200, width: 1.2),
+                border: Border.all(color: context.pal.line, width: 1.2),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<SkiResort>(
@@ -971,7 +971,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: Colors.grey.shade200),
+                              border: Border.all(color: context.pal.line),
                             ),
                             child: Image.asset(resort.logoAsset, fit: BoxFit.contain),
                           ),
@@ -996,8 +996,8 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                 const Text('슬로프 사진 첨부', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 TextButton.icon(
                   onPressed: _addPhotoDialog,
-                  icon: const Icon(Icons.add_a_photo_rounded, size: 16, color: Color(0xFF2563EB)),
-                  label: const Text('사진 추가', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                  icon: Icon(Icons.add_a_photo_rounded, size: 16, color: context.pal.acct),
+                  label: Text('사진 추가', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.pal.acct)),
                 ),
               ],
             ),
@@ -1020,7 +1020,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                           margin: const EdgeInsets.only(right: 10),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+                            border: Border.all(color: context.pal.acct.withValues(alpha: 0.3)),
                           ),
                           child: Stack(
                             fit: StackFit.expand,
@@ -1029,7 +1029,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                                 borderRadius: BorderRadius.circular(11),
                                 child: snapshot.hasData
                                     ? Image.memory(snapshot.data!, fit: BoxFit.cover)
-                                    : Container(color: Colors.grey.shade200, child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
+                                    : Container(color: context.pal.card2, child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
                               ),
                               Positioned(
                                 top: 4,
@@ -1063,7 +1063,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                 runSpacing: 8,
                 children: _attachedPhotos.map((photo) {
                   return Chip(
-                    avatar: const Icon(Icons.image, size: 16, color: Color(0xFF2563EB)),
+                    avatar: Icon(Icons.image, size: 16, color: context.pal.acct),
                     label: Text(photo, style: const TextStyle(fontSize: 12)),
                     deleteIcon: const Icon(Icons.close, size: 14),
                     onDeleted: () {
@@ -1085,20 +1085,20 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               maxLines: 5,
               decoration: InputDecoration(
                 hintText: '오늘의 슬로프 설질, 4인 매칭 메이트와의 즐거웠던 기억, 리프트 대기 상황 등을 자유롭게 공유해 주세요!',
-                hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
+                hintStyle: TextStyle(fontSize: 13.5, color: context.pal.sub),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.pal.card,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Colors.grey.shade200),
+                  borderSide: BorderSide(color: context.pal.line),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: BorderSide(color: Colors.grey.shade200),
+                  borderSide: BorderSide(color: context.pal.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  borderSide: BorderSide(color: context.pal.acct, width: 1.5),
                 ),
               ),
             ),
@@ -1115,11 +1115,11 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                 return FilterChip(
                   label: Text(tag),
                   selected: isSelected,
-                  selectedColor: Colors.blue.shade100,
-                  checkmarkColor: const Color(0xFF2563EB),
+                  selectedColor: context.pal.soft,
+                  checkmarkColor: context.pal.acct,
                   labelStyle: TextStyle(
                     fontSize: 12,
-                    color: isSelected ? const Color(0xFF1E3A8A) : Colors.black87,
+                    color: isSelected ? context.pal.text : context.pal.text,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   ),
                   onSelected: (selected) {
@@ -1143,21 +1143,21 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               child: ElevatedButton(
                 onPressed: _isUploading ? null : _submitReview,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2563EB),
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.pal.acc,
+                  foregroundColor: context.pal.on,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   elevation: 2,
                 ),
                 child: _isUploading
-                    ? const Row(
+                    ? Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: context.pal.on, strokeWidth: 2)),
                           SizedBox(width: 12),
                           Text('사진 클라우드 업로드 중...', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                         ],
                       )
-                    : const Text('후기 & 사진 등록 완료 🏂', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text('후기 & 사진 등록 완료', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 20),

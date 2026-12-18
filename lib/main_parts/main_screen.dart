@@ -12,8 +12,10 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late int _currentIndex;
   late int _hubSubTabIndex;
-  String _newbieInitialMode = 'all';
-  int _newbieModeTick = 0;
+  // 2.0 하단 메뉴: 0 같이타요 · 1 라운지 · 2 설정
+  static const int kTabRide = 0;
+  static const int kTabLounge = 1;
+  static const int kTabSettings = 2;
   int _loungeSubTabIndex = 0;
   int _loungeSubTabTick = 0;
   StreamSubscription<List<RidePost>>? _postsSubscription;
@@ -26,6 +28,14 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _hubSubTabIndex = widget.initialHubSubTab;
+    // 상단 매칭 띠를 누르면 같이타요 > 4인 파티 매칭 탭으로 이동
+    MatchProgressController.instance.onOpen = () {
+      if (!mounted) return;
+      setState(() {
+        _currentIndex = kTabRide;
+        _hubSubTabIndex = 1;
+      });
+    };
     // 🌐 실시간 모집글 스트림 구독 (실제 Firestore 데이터만 연동)
     _postsSubscription = AppFirebaseService.instance.streamRidePosts().listen((posts) {
       if (mounted) {
@@ -165,9 +175,9 @@ class _MainScreenState extends State<MainScreen> {
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.shield_rounded, color: Color(0xFF2563EB), size: 24),
+                Icon(Icons.shield_rounded, color: context.pal.acct, size: 24),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text('커뮤니티 안전 정책 & EULA 동의', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
@@ -182,45 +192,45 @@ class _MainScreenState extends State<MainScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: context.pal.dangerSoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                      border: Border.all(color: context.pal.dangerLine),
                     ),
-                    child: const Column(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 18),
+                            Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 18),
                             SizedBox(width: 6),
                             Text(
                               '커뮤니티 클린 이용 수칙',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.pal.danger),
                             ),
                           ],
                         ),
                         SizedBox(height: 6),
                         Text(
                           '같이타요는 만 19세(18+) 성인 라이더 전용 커뮤니티입니다. 타인에 대한 욕설, 비방, 음란물, 불법 정보 게시 시 즉각 삭제되며 공정 검증을 거쳐 계정 이용에 제한이 있을 수 있습니다.',
-                          style: TextStyle(fontSize: 11.5, color: Color(0xFF7F1D1D), height: 1.4),
+                          style: TextStyle(fontSize: 11.5, color: context.pal.danger, height: 1.4),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     '1. 1터치 즉시 신고 및 차단 시스템 운영\n'
                     '2. 실시간 비속어 및 유해 링크 자동 필터링\n'
                     '3. 접수된 모든 신고는 24시간 이내 관리자 신속 검토 및 조치\n'
                     '4. 차단한 사용자의 모든 콘텐츠는 화면에서 즉시 영구 배제',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: Colors.black87),
+                    style: TextStyle(fontSize: 12, height: 1.5, color: context.pal.text),
                   ),
                   const SizedBox(height: 12),
                   InkWell(
                     onTap: () => showAppTermsDialog(context),
-                    child: const Text(
-                      '📜 서비스 이용약관(EULA) 전문 확인하기 >',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB), decoration: TextDecoration.underline),
+                    child: Text(
+                      '서비스 이용약관(EULA) 전문 확인하기 >',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.acct, decoration: TextDecoration.underline),
                     ),
                   ),
                 ],
@@ -236,8 +246,8 @@ class _MainScreenState extends State<MainScreen> {
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.pal.acc,
+                    foregroundColor: context.pal.on,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text('동의하고 시작하기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -259,7 +269,7 @@ class _MainScreenState extends State<MainScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          backgroundColor: const Color(0xFF1E3A8A),
+          backgroundColor: context.pal.text,
           content: Row(
             children: [
               Container(
@@ -282,7 +292,7 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                     Text(
                       '설질 파우더 포인트 +10P 적립 (현재 보유: ${gCurrentUser?.snowPoints ?? 0}P)',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFDBFE)),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.acct),
                     ),
                   ],
                 ),
@@ -325,49 +335,9 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
-  void _navigateToTab(int tabIndex, {int subTabIndex = 0, String? newbieMode}) {
-    setState(() {
-      _currentIndex = tabIndex;
-      if (tabIndex == 1) {
-        _hubSubTabIndex = subTabIndex;
-      } else if (tabIndex == 3) {
-        _loungeSubTabIndex = subTabIndex;
-        _loungeSubTabTick++;
-      }
-      if (newbieMode != null) {
-        _newbieInitialMode = newbieMode;
-        _newbieModeTick++;
-      }
-    });
-  }
-
-  int _countActiveNewbiePosts(List<RidePost> posts) => _countActiveTabPosts(posts, newbie: true);
-
-  /// 🔢 하단 탭 배지용 진행 중 모집글 수 (같이타요: 일반 모집글 / 뉴비존: 뉴비 글)
-  int _countActiveTabPosts(List<RidePost> posts, {required bool newbie}) {
-    return posts.where((post) {
-      if (post.isNewbiePost != newbie) return false;
-      if (post.purpose.contains('랜덤')) return false;
-      if (post.shouldHide) return false;
-      if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
-        return true;
-      }
-      if (post.authorUid != null &&
-          post.authorUid!.isNotEmpty &&
-          (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
-        return false;
-      }
-      if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
-        return false;
-      }
-      return true;
-    }).length;
-  }
-
   bool get _hasBottomRightWriteFab {
-    if (_currentIndex == 1 && _hubSubTabIndex == 0) return true;
-    if (_currentIndex == 2) return true;
-    if (_currentIndex == 3 && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
+    if (_currentIndex == kTabRide && _hubSubTabIndex == 0) return true;
+    if (_currentIndex == kTabLounge && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
     return false;
   }
 
@@ -382,10 +352,12 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 매칭 탭이 열려 있으면 상단 띠를 숨기도록 알림 (빌드 중 알림을 피해 다음 프레임에)
+    final onMatchTab = _currentIndex == kTabRide && _hubSubTabIndex == 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      MatchProgressController.instance.matchTabActive.value = onMatchTab;
+    });
     final screens = [
-      HomeScreen(
-        onNavigateToTab: _navigateToTab,
-      ),
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,
         onSubTabChanged: (idx) {
@@ -393,10 +365,6 @@ class _MainScreenState extends State<MainScreen> {
             setState(() => _hubSubTabIndex = idx);
           }
         },
-      ),
-      NewbieZoneScreen(
-        initialMode: _newbieInitialMode,
-        modeChangeTick: _newbieModeTick,
       ),
       LoungeHubScreen(
         initialSubTabIndex: _loungeSubTabIndex,
@@ -418,7 +386,7 @@ class _MainScreenState extends State<MainScreen> {
             children: screens,
           ),
           // 💬 참여 중인 대화방이 있을 경우 설정화면(Tab 4)을 제외한 모든 화면 우측 하단에 고정 플로팅 버튼 노출
-          if (_currentIndex != 4)
+          if (_currentIndex != kTabSettings)
             ValueListenableBuilder<List<RidePost>>(
               valueListenable: gRidePostsNotifier,
               builder: (context, currentPosts, _) {
@@ -427,13 +395,15 @@ class _MainScreenState extends State<MainScreen> {
                 final totalUnreadCount = joinedPosts.fold<int>(0, (sum, p) => sum + p.unreadCount);
                 final bottomOffset = _hasBottomRightWriteFab ? 84.0 : 16.0;
 
+                final pal = context.pal;
                 final fab = FloatingActionButton(
                   key: const ValueKey('global_floating_chat_button'),
                   heroTag: 'global_floating_chat_button',
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF2563EB),
+                  // 흰 바탕 + 검정 말풍선 (다크: 카드색 바탕 + 하늘색)
+                  backgroundColor: pal.card,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : pal.text,
                   elevation: 4,
-                  shape: const CircleBorder(side: BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                  shape: CircleBorder(side: BorderSide(color: pal.line)),
                   onPressed: _openChatRoomListScreen,
                   tooltip: '참여 중인 대화방 목록',
                   child: const Icon(Icons.chat_bubble_rounded),
@@ -450,7 +420,7 @@ class _MainScreenState extends State<MainScreen> {
                             totalUnreadCount > 99 ? '99+' : '$totalUnreadCount',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                          backgroundColor: Colors.redAccent,
+                          backgroundColor: context.pal.danger,
                           child: fab,
                         )
                       : fab,
@@ -462,66 +432,51 @@ class _MainScreenState extends State<MainScreen> {
       bottomNavigationBar: ValueListenableBuilder<List<RidePost>>(
         valueListenable: gRidePostsNotifier,
         builder: (context, currentPosts, _) {
-          final activeNewbieCount = _countActiveNewbiePosts(currentPosts);
-          final activeRideCount = _countActiveTabPosts(currentPosts, newbie: false);
+          final pal = context.pal;
+          final activeCount = countVisibleFeedPosts(currentPosts, newbie: false) +
+              countVisibleFeedPosts(currentPosts, newbie: true);
           Widget rideIcon(IconData iconData) {
-            if (activeRideCount <= 0) return Icon(iconData);
+            if (activeCount <= 0) return Icon(iconData);
             return Badge.count(
               key: const ValueKey('ride_tab_post_count_badge'),
-              count: activeRideCount,
-              backgroundColor: const Color(0xFF2563EB),
-              textColor: Colors.white,
+              count: activeCount,
+              backgroundColor: pal.acc,
+              textColor: pal.on,
               child: Icon(iconData),
             );
           }
 
-          Widget newbieIcon(IconData iconData) {
-            if (activeNewbieCount <= 0) return Icon(iconData);
-            return Badge.count(
-              count: activeNewbieCount,
-              backgroundColor: const Color(0xFF059669),
-              textColor: Colors.white,
-              child: Icon(iconData),
-            );
-          }
-
-          return NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (index) {
-              if (index == 4 && gCurrentUser != null) {
-                unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
-              }
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: '홈',
-              ),
-              NavigationDestination(
-                icon: rideIcon(Icons.snowboarding_outlined),
-                selectedIcon: rideIcon(Icons.snowboarding_rounded),
-                label: '같이타요',
-              ),
-              NavigationDestination(
-                icon: newbieIcon(Icons.eco_outlined),
-                selectedIcon: newbieIcon(Icons.eco_rounded),
-                label: '뉴비존',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.landscape_outlined),
-                selectedIcon: Icon(Icons.landscape_rounded),
-                label: '라운지',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: '개인설정',
-              ),
-            ],
+          return DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: pal.line))),
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (index) {
+                if (index == kTabSettings && gCurrentUser != null) {
+                  unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
+                }
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _currentIndex = index;
+                });
+              },
+              destinations: [
+                NavigationDestination(
+                  icon: rideIcon(Icons.group_outlined),
+                  selectedIcon: rideIcon(Icons.group_rounded),
+                  label: '같이타요',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.landscape_outlined),
+                  selectedIcon: Icon(Icons.landscape_rounded),
+                  label: '라운지',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: '설정',
+                ),
+              ],
+            ),
           );
         },
       ),

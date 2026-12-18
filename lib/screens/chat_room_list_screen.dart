@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../main.dart';
 import '../services/firebase_service.dart';
 import 'newbie_zone_screen.dart';
+import '../core/theme/app_theme.dart';
 
 /// 💬 참여 중인 대화방 전용 관리 화면
 /// - 하단 내비게이션 메뉴에는 노출되지 않으며, 우측 하단 플로팅 대화방 버튼으로만 진입합니다.
@@ -80,13 +81,12 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
         final totalUnread = joinedRooms.fold<int>(0, (sum, p) => sum + p.unreadCount);
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: context.pal.bg,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            foregroundColor: Colors.black87,
+            foregroundColor: context.pal.text,
             elevation: 0,
             scrolledUnderElevation: 0.5,
-            surfaceTintColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
               tooltip: '뒤로가기',
@@ -95,13 +95,13 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
             titleSpacing: 0,
             title: Row(
               children: [
-                const Text(
+                Text(
                   '대화방',
                   style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.4,
-                    color: Colors.black87,
+                    color: context.pal.text,
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -110,7 +110,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: Colors.grey.shade500,
+                    color: context.pal.sub,
                   ),
                 ),
                 if (totalUnread > 0) ...[
@@ -118,11 +118,11 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
+                      color: context.pal.danger,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '안 읽음 ${totalUnread > 99 ? '99+' : totalUnread}',
+                      '안 읽음 ${totalUnread > 99 ?'99+': totalUnread}',
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10.5,
@@ -135,13 +135,13 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
             ),
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
-              child: Container(height: 1, color: Colors.grey.shade100),
+              child: Container(height: 1, color: context.pal.card2),
             ),
           ),
           body: joinedRooms.isEmpty
               ? _buildEmptyState(context)
               : RefreshIndicator(
-                  color: const Color(0xFF2563EB),
+                  color: context.pal.acct,
                   onRefresh: _refreshRooms,
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -151,7 +151,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                       height: 1,
                       indent: 78,
                       endIndent: 16,
-                      color: Colors.grey.shade100,
+                      color: context.pal.line,
                     ),
                     itemBuilder: (context, index) {
                       return _buildChatRoomRow(joinedRooms[index]);
@@ -178,54 +178,50 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
     if (isNewbie) {
       final mode = getNewbieModeInfo(post.newbieMode);
       categoryLabel = mode.shortLabel;
-      categoryColor = mode.color;
-      categoryBg = mode.bgColor;
+      categoryColor = context.pal.acc2;
+      categoryBg = context.pal.soft2;
       avatar = Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          color: mode.bgColor,
+          color: context.pal.soft2,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: mode.color.withValues(alpha: 0.25), width: 1.2),
+          border: Border.all(color: context.pal.acc2.withValues(alpha: 0.25), width: 1.2),
         ),
         alignment: Alignment.center,
-        child: Text(mode.emoji, style: const TextStyle(fontSize: 22)),
+        child: Icon(Icons.eco_rounded, color: context.pal.acc2, size: 22),
       );
     } else if (isRandom) {
-      categoryLabel = '4인 파티';
-      categoryColor = const Color(0xFFD97706);
-      categoryBg = const Color(0xFFFEF3C7);
+      categoryLabel = '4인 매칭';
+      categoryColor = context.pal.acct;
+      categoryBg = context.pal.soft;
       avatar = Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: context.pal.acc,
           borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.center,
-        child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 26),
+        child: Icon(Icons.bolt_rounded, color: context.pal.on, size: 26),
       );
     } else {
       categoryLabel = '같이타요';
-      categoryColor = const Color(0xFF2563EB);
-      categoryBg = const Color(0xFFEFF6FF);
+      categoryColor = context.pal.text;
+      categoryBg = context.pal.card2;
       final isSki = post.discipline.contains('스키');
       avatar = Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
+          color: context.pal.card2,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.2), width: 1.2),
+          border: Border.all(color: context.pal.line, width: 1.2),
         ),
         alignment: Alignment.center,
         child: Icon(
           isSki ? Icons.downhill_skiing_rounded : Icons.snowboarding_rounded,
-          color: const Color(0xFF2563EB),
+          color: context.pal.text,
           size: 25,
         ),
       );
@@ -260,10 +256,10 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                           post.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF111827),
+                            color: context.pal.text,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -274,7 +270,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade500,
+                          color: context.pal.sub,
                         ),
                       ),
                     ],
@@ -303,7 +299,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade600,
+                          color: context.pal.sub,
                         ),
                       ),
                     ],
@@ -315,7 +311,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: post.unreadCount > 0 ? Colors.black87 : Colors.grey.shade600,
+                      color: post.unreadCount > 0 ? context.pal.text : context.pal.sub,
                       fontWeight: post.unreadCount > 0 ? FontWeight.w600 : FontWeight.w400,
                     ),
                   ),
@@ -331,7 +327,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                   _formatRoomTime(activityTime),
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey.shade500,
+                    color: context.pal.sub,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -341,7 +337,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                     constraints: const BoxConstraints(minWidth: 21),
                     padding: const EdgeInsets.symmetric(horizontal: 6.5, vertical: 2.5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
+                      color: context.pal.danger,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
@@ -374,22 +370,22 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
+                color: context.pal.soft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.chat_bubble_outline_rounded,
                 size: 40,
-                color: Color(0xFF2563EB),
+                color: context.pal.acct,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               '참여 중인 대화방이 없어요',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: Colors.black87,
+                color: context.pal.text,
               ),
             ),
             const SizedBox(height: 6),
@@ -398,7 +394,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade600,
+                color: context.pal.sub,
                 height: 1.45,
               ),
             ),
@@ -408,8 +404,8 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
               icon: const Icon(Icons.arrow_back_rounded, size: 18),
               label: const Text('이전 화면으로 돌아가기'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF2563EB),
-                side: const BorderSide(color: Color(0xFF2563EB)),
+                foregroundColor: context.pal.acct,
+                side: BorderSide(color: context.pal.acct),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
               ),
