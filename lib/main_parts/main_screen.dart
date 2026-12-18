@@ -28,6 +28,14 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _hubSubTabIndex = widget.initialHubSubTab;
+    // 상단 매칭 띠를 누르면 같이타요 > 4인 파티 매칭 탭으로 이동
+    MatchProgressController.instance.onOpen = () {
+      if (!mounted) return;
+      setState(() {
+        _currentIndex = kTabRide;
+        _hubSubTabIndex = 1;
+      });
+    };
     // 🌐 실시간 모집글 스트림 구독 (실제 Firestore 데이터만 연동)
     _postsSubscription = AppFirebaseService.instance.streamRidePosts().listen((posts) {
       if (mounted) {
@@ -344,6 +352,11 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 매칭 탭이 열려 있으면 상단 띠를 숨기도록 알림 (빌드 중 알림을 피해 다음 프레임에)
+    final onMatchTab = _currentIndex == kTabRide && _hubSubTabIndex == 1;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      MatchProgressController.instance.matchTabActive.value = onMatchTab;
+    });
     final screens = [
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,

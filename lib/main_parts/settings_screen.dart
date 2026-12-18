@@ -1180,13 +1180,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
                             const SizedBox(height: 24),
 
-                            // 2. 화면 모드 (시스템 설정 / 라이트 / 다크)
-                            _buildSectionTitle('화면 모드'),
-                            const SizedBox(height: 8),
-                            const ThemeModePicker(),
-
-                            const SizedBox(height: 24),
-
                             // 3. 라이딩 프로필
                             _buildSectionTitle('라이딩 프로필'),
                             const SizedBox(height: 8),
@@ -1200,6 +1193,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                             _buildActivityDashboardCard(user),
                             const SizedBox(height: 10),
                             _buildBadgeCollectionCard(user),
+
+                            const SizedBox(height: 24),
+
+                            // 앱 설정 (화면 모드)
+                            _buildSectionTitle('앱 설정'),
+                            const SizedBox(height: 8),
+                            _buildAppSettingsCard(),
 
                             const SizedBox(height: 24),
 
@@ -1524,9 +1524,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
       children: [
-        _buildSectionTitle('화면 모드'),
+        _buildSectionTitle('앱 설정'),
         const SizedBox(height: 8),
-        const ThemeModePicker(),
+        _buildAppSettingsCard(),
         const SizedBox(height: 40),
         Column(
           children: [
@@ -1573,6 +1573,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildAppSettingsCard() {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: context.pal.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.pal.line, width: 1.2),
+      ),
+      child: const Material(type: MaterialType.transparency, child: ThemeModeMenuTile()),
     );
   }
 

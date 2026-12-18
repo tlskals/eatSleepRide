@@ -38,6 +38,7 @@ part 'main_parts/login_screen.dart';
 part 'main_parts/ride_post_detail.dart';
 part 'main_parts/chat_room.dart';
 part 'main_parts/write_ride_post.dart';
+part 'main_parts/match_progress.dart';
 
 /// 🏔️ 스키장 이름 정규화 비교 (예: "비발디파크 (홍천)" ⇔ "비발디", "하이원리조트 (정선)" ⇔ "하이원")
 bool isSameSkiResortName(String a, String b) {
@@ -109,6 +110,10 @@ class MyApp extends StatelessWidget {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: mode,
+        navigatorKey: gRootNavigatorKey,
+        navigatorObservers: [gRouteDepthObserver],
+        // 4인 파티 매칭 중이면 어느 화면에서든 맨 위에 진행 띠 표시
+        builder: (context, child) => MatchProgressOverlay(child: child ?? const SizedBox.shrink()),
         home: const MainScreen(),
       ),
     );

@@ -27,7 +27,8 @@ class AppLogoMark extends StatelessWidget {
         'assets/brand/logo_mark.png',
         width: size,
         height: size,
-        color: color ?? neon,
+        // 라이트: 앱 아이콘과 같은 네온 라임 · 다크: 테마 강조색(하늘색)
+        color: color ?? (Theme.of(context).brightness == Brightness.dark ? context.pal.acc : neon),
         filterQuality: FilterQuality.medium,
       ),
     );
@@ -36,7 +37,8 @@ class AppLogoMark extends StatelessWidget {
 
 /// 설정 > 화면 모드: 시스템 설정 / 라이트 / 다크
 class ThemeModePicker extends StatelessWidget {
-  const ThemeModePicker({super.key});
+  final ValueChanged<ThemeMode>? onSelected;
+  const ThemeModePicker({super.key, this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +58,7 @@ class ThemeModePicker extends StatelessWidget {
                 onTap: () {
                   HapticFeedback.selectionClick();
                   ThemeModeController.instance.set(m);
+                  onSelected?.call(m);
                 },
                 child: Column(
                   children: [
@@ -337,6 +340,70 @@ class AppBottomActionBar extends StatelessWidget {
                 : Text(label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+String themeModeLabel(ThemeMode m) => switch (m) {
+      ThemeMode.light => '라이트',
+      ThemeMode.dark => '다크',
+      ThemeMode.system => '시스템 설정',
+    };
+
+/// 설정 메뉴의 '화면 모드' 항목: 누르면 선택 시트가 열리고 고르면 바로 적용
+class ThemeModeMenuTile extends StatelessWidget {
+  const ThemeModeMenuTile({super.key});
+
+  void _openSheet(BuildContext context) {
+    final pal = context.pal;
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('화면 모드', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: pal.text)),
+              const SizedBox(height: 4),
+              Text('시스템 설정을 고르면 기기의 라이트/다크 설정을 따라가요.', style: TextStyle(fontSize: 13, color: pal.sub)),
+              const SizedBox(height: 16),
+              ThemeModePicker(
+                onSelected: (_) => Future.delayed(
+                  const Duration(milliseconds: 180),
+                  () {
+                    if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.instance.mode,
+      builder: (context, mode, _) => ListTile(
+        key: const ValueKey('settings_theme_mode_tile'),
+        leading: Icon(Icons.contrast_rounded, color: pal.acct),
+        title: const Text('화면 모드', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(themeModeLabel(mode), style: TextStyle(fontSize: 13, color: pal.sub, fontWeight: FontWeight.bold)),
+            Icon(Icons.chevron_right, size: 18, color: pal.sub),
+          ],
+        ),
+        onTap: () => _openSheet(context),
       ),
     );
   }

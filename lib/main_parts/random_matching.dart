@@ -10,7 +10,24 @@ class RandomMatchingView extends StatefulWidget {
   State<RandomMatchingView> createState() => _RandomMatchingViewState();
 }
 
-class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTickerProviderStateMixin {
+class _RandomMatchingViewState extends State<RandomMatchingView>
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  // 모집글 탭으로 넘어가도 매칭이 끊기지 않도록 화면 상태 유지
+  @override
+  bool get wantKeepAlive => true;
+
+  /// 앱 상단 매칭 띠에 현재 진행 상황 전달
+  void _publishProgress() {
+    MatchProgressController.instance.progress.value = _isMatching
+        ? MatchProgress(
+            resortName: _selectedResort.shortName,
+            elapsedSeconds: _elapsedSeconds,
+            count: _matchedCount,
+            isCustom: _currentIsCustomMatch,
+          )
+        : null;
+  }
+
   SkiResort _selectedResort = kSkiResorts.first;
   bool _isMatching = false;
   int _matchedCount = 1;
@@ -35,6 +52,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
   @override
   void initState() {
     super.initState();
+    MatchProgressController.instance.onCancel = () => _cancelMatching(leaveQueue: true);
     // 새벽 03:00 ~ 06:00 접속 시 야간 잔여 대기열 자동 플러시
     final now = DateTime.now();
     if (now.hour >= 3 && now.hour < 6) {
@@ -76,6 +94,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
 
   @override
   void dispose() {
+    MatchProgressController.instance.progress.value = null;
+    MatchProgressController.instance.onCancel = null;
     _tickerTimer?.cancel();
     _cooldownUiTimer?.cancel();
     _queueSubscription?.cancel();
@@ -836,6 +856,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
       _currentQueue.clear();
       _currentQueue.add(currentUser.nickname);
     });
+    _publishProgress();
 
     _tickerTimer?.cancel();
     _tickerTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
@@ -843,6 +864,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
       setState(() {
         _elapsedSeconds++;
       });
+      _publishProgress();
 
       final tickNow = DateTime.now();
       // 1) ⚡️ 새벽 03:00 정각 세션 종료 감지 시 강제 튕김 및 대기열 플러시
@@ -896,6 +918,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
         }
         _matchedCount = _currentQueue.length.clamp(1, 4);
       });
+      _publishProgress();
     });
 
     // 3. 나의 매칭 성사 상태 구독
@@ -1279,6 +1302,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
   }
 
   void _cancelMatching({bool leaveQueue = true}) {
+    MatchProgressController.instance.progress.value = null;
     _tickerTimer?.cancel();
     _queueSubscription?.cancel();
     _statusSubscription?.cancel();
@@ -1299,6 +1323,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_isMatching) {
       return _buildMatchingQueueView();
     }
