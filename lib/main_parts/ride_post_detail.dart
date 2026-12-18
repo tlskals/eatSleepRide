@@ -491,7 +491,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                       border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
                     ),
                     child: Text(
-                      '${mode.emoji} ${mode.label}',
+                      mode.label,
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.acc2),
                     ),
                   );

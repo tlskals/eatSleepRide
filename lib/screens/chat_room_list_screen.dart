@@ -189,12 +189,12 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
           border: Border.all(color: context.pal.acc2.withValues(alpha: 0.25), width: 1.2),
         ),
         alignment: Alignment.center,
-        child: Text(mode.emoji, style: const TextStyle(fontSize: 22)),
+        child: Icon(Icons.eco_rounded, color: context.pal.acc2, size: 22),
       );
     } else if (isRandom) {
       categoryLabel = '4인 파티';
       categoryColor = const Color(0xFFD97706);
-      categoryBg = const Color(0xFFFEF3C7);
+      categoryBg = context.pal.warnSoft;
       avatar = Container(
         width: 50,
         height: 50,
@@ -212,7 +212,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
     } else {
       categoryLabel = '같이타요';
       categoryColor = const Color(0xFF2563EB);
-      categoryBg = const Color(0xFFEFF6FF);
+      categoryBg = context.pal.soft;
       final isSki = post.discipline.contains('스키');
       avatar = Container(
         width: 50,

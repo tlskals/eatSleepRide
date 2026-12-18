@@ -226,6 +226,7 @@ void showWriteTypeSheet(BuildContext context, {String? initialResortName, VoidCa
   final pal = context.pal;
   showModalBottomSheet(
     context: context,
+    showDragHandle: true,
     builder: (ctx) {
       Widget option({
         required IconData icon,
@@ -520,7 +521,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? Colors.white : context.pal.text,
+              color: isSelected ? context.pal.on : context.pal.text,
             ),
           ),
           if (count > 0) ...[
@@ -528,7 +529,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white.withValues(alpha: 0.25) : context.pal.acct.withValues(alpha: 0.1),
+                color: isSelected ? context.pal.on.withValues(alpha: 0.2) : context.pal.acct.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -536,7 +537,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : context.pal.acct,
+                  color: isSelected ? context.pal.on : context.pal.acct,
                 ),
               ),
             ),
@@ -606,11 +607,11 @@ class _RidePostListViewState extends State<RidePostListView> {
 
     return Container(
       decoration: BoxDecoration(
-        color: context.pal.card,
+        color: context.pal.bg,
         border: Border(bottom: BorderSide(color: context.pal.line)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: 0.0),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),

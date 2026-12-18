@@ -82,7 +82,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
   }
 
   Widget _buildScheduleDayChips() {
-    const accent = Color(0xFF2563EB);
+    final accent = context.pal.acc;
     final today = _today;
     final selectedDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
     return SizedBox(
@@ -103,7 +103,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               decoration: BoxDecoration(
                 color: sel ? accent : context.pal.card,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: sel ? accent : Colors.grey.shade300, width: sel ? 1.5 : 1),
+                border: Border.all(color: sel ? accent : context.pal.line, width: sel ? 1.5 : 1),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -113,7 +113,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: sel ? Colors.white.withValues(alpha: 0.9) : context.pal.sub,
+                      color: sel ? context.pal.on.withValues(alpha: 0.85) : context.pal.sub,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -122,7 +122,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: sel ? Colors.white : context.pal.text,
+                      color: sel ? context.pal.on : context.pal.text,
                     ),
                   ),
                 ],

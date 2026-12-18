@@ -225,16 +225,9 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                         height: 50,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: context.pal.card,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: resort.themeColor.withValues(alpha: 0.25), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: resort.themeColor.withValues(alpha: 0.12),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                          border: Border.all(color: context.pal.line),
                         ),
                         child: Image.asset(
                           resort.logoAsset,
@@ -268,14 +261,9 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          resort.themeColor.withValues(alpha: 0.15),
-                          resort.themeColor.withValues(alpha: 0.04),
-                        ],
-                      ),
+                      color: context.pal.card,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: resort.themeColor.withValues(alpha: 0.2)),
+                      border: Border.all(color: context.pal.line),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -676,7 +664,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 decoration: BoxDecoration(
-                  color: context.pal.card,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: context.pal.line, width: 1),
                   boxShadow: [
@@ -753,20 +741,20 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                       final Color textColor;
                       if (hasLiveOpen) {
                         label = '오픈 ${live.openCount}/${live.totalCount}';
-                        bgColor = const Color(0xFFECFDF5);
-                        textColor = const Color(0xFF047857);
+                        bgColor = context.pal.soft;
+                        textColor = context.pal.acct;
                       } else if (live != null && live.isPreSeason) {
                         label = '오픈 준비중';
-                        bgColor = const Color(0xFFFFF7ED);
-                        textColor = const Color(0xFFC2410C);
+                        bgColor = context.pal.warnSoft;
+                        textColor = context.pal.warn;
                       } else if (hasLiveSlopes) {
                         label = '오픈 0/${live.totalCount}';
-                        bgColor = Colors.grey.shade100;
-                        textColor = Colors.grey.shade600;
+                        bgColor = context.pal.card2;
+                        textColor = context.pal.sub;
                       } else {
                         label = '오픈 미제공';
-                        bgColor = Colors.grey.shade100;
-                        textColor = Colors.grey.shade500;
+                        bgColor = context.pal.card2;
+                        textColor = context.pal.sub;
                       }
 
                       return Container(
@@ -822,6 +810,7 @@ class _LoungeSnowTodayCardState extends State<LoungeSnowTodayCard> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.85,
@@ -1999,11 +1988,11 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                       child: ChoiceChip(
                         label: Text('$sec ($count)'),
                         selected: isSelected,
-                        selectedColor: widget.resort.themeColor,
+                        selectedColor: context.pal.acc,
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected ? Colors.white : context.pal.text,
+                          color: isSelected ? context.pal.on : context.pal.text,
                         ),
                         visualDensity: VisualDensity.compact,
                         onSelected: (val) {

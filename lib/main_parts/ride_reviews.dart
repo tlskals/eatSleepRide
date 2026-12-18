@@ -969,7 +969,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
                             height: 22,
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(
-                              color: context.pal.card,
+                              color: Colors.white,
                               borderRadius: BorderRadius.circular(4),
                               border: Border.all(color: context.pal.line),
                             ),

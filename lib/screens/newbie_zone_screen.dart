@@ -258,7 +258,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                               color: context.pal.card,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(mode.emoji, style: const TextStyle(fontSize: 22)),
+                            child: Icon(Icons.eco_rounded, color: context.pal.acc2, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -442,88 +442,57 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
   }
 
   Widget _buildHeroBanner() {
+    final pal = context.pal;
+    Widget rule(IconData icon, String text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: pal.acc2),
+            const SizedBox(width: 4),
+            Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: pal.text)),
+          ],
+        );
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF047857), Color(0xFF0F766E)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF059669).withValues(alpha: 0.22),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        color: pal.soft2,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  '초보 환영 · 7일 사전 약속 가능',
-                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  '무료 · 성별언급 금지',
-                  style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 10.5, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
+          Text(
+            '입문자끼리, 또는 일일스승과',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pal.text, letterSpacing: -0.3),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '초보끼리 같이 연습하거나, 숙련자와 타며 조언을 받아요.',
+            style: TextStyle(fontSize: 12.5, color: pal.sub, height: 1.4),
           ),
           const SizedBox(height: 10),
-          const Text(
-            '혼자 넘어지기 무서운 입문자 모여라!\n일일스승 · 일일제자로 함께 성장해요',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16.5,
-              fontWeight: FontWeight.w800,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '초보끼리 으쌰으쌰 연습하거나, 숙련자와 함께 타며 따뜻한 조언과 격려를 나눠보세요.',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.88),
-              fontSize: 12,
-              height: 1.35,
-            ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              rule(Icons.volunteer_activism_rounded, '무료'),
+              rule(Icons.event_available_rounded, '7일 전부터 약속'),
+              rule(Icons.block_rounded, '성별 언급 금지'),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _buildQuickModeBtn(
-                  emoji: '🙋‍♂️',
                   label: '도움 요청하기',
+                  primary: true,
                   onTap: () => _openWriteNewbiePost(initialMode: 'mentee'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _buildQuickModeBtn(
-                  emoji: '🎓',
                   label: '일일스승 등록',
                   onTap: () => _openWriteNewbiePost(initialMode: 'mentor'),
                 ),
@@ -536,36 +505,25 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
   }
 
   Widget _buildQuickModeBtn({
-    required String emoji,
     required String label,
     required VoidCallback onTap,
+    bool primary = false,
   }) {
+    final pal = context.pal;
     return Material(
-      color: context.pal.card,
+      color: primary ? pal.acc2 : pal.card,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(emoji, style: const TextStyle(fontSize: 14)),
-              const SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: context.pal.acc2,
-                  ),
-                ),
-              ),
-            ],
+        child: Container(
+          height: 42,
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: primary ? pal.on2 : pal.text),
           ),
         ),
       ),
@@ -587,8 +545,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
         children: tabs.map((t) {
           final key = t.$1;
           final label = t.$2;
-          final emoji = t.$3;
-          final activeColor = t.$4;
+          final activeColor = context.pal.acc2;
           final isSelected = _selectedMode == key;
           final count = _getCountForMode(allPosts, key);
 
@@ -610,14 +567,12 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(emoji, style: const TextStyle(fontSize: 12.5)),
-                    const SizedBox(width: 3.5),
                     Text(
                       label,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : context.pal.text,
+                        color: isSelected ? context.pal.on2 : context.pal.text,
                       ),
                     ),
                     if (count > 0) ...[
@@ -635,7 +590,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : activeColor,
+                            color: isSelected ? context.pal.on2 : activeColor,
                           ),
                         ),
                       ),
@@ -793,16 +748,16 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFF1E293B) : context.pal.card,
+            color: selected ? context.pal.acc : context.pal.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? const Color(0xFF1E293B) : context.pal.line),
+            border: Border.all(color: selected ? context.pal.acc : context.pal.line),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              color: selected ? Colors.white : context.pal.text,
+              color: selected ? context.pal.on : context.pal.text,
             ),
           ),
         ),
@@ -857,7 +812,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                             border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
                           ),
                           child: Text(
-                            '${mode.emoji} ${mode.shortLabel}',
+                            mode.shortLabel,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -1403,7 +1358,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: context.pal.acc2,
-          content: Text('${modeInfo.emoji} 뉴비존 글이 등록되었습니다! (+50P 적립)'),
+          content: const Text('뉴비존 글이 등록됐어요. (+50P 적립)'),
         ),
       );
       Navigator.pop(context, true);
@@ -1607,7 +1562,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: sel ? Colors.white.withValues(alpha: 0.9) : context.pal.sub,
+                              color: sel ? context.pal.on2.withValues(alpha: 0.85) : context.pal.sub,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -1616,7 +1571,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                             style: TextStyle(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
-                              color: sel ? Colors.white : context.pal.text,
+                              color: sel ? context.pal.on2 : context.pal.text,
                             ),
                           ),
                         ],
@@ -1962,7 +1917,6 @@ Future<bool> showNewbieApplicationSheet({
   if (!ensureUserLoggedIn(context, actionName: '참여 신청서 작성')) return false;
   if (checkUserSanctionAndAlert(context)) return false;
 
-  final mode = getNewbieModeInfo(post.newbieMode);
   // 일일제자(mentee) 글에는 숙련자가 스승으로 지원, 일일스승(mentor)/뉴비끼리(buddy) 글에는 초보가 지원
   final bool applicantIsMentor = post.newbieMode == 'mentee';
 
@@ -2026,7 +1980,7 @@ Future<bool> showNewbieApplicationSheet({
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${mode.emoji} ${applicantIsMentor ?'일일스승 신청서': (post.newbieMode =='mentor'?'일일제자 신청서':'뉴비끼리 참여 신청서')}',
+                          '${applicantIsMentor ?'일일스승 신청서': (post.newbieMode =='mentor'?'일일제자 신청서':'뉴비끼리 참여 신청서')}',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.acc2),
                         ),
                       ),

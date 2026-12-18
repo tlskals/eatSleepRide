@@ -294,7 +294,7 @@ class AppTheme {
         backgroundColor: p.card,
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: p.card,
-        showDragHandle: true,
+        showDragHandle: false,
         dragHandleColor: p.line,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       ),

@@ -503,7 +503,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                         height: 24,
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: context.pal.card,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: context.pal.line),
                         ),
@@ -735,7 +735,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                              color: isSelected ? Colors.white : context.pal.text,
+                              color: isSelected ? context.pal.on : context.pal.text,
                             ),
                           ),
                           selected: isSelected,
@@ -1521,11 +1521,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   }
 
   Widget _buildLoggedOutView() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+      children: [
+        _buildSectionTitle('화면 모드'),
+        const SizedBox(height: 8),
+        const ThemeModePicker(),
+        const SizedBox(height: 40),
+        Column(
           children: [
             Container(
               padding: const EdgeInsets.all(20),
@@ -1569,7 +1572,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
