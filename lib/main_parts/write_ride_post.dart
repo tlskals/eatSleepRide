@@ -693,10 +693,10 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: _isAnonymous ? context.pal.soft : context.pal.card2,
+                color: context.pal.card,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _isAnonymous ? context.pal.acc : context.pal.line,
+                  color: context.pal.line,
                   width: 1.0,
                 ),
               ),
@@ -705,12 +705,12 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: _isAnonymous ? context.pal.acc : context.pal.card2,
+                      color: _isAnonymous ? context.pal.soft : context.pal.card2,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       _isAnonymous ? Icons.shield_rounded : Icons.person_outline_rounded,
-                      color: _isAnonymous ? context.pal.on : context.pal.sub,
+                      color: _isAnonymous ? context.pal.acct : context.pal.sub,
                       size: 18,
                     ),
                   ),

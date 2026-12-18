@@ -285,13 +285,14 @@ class AppTheme {
         thumbIcon: const WidgetStatePropertyAll(Icon(Icons.circle, color: Colors.transparent)),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : Colors.transparent),
-        checkColor: WidgetStateProperty.all(p.on),
+        // 체크박스·라디오 선택색은 라임(배경용)이 아니라 글자 강조색(라이트=검정, 다크=하늘색)
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acct : Colors.transparent),
+        checkColor: WidgetStateProperty.all(p.bg),
         side: BorderSide(color: p.sub, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acc : p.sub),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acct : p.sub),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: p.card,

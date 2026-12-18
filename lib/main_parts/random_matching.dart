@@ -1560,10 +1560,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                             Container(
                               padding: const EdgeInsets.all(2),
                               decoration: BoxDecoration(
-                                color: context.pal.acc,
+                                color: context.pal.acct,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(Icons.check, size: 12, color: context.pal.on),
+                              child: Icon(Icons.check, size: 12, color: context.pal.bg),
                             ),
                         ],
                       ),
