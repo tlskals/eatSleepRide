@@ -29,7 +29,6 @@ part 'main_parts/user_state.dart';
 part 'main_parts/reviews_and_reports.dart';
 part 'main_parts/resorts_and_weather.dart';
 part 'main_parts/main_screen.dart';
-part 'main_parts/home_screen.dart';
 part 'main_parts/ride_post_list.dart';
 part 'main_parts/random_matching.dart';
 part 'main_parts/ride_reviews.dart';

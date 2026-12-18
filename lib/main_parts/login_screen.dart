@@ -43,12 +43,12 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF1E3A8A),
+            backgroundColor: context.pal.text,
             content: Row(
               children: [
                 const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 8),
-                Text('${profile.providerDisplayName} 로그인 완료! 환영합니다 🎿'),
+                Text('${profile.providerDisplayName} 로그인 완료! 환영합니다'),
               ],
             ),
           ),
@@ -102,8 +102,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                child: const Center(
-                  child: Icon(Icons.downhill_skiing_rounded, color: Colors.white, size: 42),
+                child: Center(
+                  child: Icon(Icons.downhill_skiing_rounded, color: context.pal.on, size: 42),
                 ),
               ),
               const SizedBox(height: 20),
@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.blue.shade100,
+                  color: context.pal.acct,
                   height: 1.45,
                 ),
               ),
@@ -143,8 +143,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Checkbox(
                       value: _eulaAgreed,
-                      activeColor: const Color(0xFF2563EB),
-                      checkColor: Colors.white,
+                      activeColor: context.pal.acct,
+                      checkColor: context.pal.on,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                       onChanged: (val) {
                         setState(() {
@@ -172,9 +172,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
+                      child: Text(
                         '보기',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF93C5FD), decoration: TextDecoration.underline),
+                        style: TextStyle(fontSize: 11.5, color: context.pal.acct, decoration: TextDecoration.underline),
                       ),
                     ),
                   ],
@@ -209,8 +209,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 provider: SocialAuthProvider.apple,
                 title: 'Apple로 계속하기',
                 bgColor: Colors.white,
-                textColor: Colors.black,
-                iconWidget: const Icon(Icons.apple_rounded, color: Colors.black, size: 24),
+                textColor: context.pal.text,
+                iconWidget: Icon(Icons.apple_rounded, color: context.pal.text, size: 24),
               ),
               const SizedBox(height: 12),
 
@@ -239,11 +239,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       '로그인 시 이용약관(EULA) 및 개인정보 처리방침에 동의하게 됩니다.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, color: Colors.blue.shade100, height: 1.35),
+                      style: TextStyle(fontSize: 11, color: context.pal.acct, height: 1.35),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '⚠️ 부적절한 콘텐츠 및 악성 이용자는 무관용 원칙(Zero-Tolerance)에 따라 즉시 삭제 및 영구 이용 정지됩니다.',
+                      '부적절한 콘텐츠 및 악성 이용자는 무관용 원칙(Zero-Tolerance)에 따라 즉시 삭제 및 영구 이용 정지됩니다.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 10, color: Colors.amber.shade200, height: 1.35),
                     ),
@@ -253,24 +253,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         InkWell(
                           onTap: () => showAppTermsDialog(context),
-                          child: const Text(
+                          child: Text(
                             '이용약관(EULA) 보기',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF93C5FD),
+                              color: context.pal.acct,
                               decoration: TextDecoration.underline,
                               decorationColor: Color(0xFF93C5FD),
                             ),
                           ),
                         ),
-                        Text('  •  ', style: TextStyle(color: Colors.blue.shade300, fontSize: 10)),
+                        Text('•', style: TextStyle(color: Colors.blue.shade300, fontSize: 10)),
                         InkWell(
                           onTap: () => showAppPrivacyDialog(context),
-                          child: const Text(
+                          child: Text(
                             '개인정보 처리방침 보기',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Color(0xFF93C5FD),
+                              color: context.pal.acct,
                               decoration: TextDecoration.underline,
                               decorationColor: Color(0xFF93C5FD),
                             ),

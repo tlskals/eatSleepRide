@@ -96,6 +96,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warn: Color(0xFFF59E0B),
   );
 
+  /// 경고·오류 박스 배경과 테두리
+  Color get dangerSoft => danger.withValues(alpha: 0.10);
+  Color get dangerLine => danger.withValues(alpha: 0.35);
+  Color get warnSoft => warn.withValues(alpha: 0.12);
+
   @override
   AppPalette copyWith() => this;
 

@@ -182,7 +182,7 @@ class ResortWeather {
 
   static String _parseWttrDesc(String raw, int code) {
     final lower = raw.toLowerCase();
-    if (lower.contains('snow') || lower.contains('sleet') || lower.contains('blizzard') || lower.contains('ice')) return '눈 ❄️';
+    if (lower.contains('snow') || lower.contains('sleet') || lower.contains('blizzard') || lower.contains('ice')) return '눈';
     if (lower.contains('thunder')) return '뇌우';
     if (lower.contains('rain') || lower.contains('drizzle') || lower.contains('shower')) return '비';
     if (lower.contains('fog') || lower.contains('mist')) return '안개';
@@ -207,7 +207,7 @@ class ResortWeather {
     if (code == 0) return '맑음';
     if (code >= 1 && code <= 3) return '구름많음';
     if (code == 45 || code == 48) return '안개';
-    if (code >= 71 && code <= 77 || code == 85 || code == 86) return '눈 ❄️';
+    if (code >= 71 && code <= 77 || code == 85 || code == 86) return '눈';
     if (code >= 51 && code <= 67 || code >= 80 && code <= 82) return '비';
     if (code >= 95) return '뇌우';
     return '맑음';
@@ -343,8 +343,8 @@ class ChatMessage {
 
   /// 대화방 목록 미리보기·푸시 본문용 요약 텍스트
   String get previewText {
-    if (isImage) return text.isNotEmpty ? '📷 $text' : '📷 사진';
-    if (isVideo) return text.isNotEmpty ? '🎬 $text' : '🎬 동영상';
+    if (isImage) return text.isNotEmpty ? '사진 · $text' : '사진';
+    if (isVideo) return text.isNotEmpty ? '동영상 · $text' : '동영상';
     return text;
   }
 }

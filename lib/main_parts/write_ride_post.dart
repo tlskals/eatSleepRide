@@ -101,7 +101,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             child: Container(
               width: 72,
               decoration: BoxDecoration(
-                color: sel ? accent : Colors.white,
+                color: sel ? accent : context.pal.card,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: sel ? accent : Colors.grey.shade300, width: sel ? 1.5 : 1),
               ),
@@ -113,7 +113,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: sel ? Colors.white.withValues(alpha: 0.9) : Colors.grey.shade600,
+                      color: sel ? Colors.white.withValues(alpha: 0.9) : context.pal.sub,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -122,7 +122,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: sel ? Colors.white : Colors.black87,
+                      color: sel ? Colors.white : context.pal.text,
                     ),
                   ),
                 ],
@@ -163,8 +163,8 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('확인'),
@@ -180,7 +180,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.red.shade800,
-          content: Text('🚨 슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
+          content: Text('슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
         ),
       );
       return;
@@ -278,73 +278,62 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('같이타요 글쓰기'),
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          tooltip: '닫기',
+          onPressed: () => Navigator.maybePop(context),
+        ),
+        centerTitle: true,
+        title: const Text('일반 동행 글쓰기', style: TextStyle(fontSize: 16.5)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12.0),
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
+                minimumSize: const Size(0, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                shape: const StadiumBorder(),
               ),
               onPressed: _submit,
-              child: const Text('등록', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text('등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             ),
           ),
         ],
       ),
+      bottomNavigationBar: AppBottomActionBar(label: '모집글 등록', onPressed: _submit),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 🛡️ Apple Guideline 1.2: 안전 수칙 및 무관용(Zero-Tolerance) 원칙 고지 카드
-            Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFFCA5A5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // Apple Guideline 1.2: 이용약관·무관용 원칙 고지 (2.0: 한 줄 안내)
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              color: context.pal.card2,
+              borderColor: Colors.transparent,
+              radius: 12,
+              onTap: () => showAppTermsDialog(context),
+              child: Row(
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.shield_rounded, color: Color(0xFFDC2626), size: 18),
-                      SizedBox(width: 6),
-                      Text(
-                        '커뮤니티 안전 정책 및 무관용(Zero-Tolerance) 원칙',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF991B1B)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    '• 본 서비스는 만 19세(18+) 이상 성인 라이더 전용 커뮤니티입니다.\n'
-                    '• 부적절한 콘텐츠(욕설, 비방, 음란물, 불법 정보) 게시 시 사전 경고 없이 즉각 삭제 처리됩니다.\n'
-                    '• 악성 이용자는 무관용 원칙에 따라 24시간 이내 영구 퇴출(계정 이용 정지) 조치됩니다.\n'
-                    '• 게시글 등록 시 서비스 이용약관(EULA)에 동의한 것으로 간주됩니다.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D), height: 1.4),
-                  ),
-                  const SizedBox(height: 6),
-                  InkWell(
-                    onTap: () => showAppTermsDialog(context),
-                    child: const Text(
-                      '📜 서비스 이용약관(EULA) 전문 확인하기 >',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB), decoration: TextDecoration.underline),
+                  Icon(Icons.shield_outlined, size: 16, color: context.pal.sub),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      '만 19세 이상 · 욕설·비방·불법 정보는 즉시 삭제되고 계정이 정지돼요. 등록하면 이용약관에 동의한 것으로 봐요.',
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub, height: 1.4),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  Text('약관', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: context.pal.acct)),
                 ],
               ),
             ),
-            const Text('1. 스키장 선택', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 18),
+            const AppFormSectionTitle('1. 스키장'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(border: Border.all(color: context.pal.line), borderRadius: BorderRadius.circular(10)),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<SkiResort>(
                   isExpanded: true,
@@ -363,12 +352,12 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Text('2. 내가 탈 슬로프 선택', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                const AppFormSectionTitle('2. 내가 탈 슬로프'),
                 const SizedBox(width: 6),
-                Text('(다중 선택 가능)', style: TextStyle(fontSize: 12, color: Colors.blue.shade700, fontWeight: FontWeight.w500)),
+                Text('여러 개 선택', style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w500)),
                 if (_selectedSlopes.isNotEmpty) ...[
                   const Spacer(),
-                  Text('${_selectedSlopes.length}개 선택됨', style: const TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                  Text('${_selectedSlopes.length}개 선택됨', style: TextStyle(fontSize: 12, color: context.pal.acct, fontWeight: FontWeight.bold)),
                 ],
               ],
             ),
@@ -377,8 +366,8 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(10)),
-                child: const Text('스키장을 먼저 선택해주세요.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                decoration: BoxDecoration(color: context.pal.card2, borderRadius: BorderRadius.circular(10)),
+                child: Text('스키장을 먼저 선택해주세요.', style: TextStyle(color: context.pal.sub, fontSize: 13)),
               )
             else ...[
               // 구역별 세부 슬로프 선택 칩 리스트
@@ -391,7 +380,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('📍 $sec', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade800)),
+                        Text('$sec', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade800)),
                         const SizedBox(height: 4),
                         Wrap(
                           spacing: 6,
@@ -409,17 +398,17 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                  color: isSelected ? const Color(0xFF1E3A8A) : Colors.black87,
+                                  color: isSelected ? context.pal.text : context.pal.text,
                                 ),
                               ),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
+                              selectedColor: context.pal.acct.withValues(alpha: 0.15),
                               visualDensity: VisualDensity.compact,
                               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
                               checkmarkColor: const Color(0xFF2563EB),
                               side: BorderSide(
-                                color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                                color: isSelected ? context.pal.acct : context.pal.line,
                               ),
                               onSelected: (selected) {
                                 setState(() {
@@ -440,11 +429,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               }(),
             ],
             const SizedBox(height: 16),
-            const Text('3. 종목 및 스타일 선택', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const AppFormSectionTitle('3. 종목 · 스타일'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(border: Border.all(color: context.pal.line), borderRadius: BorderRadius.circular(10)),
               child: Column(
                 children: [
                   Row(
@@ -461,7 +450,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 6),
-                          const Text('스키:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                          Text('스키:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.acct)),
                           const Spacer(),
                           ..._skiStyles.map((style) {
                             return Padding(
@@ -482,7 +471,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Row(
                         children: [
                           const SizedBox(width: 6),
-                          const Text('보드:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2563EB))),
+                          Text('보드:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.pal.acct)),
                           const Spacer(),
                           ..._boardStyles.map((style) {
                             return Padding(
@@ -503,9 +492,9 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Text('4. 나의 실력', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                const AppFormSectionTitle('4. 나의 실력'),
                 const SizedBox(width: 6),
-                Text('(시즌권 연차 기준)', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                Text('(시즌권 연차 기준)', style: TextStyle(fontSize: 12, color: context.pal.sub)),
               ],
             ),
             const SizedBox(height: 6),
@@ -521,9 +510,9 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFF2563EB).withValues(alpha: 0.12) : Colors.white,
+                          color: isSelected ? context.pal.acct.withValues(alpha: 0.12) : context.pal.card,
                           border: Border.all(
-                            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                            color: isSelected ? context.pal.acct : context.pal.line,
                             width: isSelected ? 1.5 : 1.0,
                           ),
                           borderRadius: BorderRadius.circular(8),
@@ -549,11 +538,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               }).toList(),
             ),
             const SizedBox(height: 16),
-            const Text('5. 목적 설정', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const AppFormSectionTitle('5. 목적'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(border: Border.all(color: context.pal.line), borderRadius: BorderRadius.circular(10)),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: _purposes.map((purpose) {
@@ -569,7 +558,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                           Radio<String>(
                             value: purpose,
                             groupValue: _selectedPurpose,
-                            activeColor: const Color(0xFF2563EB),
+                            activeColor: context.pal.acct,
                             visualDensity: VisualDensity.compact,
                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             onChanged: (val) {
@@ -589,7 +578,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text('6. 일정 (오늘 ~ 7일 후) 및 시간대', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const AppFormSectionTitle('6. 일정 · 시간대 (오늘부터 7일 후까지)'),
             const SizedBox(height: 6),
             _buildScheduleDayChips(),
             const SizedBox(height: 10),
@@ -598,15 +587,15 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.pal.line),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.calendar_today_rounded, size: 16, color: Color(0xFF2563EB)),
+                      Icon(Icons.calendar_today_rounded, size: 16, color: context.pal.acct),
                       const SizedBox(width: 6),
-                      Text(formattedDate, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87)),
+                      Text(formattedDate, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.pal.text)),
                     ],
                   ),
                 ),
@@ -614,7 +603,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                    decoration: BoxDecoration(border: Border.all(color: Colors.grey.shade300), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(border: Border.all(color: context.pal.line), borderRadius: BorderRadius.circular(10)),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         isExpanded: true,
@@ -635,17 +624,17 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             Row(
               children: [
                 // 좁은 화면에서 칩 3개와 겹쳐 오른쪽으로 넘치지 않도록 안내 문구는 남는 폭만 사용
-                const Expanded(
+                Expanded(
                   child: Row(
                     children: [
-                      Text('7. 모집 인원', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                      const AppFormSectionTitle('7. 모집 인원'),
                       SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           '(본인 제외, 최대 3명)',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(fontSize: 12, color: context.pal.sub),
                         ),
                       ),
                     ],
@@ -659,10 +648,10 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                       child: ChoiceChip(
                         label: Text('$count명', style: const TextStyle(fontSize: 12.5)),
                         selected: isSelected,
-                        selectedColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
+                        selectedColor: context.pal.acct.withValues(alpha: 0.15),
                         visualDensity: VisualDensity.compact,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        side: BorderSide(color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300),
+                        side: BorderSide(color: isSelected ? context.pal.acct : context.pal.line),
                         onSelected: (selected) {
                           if (selected) setState(() => _selectedMemberCount = count);
                         },
@@ -673,16 +662,16 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('8. 제목 및 상세 설명', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const AppFormSectionTitle('8. 제목 · 설명'),
             const SizedBox(height: 6),
             TextField(
               controller: _titleController,
               decoration: InputDecoration(
                 hintText: '제목을 직접 입력해주세요',
-                hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
+                hintStyle: TextStyle(fontSize: 13.5, color: context.pal.sub),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.pal.line)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.pal.line)),
               ),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
@@ -692,23 +681,23 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: '간단한 라이딩 소개를 적어주세요. (구체적인 만남 위치/착장은 참여 승인 후 전용 대화방에서 조율합니다)',
-                hintStyle: TextStyle(fontSize: 12.5, color: Colors.grey.shade400),
+                hintStyle: TextStyle(fontSize: 12.5, color: context.pal.sub),
                 contentPadding: const EdgeInsets.all(12),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.pal.line)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.pal.line)),
               ),
               style: const TextStyle(fontSize: 13.5),
             ),
             const SizedBox(height: 16),
-            const Text('9. 익명 모드 설정', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+            const AppFormSectionTitle('9. 익명 모드'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: _isAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.06) : Colors.grey.shade50,
+                color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.06) : context.pal.card2,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: _isAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.3) : Colors.grey.shade300,
+                  color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.3) : context.pal.line,
                   width: _isAnonymous ? 1.5 : 1.0,
                 ),
               ),
@@ -717,12 +706,12 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: _isAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.15) : Colors.grey.shade200,
+                      color: _isAnonymous ? context.pal.acct.withValues(alpha: 0.15) : context.pal.card2,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       _isAnonymous ? Icons.shield_rounded : Icons.person_outline_rounded,
-                      color: _isAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade700,
+                      color: _isAnonymous ? context.pal.acct : context.pal.sub,
                       size: 18,
                     ),
                   ),
@@ -735,7 +724,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   ),
                   Switch.adaptive(
                     value: _isAnonymous,
-                    activeTrackColor: const Color(0xFF2563EB),
+                    activeTrackColor: context.pal.acct,
                     activeThumbColor: Colors.white,
                     onChanged: (val) {
                       setState(() {
@@ -747,9 +736,9 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               '* 익명 모드로 등록하더라도 고유 식별자(UID)를 통해 신고/차단 및 24시간 이내 운영자 무관용(Zero-Tolerance) 제재 조치가 엄격히 적용됩니다.',
-              style: TextStyle(fontSize: 11, color: Colors.grey, height: 1.3),
+              style: TextStyle(fontSize: 11, color: context.pal.sub, height: 1.3),
             ),
             const SizedBox(height: 32),
 
@@ -772,7 +761,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
             Radio<String>(
               value: value,
               groupValue: _selectedDiscipline,
-              activeColor: const Color(0xFF2563EB),
+              activeColor: context.pal.acct,
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               onChanged: (val) {
@@ -785,7 +774,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                color: isSelected ? const Color(0xFF2563EB) : Colors.black87,
+                color: isSelected ? context.pal.acct : context.pal.text,
               ),
             ),
           ],
@@ -802,11 +791,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
     return ChoiceChip(
       label: Text(label, style: const TextStyle(fontSize: 11.5)),
       selected: isSelected,
-      selectedColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
+      selectedColor: context.pal.acct.withValues(alpha: 0.15),
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-      side: BorderSide(color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300),
+      side: BorderSide(color: isSelected ? context.pal.acct : context.pal.line),
       onSelected: (_) => onSelected(),
     );
   }

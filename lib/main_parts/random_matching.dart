@@ -129,9 +129,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               ),
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               '직전 매칭에서 [다음에 하기]를 선택하셨거나 수락 없이 이탈하여, 반복 매칭 악용 방지를 위해 5분간 재매칭이 제한됩니다.\n\n앱을 종료 후 다시 실행해도 남은 제한 시간은 동일하게 유지됩니다.',
-              style: TextStyle(fontSize: 13, color: Colors.black87, height: 1.45),
+              style: TextStyle(fontSize: 13, color: context.pal.text, height: 1.45),
             ),
           ],
         ),
@@ -139,8 +139,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('확인'),
@@ -170,9 +170,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
+                  color: context.pal.dangerSoft,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.shade200),
+                  border: Border.all(color: context.pal.dangerLine),
                 ),
                 child: const Row(
                   children: [
@@ -188,16 +188,16 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 '무분별한 매칭 방지와 쾌적한 슬로프 만남을 위해 4인 슬로프 파티 매칭은 1일 2회로 운영됩니다.\n\n매일 자정(00:00)에 2회가 다시 충전됩니다.',
-                style: TextStyle(fontSize: 13, color: Colors.black87, height: 1.45),
+                style: TextStyle(fontSize: 13, color: context.pal.text, height: 1.45),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('닫기', style: TextStyle(color: Colors.grey)),
+              child: Text('닫기', style: TextStyle(color: context.pal.sub)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -206,8 +206,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 tabController.animateTo(0);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
+                backgroundColor: context.pal.acc,
+                foregroundColor: context.pal.on,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: const Text('일반 같이타요 글 보기'),
@@ -230,16 +230,16 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
             Text('심야 정설 및 휴장 시간', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           ],
         ),
-        content: const Text(
-          '새벽 03:00 ~ 06:00은 슬로프 정설 및 심야 휴장 시간입니다.\n\n안전한 라이딩을 위해 이 시간대에는 슬로프 파티 매칭이 제한됩니다. 오전 슬로프 오픈 시 다시 이용해 주세요 ⛷️',
-          style: TextStyle(fontSize: 13.5, color: Colors.black87, height: 1.45),
+        content: Text(
+          '새벽 03:00 ~ 06:00은 슬로프 정설 및 심야 휴장 시간입니다.\n\n안전한 라이딩을 위해 이 시간대에는 슬로프 파티 매칭이 제한됩니다. 오전 슬로프 오픈 시 다시 이용해 주세요',
+          style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.45),
         ),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('확인'),
@@ -268,16 +268,16 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
             Text('심야 운영 마감 (03:00)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
           ],
         ),
-        content: const Text(
-          '새벽 03:00 심야 슬로프 운영이 마감되어 모든 매칭 대기열이 종료되었습니다.\n\n매칭 기회는 차감되지 않으며, 오전 슬로프 오픈 시 다시 매칭에 참여하실 수 있습니다 ⛷️',
-          style: TextStyle(fontSize: 13.5, color: Colors.black87, height: 1.45),
+        content: Text(
+          '새벽 03:00 심야 슬로프 운영이 마감되어 모든 매칭 대기열이 종료되었습니다.\n\n매칭 기회는 차감되지 않으며, 오전 슬로프 오픈 시 다시 매칭에 참여하실 수 있습니다',
+          style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.45),
         ),
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('확인'),
@@ -317,7 +317,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
   void _showMatchingModeSelectionSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: context.pal.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -334,7 +334,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                     width: 38,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: context.pal.card2,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -345,10 +345,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                        color: context.pal.acct.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.groups_rounded, color: Color(0xFF2563EB), size: 24),
+                      child: Icon(Icons.groups_rounded, color: context.pal.acct, size: 24),
                     ),
                     const SizedBox(width: 12),
                     Column(
@@ -361,7 +361,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                         const SizedBox(height: 2),
                         Text(
                           '원하는 매칭 방식을 선택하세요',
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 12, color: context.pal.sub),
                         ),
                       ],
                     ),
@@ -381,17 +381,17 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                     decoration: BoxDecoration(
                       color: Colors.blue.shade50.withValues(alpha: 0.5),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.blue.shade200, width: 1.2),
+                      border: Border.all(color: context.pal.line, width: 1.2),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF2563EB),
+                            color: context.pal.acc,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 24),
+                          child: Icon(Icons.bolt_rounded, color: context.pal.on, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -400,30 +400,30 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             children: [
                               Row(
                                 children: [
-                                  const Text(
+                                  Text(
                                     '일반 매칭',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text),
                                   ),
                                   const SizedBox(width: 8),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB),
+                                      color: context.pal.acc,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Text('빠른 매칭', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                    child: Text('빠른 매칭', style: TextStyle(color: context.pal.on, fontSize: 10.5, fontWeight: FontWeight.bold)),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 '조건 없이 실시간 접속 중인 슬로프 라이더들과 가장 빠르게 4인 파티를 구성합니다.',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.3),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.3),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                        Icon(Icons.chevron_right_rounded, color: context.pal.sub),
                       ],
                     ),
                   ),
@@ -461,9 +461,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             children: [
                               Row(
                                 children: [
-                                  const Text(
+                                  Text(
                                     '조건 매칭',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text),
                                   ),
                                   const SizedBox(width: 8),
                                   Container(
@@ -479,12 +479,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                               const SizedBox(height: 4),
                               Text(
                                 '종목, 라이딩 레벨, 연령대를 설정하여 나와 딱 맞는 메이트들을 찾습니다.',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade700, height: 1.3),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.3),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+                        Icon(Icons.chevron_right_rounded, color: context.pal.sub),
                       ],
                     ),
                   ),
@@ -512,7 +512,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: context.pal.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -532,7 +532,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                           width: 38,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade300,
+                            color: context.pal.card2,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -559,7 +559,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                               const SizedBox(height: 2),
                               Text(
                                 '원하는 메이트의 조건을 지정하세요',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub),
                               ),
                             ],
                           ),
@@ -568,9 +568,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       const SizedBox(height: 20),
 
                       // 1. 종목 (단일 선택)
-                      const Text(
+                      Text(
                         '종목 (단일 선택)',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -580,16 +580,16 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
                               label: Text(
-                                disc == '스키' ? '스키 🎿' : (disc == '보드' ? '보드 🏂' : '상관없음'),
+                                disc == '스키' ? '스키' : (disc == '보드' ? '보드' : '상관없음'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                  color: isSelected ? Colors.white : Colors.black87,
+                                  color: isSelected ? Colors.white : context.pal.text,
                                 ),
                               ),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF2563EB),
-                              backgroundColor: Colors.grey.shade100,
+                              selectedColor: context.pal.acc,
+                              backgroundColor: context.pal.card2,
                               onSelected: (val) {
                                 if (val) {
                                   setModalState(() {
@@ -610,7 +610,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                           selectedDiscipline == '보드'
                               ? '보드 세부 스타일 (다중 선택)'
                               : '스키 세부 스타일 (다중 선택)',
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -624,12 +624,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                  color: isSelected ? Colors.white : Colors.black87,
+                                  color: isSelected ? Colors.white : context.pal.text,
                                 ),
                               ),
                               selected: isSelected,
-                              selectedColor: const Color(0xFF2563EB),
-                              backgroundColor: Colors.grey.shade100,
+                              selectedColor: context.pal.acc,
+                              backgroundColor: context.pal.card2,
                               checkmarkColor: Colors.white,
                               onSelected: (val) {
                                 setModalState(() {
@@ -655,9 +655,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       const SizedBox(height: 18),
 
                       // 2. 라이딩 레벨 (다중 선택 가능)
-                      const Text(
+                      Text(
                         '라이딩 레벨 (다중 선택 가능)',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -671,12 +671,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                color: isSelected ? Colors.white : Colors.black87,
+                                color: isSelected ? Colors.white : context.pal.text,
                               ),
                             ),
                             selected: isSelected,
-                            selectedColor: const Color(0xFF2563EB),
-                            backgroundColor: Colors.grey.shade100,
+                            selectedColor: context.pal.acc,
+                            backgroundColor: context.pal.card2,
                             checkmarkColor: Colors.white,
                             onSelected: (val) {
                               setModalState(() {
@@ -701,9 +701,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       const SizedBox(height: 18),
 
                       // 3. 연령대 (다중 선택 가능)
-                      const Text(
+                      Text(
                         '연령대 (다중 선택 가능)',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -717,12 +717,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                color: isSelected ? Colors.white : Colors.black87,
+                                color: isSelected ? Colors.white : context.pal.text,
                               ),
                             ),
                             selected: isSelected,
                             selectedColor: Colors.purple.shade600,
-                            backgroundColor: Colors.grey.shade100,
+                            backgroundColor: context.pal.card2,
                             checkmarkColor: Colors.white,
                             onSelected: (val) {
                               setModalState(() {
@@ -944,7 +944,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           homeResort: post.resortName,
           level: '중급',
           ageGroup: '20대',
-          preferredDiscipline: '보드 🏂',
+          preferredDiscipline: '보드',
           provider: uid.startsWith('apple') ? SocialAuthProvider.apple : SocialAuthProvider.kakao,
         );
         participantsList.add(prof);
@@ -965,13 +965,13 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                  color: context.pal.acct.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(Icons.groups_rounded, color: Color(0xFF2563EB), size: 24),
+                child: Icon(Icons.groups_rounded, color: context.pal.acct, size: 24),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -982,7 +982,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                     SizedBox(height: 2),
                     Text(
                       '대화방 입장 전 함께할 라이더를 확인하세요',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                     ),
                   ],
                 ),
@@ -998,22 +998,22 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: post.isCustomMatch ? Colors.purple.shade50 : Colors.blue.shade50,
+                    color: post.isCustomMatch ? context.pal.card2 : context.pal.soft,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: post.isCustomMatch ? Colors.purple.shade200 : Colors.blue.shade100),
+                    border: Border.all(color: post.isCustomMatch ? Colors.purple.shade200 : context.pal.line),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         post.isCustomMatch ? Icons.tune_rounded : Icons.downhill_skiing_rounded,
-                        color: post.isCustomMatch ? Colors.purple.shade700 : Colors.blue.shade700,
+                        color: post.isCustomMatch ? Colors.purple.shade700 : context.pal.acct,
                         size: 16,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           post.isCustomMatch
-                              ? '[${post.resortName}] 맞춤 조건 파티 매칭 완료 🎯'
+                              ? '[${post.resortName}] 맞춤 조건 파티 매칭 완료'
                               : '[${post.resortName}] 동일 스키장 실시간 동행 파티',
                           style: TextStyle(
                             fontSize: 11.5,
@@ -1027,9 +1027,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 ),
                 const SizedBox(height: 14),
 
-                const Text(
+                Text(
                   '함께할 라이더 프로필',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.pal.text),
                 ),
                 const SizedBox(height: 8),
 
@@ -1044,20 +1044,20 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isMe ? const Color(0xFF2563EB).withValues(alpha: 0.05) : Colors.grey.shade50,
+                      color: isMe ? context.pal.acct.withValues(alpha: 0.05) : context.pal.card2,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isMe ? const Color(0xFF2563EB).withValues(alpha: 0.3) : Colors.grey.shade200,
+                        color: isMe ? context.pal.acct.withValues(alpha: 0.3) : context.pal.line,
                       ),
                     ),
                     child: Row(
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: isMe ? const Color(0xFF2563EB) : Colors.indigo.shade400,
+                          backgroundColor: isMe ? context.pal.acc : Colors.indigo.shade400,
                           child: Text(
                             rider.nickname.isNotEmpty ? rider.nickname.characters.first : '?',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                            style: TextStyle(color: context.pal.on, fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1073,7 +1073,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.bold,
-                                        color: isMe ? const Color(0xFF2563EB) : Colors.black87,
+                                        color: isMe ? context.pal.acct : context.pal.text,
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -1083,10 +1083,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB),
+                                        color: context.pal.acc,
                                         borderRadius: BorderRadius.circular(4),
                                       ),
-                                      child: const Text('나', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                                      child: Text('나', style: TextStyle(color: context.pal.on, fontSize: 9, fontWeight: FontWeight.bold)),
                                     ),
                                   ],
                                 ],
@@ -1099,20 +1099,20 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                     decoration: BoxDecoration(
-                                      color: Colors.blue.shade50,
+                                      color: context.pal.soft,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: Colors.blue.shade200, width: 0.8),
+                                      border: Border.all(color: context.pal.line, width: 0.8),
                                     ),
                                     child: Text(
                                       '${rider.preferredDiscipline} • ${rider.level}',
-                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.blue.shade800),
+                                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: context.pal.acct),
                                     ),
                                   ),
                                   if (showAgeBadge)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                                       decoration: BoxDecoration(
-                                        color: Colors.purple.shade50,
+                                        color: context.pal.card2,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(color: Colors.purple.shade200, width: 0.8),
                                       ),
@@ -1135,7 +1135,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade50,
+                    color: context.pal.warnSoft,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: Colors.amber.shade200),
                   ),
@@ -1174,13 +1174,13 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           backgroundColor: Colors.orange.shade900,
-                          content: const Text('⏱️ 파티 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
+                          content: const Text('파티 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
                         ),
                       );
                     },
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.grey.shade700,
-                      side: BorderSide(color: Colors.grey.shade300),
+                      foregroundColor: context.pal.sub,
+                      side: BorderSide(color: context.pal.line),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -1203,8 +1203,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2563EB),
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.pal.acc,
+                      foregroundColor: context.pal.on,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1243,21 +1243,21 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '대기 시간이 초과되어 매칭이 종료되었습니다.',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
               ),
               const SizedBox(height: 8),
               Text(
                 '15분 동안 [${targetResort.shortName}] 대기 인원(4명)이 모이지 않아 안전하게 대기열에서 퇴장되었습니다.\n\n동일한 스키장으로 바로 다시 매칭을 시작하시겠습니까?',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700, height: 1.4),
+                style: TextStyle(fontSize: 13, color: context.pal.sub, height: 1.4),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('닫기', style: TextStyle(color: Colors.grey)),
+              child: Text('닫기', style: TextStyle(color: context.pal.sub)),
             ),
             ElevatedButton(
               onPressed: () {
@@ -1266,8 +1266,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 _startMatching();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
+                backgroundColor: context.pal.acc,
+                foregroundColor: context.pal.on,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
               child: const Text('재매칭'),
@@ -1370,8 +1370,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       ),
                       child: Text(
                         isInCooldown
-                            ? '페널티 $cdMm:$cdSs ⏱️'
-                            : (hasTicket ? '1일 2회 가능 ($gDailyRandomMatchRemaining/2) 🟢' : '오늘 기회 소진 🔴'),
+                            ? '페널티 $cdMm:$cdSs'
+                            : (hasTicket ? '1일 2회 가능 ($gDailyRandomMatchRemaining/2)' : '오늘 기회 소진'),
                         style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -1401,9 +1401,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.pal.card,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.2), width: 1.5),
+              border: Border.all(color: context.pal.acct.withValues(alpha: 0.2), width: 1.5),
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF2563EB).withValues(alpha: 0.08),
@@ -1421,9 +1421,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       height: 44,
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.pal.card,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: context.pal.line),
                       ),
                       child: Image.asset(
                         _selectedResort.logoAsset,
@@ -1440,20 +1440,20 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             children: [
                               Text(
                                 _selectedResort.shortName,
-                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text),
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 _selectedResort.region,
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub),
                               ),
                             ],
                           ),
                           const SizedBox(height: 2),
                           Text(
                             isInCooldown
-                                ? '⏱️ 매칭 제한 페널티 적용 중 ($cdMm:$cdSs 남음)'
-                                : (hasTicket ? '⚡️ 오늘 남은 매칭 기회: $gDailyRandomMatchRemaining회' : '🔒 오늘 매칭 기회를 모두 사용했습니다'),
+                                ? '매칭 제한 페널티 적용 중 ($cdMm:$cdSs 남음)'
+                                : (hasTicket ? '오늘 남은 매칭 기회: $gDailyRandomMatchRemaining회' : '오늘 매칭 기회를 모두 사용했습니다'),
                             style: TextStyle(
                               fontSize: 12,
                               color: isInCooldown
@@ -1474,8 +1474,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   child: ElevatedButton(
                     onPressed: _onMatchingButtonPressed,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: (hasTicket && !isInCooldown) ? const Color(0xFF2563EB) : Colors.grey.shade400,
-                      foregroundColor: Colors.white,
+                      backgroundColor: (hasTicket && !isInCooldown) ? context.pal.acc : context.pal.line,
+                      foregroundColor: context.pal.on,
                       elevation: 2,
                       shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.3),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -1508,14 +1508,14 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           // 스키장 변경/선택 타이틀
           Row(
             children: [
-              const Text(
+              Text(
                 '스키장 변경',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text),
               ),
               const SizedBox(width: 8),
               Text(
                 '다른 스키장으로 매칭하려면 터치하세요',
-                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade500),
+                style: TextStyle(fontSize: 12.5, color: context.pal.sub),
               ),
             ],
           ),
@@ -1546,10 +1546,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF2563EB).withValues(alpha: 0.06) : Colors.white,
+                    color: isSelected ? context.pal.acct.withValues(alpha: 0.06) : context.pal.card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade200,
+                      color: isSelected ? context.pal.acct : context.pal.line,
                       width: isSelected ? 2.2 : 1.2,
                     ),
                     boxShadow: isSelected
@@ -1573,9 +1573,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             height: 40,
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.pal.card,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade100),
+                              border: Border.all(color: context.pal.line),
                             ),
                             child: Image.asset(
                               resort.logoAsset,
@@ -1586,11 +1586,11 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                           if (isSelected)
                             Container(
                               padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF2563EB),
+                              decoration: BoxDecoration(
+                                color: context.pal.acc,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.check, size: 12, color: Colors.white),
+                              child: Icon(Icons.check, size: 12, color: context.pal.on),
                             ),
                         ],
                       ),
@@ -1600,14 +1600,14 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                          color: isSelected ? const Color(0xFF2563EB) : Colors.black87,
+                          color: isSelected ? context.pal.acct : context.pal.text,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
                         resort.region.split(' ').last,
-                        style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+                        style: TextStyle(fontSize: 10, color: context.pal.sub),
                         maxLines: 1,
                       ),
                     ],
@@ -1637,15 +1637,15 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+              color: context.pal.acct.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               '${_selectedResort.shortName} 대기열 탐색 중 ($minutes:$seconds)',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF2563EB),
+                color: context.pal.acct,
               ),
             ),
           ),
@@ -1653,21 +1653,21 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: _currentIsCustomMatch ? Colors.purple.shade50 : Colors.blue.shade50,
+              color: _currentIsCustomMatch ? context.pal.card2 : context.pal.soft,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: _currentIsCustomMatch ? Colors.purple.shade200 : Colors.blue.shade200,
+                color: _currentIsCustomMatch ? Colors.purple.shade200 : context.pal.line,
                 width: 0.8,
               ),
             ),
             child: Text(
               _currentIsCustomMatch
-                  ? '🎯 맞춤 조건: $_currentFilterDiscipline${_currentFilterStyles.contains("상관없음") ? "" : "(${_currentFilterStyles.join("/")})"} • ${_currentFilterLevels.join(", ")} • ${_currentFilterAgeGroups.join(", ")}'
-                  : '⚡ 일반 빠른 매칭 모드',
+                  ? '맞춤 조건: $_currentFilterDiscipline${_currentFilterStyles.contains("상관없음") ? "" : "(${_currentFilterStyles.join("/")})"} • ${_currentFilterLevels.join(", ")} • ${_currentFilterAgeGroups.join(", ")}'
+                  : '일반 빠른 매칭 모드',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
-                color: _currentIsCustomMatch ? Colors.purple.shade800 : Colors.blue.shade800,
+                color: _currentIsCustomMatch ? Colors.purple.shade800 : context.pal.acct,
               ),
             ),
           ),
@@ -1681,8 +1681,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
               height: 140,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3), width: 3),
+                color: context.pal.card,
+                border: Border.all(color: context.pal.acct.withValues(alpha: 0.3), width: 3),
                 boxShadow: [
                   BoxShadow(
                     color: const Color(0xFF2563EB).withValues(alpha: 0.2),
@@ -1696,7 +1696,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 child: Image.asset(
                   _selectedResort.logoAsset,
                   fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Icon(_selectedResort.icon, size: 50, color: const Color(0xFF2563EB)),
+                  errorBuilder: (context, error, stackTrace) => Icon(_selectedResort.icon, size: 50, color: context.pal.acct),
                 ),
               ),
             ),
@@ -1706,16 +1706,16 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
           // 매칭 인원 카운트
           Text(
             '$_matchedCount / 4명 모임',
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.black87),
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: context.pal.text),
           ),
           const SizedBox(height: 6),
           Text(
             _matchedCount == 4
-                ? '🎉 4인 파티 매칭 완료! 프로필 확인 창이 열립니다...'
+                ? '4인 파티 매칭 완료! 프로필 확인 창이 열립니다...'
                 : '실시간 접속 중인 ${_selectedResort.shortName} 슬로프 메이트를 찾는 중...',
             style: TextStyle(
               fontSize: 14,
-              color: _matchedCount == 4 ? Colors.green.shade700 : Colors.grey.shade600,
+              color: _matchedCount == 4 ? context.pal.acc2 : context.pal.sub,
               fontWeight: _matchedCount == 4 ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -1731,10 +1731,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 decoration: BoxDecoration(
-                  color: isFilled ? Colors.white : Colors.grey.shade50,
+                  color: isFilled ? context.pal.card : context.pal.card2,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isFilled ? const Color(0xFF2563EB).withValues(alpha: 0.4) : Colors.grey.shade200,
+                    color: isFilled ? context.pal.acct.withValues(alpha: 0.4) : context.pal.line,
                     width: isFilled ? 1.5 : 1,
                   ),
                   boxShadow: isFilled
@@ -1751,10 +1751,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   children: [
                     CircleAvatar(
                       radius: 18,
-                      backgroundColor: isFilled ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                      backgroundColor: isFilled ? context.pal.acc : context.pal.card2,
                       child: Icon(
                         isFilled ? Icons.person_rounded : Icons.hourglass_empty_rounded,
-                        color: Colors.white,
+                        color: context.pal.on,
                         size: 18,
                       ),
                     ),
@@ -1765,7 +1765,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: isFilled ? Colors.black87 : Colors.grey.shade400,
+                          color: isFilled ? context.pal.text : context.pal.sub,
                         ),
                       ),
                     ),
@@ -1773,19 +1773,19 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.green.shade50,
+                          color: context.pal.soft2,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '참여완료',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green.shade700),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.acc2),
                         ),
                       )
                     else
-                      const SizedBox(
+                      SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: context.pal.acct),
                       ),
                   ],
                 ),

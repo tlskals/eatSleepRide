@@ -167,9 +167,9 @@ class _MainScreenState extends State<MainScreen> {
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.shield_rounded, color: Color(0xFF2563EB), size: 24),
+                Icon(Icons.shield_rounded, color: context.pal.acct, size: 24),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text('커뮤니티 안전 정책 & EULA 동의', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
@@ -184,9 +184,9 @@ class _MainScreenState extends State<MainScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: context.pal.dangerSoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                      border: Border.all(color: context.pal.dangerLine),
                     ),
                     child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,19 +210,19 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     '1. 1터치 즉시 신고 및 차단 시스템 운영\n'
                     '2. 실시간 비속어 및 유해 링크 자동 필터링\n'
                     '3. 접수된 모든 신고는 24시간 이내 관리자 신속 검토 및 조치\n'
                     '4. 차단한 사용자의 모든 콘텐츠는 화면에서 즉시 영구 배제',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: Colors.black87),
+                    style: TextStyle(fontSize: 12, height: 1.5, color: context.pal.text),
                   ),
                   const SizedBox(height: 12),
                   InkWell(
                     onTap: () => showAppTermsDialog(context),
-                    child: const Text(
-                      '📜 서비스 이용약관(EULA) 전문 확인하기 >',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF2563EB), decoration: TextDecoration.underline),
+                    child: Text(
+                      '서비스 이용약관(EULA) 전문 확인하기 >',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.acct, decoration: TextDecoration.underline),
                     ),
                   ),
                 ],
@@ -238,8 +238,8 @@ class _MainScreenState extends State<MainScreen> {
                     if (ctx.mounted) Navigator.pop(ctx);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.pal.acc,
+                    foregroundColor: context.pal.on,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   child: const Text('동의하고 시작하기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -261,7 +261,7 @@ class _MainScreenState extends State<MainScreen> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          backgroundColor: const Color(0xFF1E3A8A),
+          backgroundColor: context.pal.text,
           content: Row(
             children: [
               Container(
@@ -284,7 +284,7 @@ class _MainScreenState extends State<MainScreen> {
                     ),
                     Text(
                       '설질 파우더 포인트 +10P 적립 (현재 보유: ${gCurrentUser?.snowPoints ?? 0}P)',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFDBFE)),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.acct),
                     ),
                   ],
                 ),

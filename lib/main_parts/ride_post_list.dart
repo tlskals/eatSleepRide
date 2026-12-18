@@ -394,7 +394,7 @@ class _RidePostListViewState extends State<RidePostListView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -407,7 +407,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: context.pal.text,
                   content: Text('\'$nickname\' 님을 차단했습니다. 목록에서 즉시 숨김 처리되었습니다.'),
                 ),
               );
@@ -439,7 +439,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               const SizedBox(height: 12),
               ListTile(
                 title: const Text('전체 종목 보기'),
-                trailing: _selectedDiscipline == '전체' ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB)) : null,
+                trailing: _selectedDiscipline == '전체' ? Icon(Icons.check_rounded, color: context.pal.acct) : null,
                 onTap: () {
                   setState(() => _selectedDiscipline = '전체');
                   Navigator.pop(context);
@@ -448,7 +448,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               ListTile(
                 leading: const Text('🎿', style: TextStyle(fontSize: 22)),
                 title: const Text('스키 (인터스키, 프리스키)'),
-                trailing: _selectedDiscipline == '스키' ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB)) : null,
+                trailing: _selectedDiscipline == '스키' ? Icon(Icons.check_rounded, color: context.pal.acct) : null,
                 onTap: () {
                   setState(() => _selectedDiscipline = '스키');
                   Navigator.pop(context);
@@ -457,7 +457,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               ListTile(
                 leading: const Text('🏂', style: TextStyle(fontSize: 22)),
                 title: const Text('스노보드 (라이딩, 트릭, 파크)'),
-                trailing: _selectedDiscipline == '스노보드' ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB)) : null,
+                trailing: _selectedDiscipline == '스노보드' ? Icon(Icons.check_rounded, color: context.pal.acct) : null,
                 onTap: () {
                   setState(() => _selectedDiscipline = '스노보드');
                   Navigator.pop(context);
@@ -487,7 +487,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                 final isSelected = _selectedTimeSlot == slot;
                 return ListTile(
                   title: Text(slot == '전체' ? '전체 시간대' : slot),
-                  trailing: isSelected ? const Icon(Icons.check_rounded, color: Color(0xFF2563EB)) : null,
+                  trailing: isSelected ? Icon(Icons.check_rounded, color: context.pal.acct) : null,
                   onTap: () {
                     setState(() => _selectedTimeSlot = slot);
                     Navigator.pop(context);
@@ -520,7 +520,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-              color: isSelected ? Colors.white : Colors.black87,
+              color: isSelected ? Colors.white : context.pal.text,
             ),
           ),
           if (count > 0) ...[
@@ -528,7 +528,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white.withValues(alpha: 0.25) : const Color(0xFF2563EB).withValues(alpha: 0.1),
+                color: isSelected ? Colors.white.withValues(alpha: 0.25) : context.pal.acct.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
@@ -536,20 +536,20 @@ class _RidePostListViewState extends State<RidePostListView> {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : const Color(0xFF2563EB),
+                  color: isSelected ? Colors.white : context.pal.acct,
                 ),
               ),
             ),
           ],
         ],
       ),
-      backgroundColor: Colors.grey.shade100,
-      selectedColor: const Color(0xFF2563EB),
+      backgroundColor: context.pal.card2,
+      selectedColor: context.pal.acc,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+          color: isSelected ? context.pal.acct : context.pal.line,
           width: isSelected ? 1.5 : 1,
         ),
       ),
@@ -572,10 +572,10 @@ class _RidePostListViewState extends State<RidePostListView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB).withValues(alpha: 0.12) : Colors.grey.shade100,
+          color: isSelected ? context.pal.acct.withValues(alpha: 0.12) : context.pal.card2,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade300,
+            color: isSelected ? context.pal.acct : context.pal.line,
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -589,7 +589,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade800,
+                color: isSelected ? context.pal.acct : context.pal.text,
               ),
             ),
             const SizedBox(width: 2),
@@ -606,8 +606,8 @@ class _RidePostListViewState extends State<RidePostListView> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+        color: context.pal.card,
+        border: Border(bottom: BorderSide(color: context.pal.line)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -626,23 +626,23 @@ class _RidePostListViewState extends State<RidePostListView> {
               child: Container(
                 height: 40,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: context.pal.card2,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+                  border: Border.all(color: context.pal.acct.withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
                     const SizedBox(width: 10),
-                    const Icon(Icons.search_rounded, size: 18, color: Color(0xFF2563EB)),
+                    Icon(Icons.search_rounded, size: 18, color: context.pal.acct),
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
                         controller: _searchController,
                         autofocus: true,
                         style: const TextStyle(fontSize: 13),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: '슬로프(5번, 레인보우), 스타일, 닉네임 검색',
-                          hintStyle: TextStyle(fontSize: 12.5, color: Colors.grey),
+                          hintStyle: TextStyle(fontSize: 12.5, color: context.pal.sub),
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -656,7 +656,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                     ),
                     if (_searchKeyword.isNotEmpty)
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, size: 16, color: Colors.grey),
+                        icon: Icon(Icons.close_rounded, size: 16, color: context.pal.sub),
                         onPressed: () {
                           _searchController.clear();
                           setState(() {
@@ -665,7 +665,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                         },
                       ),
                     IconButton(
-                      icon: const Icon(Icons.arrow_upward_rounded, size: 16, color: Colors.grey),
+                      icon: Icon(Icons.arrow_upward_rounded, size: 16, color: context.pal.sub),
                       onPressed: () {
                         setState(() {
                           _isSearchOpen = false;
@@ -708,7 +708,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                 children: [
                   // 종목 필터 (전체 / 🎿 스키 / 🏂 스노보드)
                   _buildSubFilterChip(
-                    label: _selectedDiscipline == '전체' ? '종목 전체' : _selectedDiscipline == '스키' ? '🎿 스키' : '🏂 스노보드',
+                    label: _selectedDiscipline == '전체' ? '종목 전체' : _selectedDiscipline == '스키' ? '스키' : '스노보드',
                     isSelected: _selectedDiscipline != '전체',
                     icon: Icons.snowboarding_rounded,
                     onTap: _showDisciplineFilterDialog,
@@ -722,19 +722,19 @@ class _RidePostListViewState extends State<RidePostListView> {
                     avatar: Icon(
                       _onlyRecruiting ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                       size: 14,
-                      color: _onlyRecruiting ? Colors.white : Colors.grey.shade600,
+                      color: _onlyRecruiting ? Colors.white : context.pal.sub,
                     ),
                     label: const Text('모집 중만', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     labelStyle: TextStyle(
-                      color: _onlyRecruiting ? Colors.white : Colors.grey.shade800,
+                      color: _onlyRecruiting ? Colors.white : context.pal.text,
                     ),
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: context.pal.card2,
                     selectedColor: const Color(0xFF16A34A),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
-                        color: _onlyRecruiting ? Colors.transparent : Colors.grey.shade300,
+                        color: _onlyRecruiting ? Colors.transparent : context.pal.line,
                       ),
                     ),
                     onSelected: (val) {
@@ -765,13 +765,13 @@ class _RidePostListViewState extends State<RidePostListView> {
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                       decoration: BoxDecoration(
                         color: _isSearchOpen || _searchKeyword.isNotEmpty
-                            ? const Color(0xFF2563EB).withValues(alpha: 0.12)
-                            : Colors.grey.shade100,
+                            ? context.pal.acct.withValues(alpha: 0.12)
+                            : context.pal.card2,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: _isSearchOpen || _searchKeyword.isNotEmpty
-                              ? const Color(0xFF2563EB)
-                              : Colors.grey.shade300,
+                              ? context.pal.acct
+                              : context.pal.line,
                         ),
                       ),
                       child: Row(
@@ -781,14 +781,14 @@ class _RidePostListViewState extends State<RidePostListView> {
                             Icons.search_rounded,
                             size: 14,
                             color: _isSearchOpen || _searchKeyword.isNotEmpty
-                                ? const Color(0xFF2563EB)
-                                : Colors.grey.shade700,
+                                ? context.pal.acct
+                                : context.pal.sub,
                           ),
                           if (_searchKeyword.isNotEmpty) ...[
                             const SizedBox(width: 4),
                             Text(
                               '\'$_searchKeyword\'',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: context.pal.acct),
                             ),
                           ],
                         ],
@@ -804,9 +804,9 @@ class _RidePostListViewState extends State<RidePostListView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade50,
+                          color: context.pal.dangerSoft,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.red.shade200),
+                          border: Border.all(color: context.pal.dangerLine),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -844,13 +844,13 @@ class _RidePostListViewState extends State<RidePostListView> {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                color: context.pal.acct.withValues(alpha: 0.08),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 hasFilter ? Icons.filter_list_off_rounded : Icons.snowboarding_rounded,
                 size: 48,
-                color: const Color(0xFF2563EB),
+                color: context.pal.acct,
               ),
             ),
             const SizedBox(height: 16),
@@ -858,7 +858,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               hasFilter
                   ? (resortName != '전체' ? '\'$resortName\'에 등록된 모집글이 없습니다' : '선택한 조건의 모집글이 없습니다')
                   : '등록된 같이타요 모집글이 없습니다',
-              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: Colors.black87),
+              style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold, color: context.pal.text),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -869,7 +869,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                       : '필터를 변경하거나 첫 번째 모집글을 올려보세요!')
                   : '내가 원하는 스키장과 시간대를 정해\n첫 번째 슬로프 메이트 모집글을 올려보세요!',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Colors.grey, height: 1.4),
+              style: TextStyle(fontSize: 13, color: context.pal.sub, height: 1.4),
             ),
             const SizedBox(height: 20),
             Row(
@@ -879,8 +879,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                   OutlinedButton.icon(
                     onPressed: _resetFilters,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.grey.shade800,
-                      side: BorderSide(color: Colors.grey.shade400),
+                      foregroundColor: context.pal.text,
+                      side: BorderSide(color: context.pal.line),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
@@ -896,8 +896,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                     onPostCreated: () => setState(() {}),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.pal.acc,
+                    foregroundColor: context.pal.on,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -1073,12 +1073,12 @@ class _RidePostListViewState extends State<RidePostListView> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                      color: context.pal.acct.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       post.resortName.split(' ')[0],
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.acct),
                     ),
                   ),
                   const SizedBox(width: 5),
@@ -1086,12 +1086,12 @@ class _RidePostListViewState extends State<RidePostListView> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: context.pal.card2,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         '${post.discipline}(${post.style}) • ${post.skillLevel}',
-                        style: TextStyle(fontSize: 11, color: Colors.grey.shade800, fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 11, color: context.pal.text, fontWeight: FontWeight.w500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1102,27 +1102,27 @@ class _RidePostListViewState extends State<RidePostListView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.15),
+                        color: context.pal.acct.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text('내가 쓴 글', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                      child: Text('내가 쓴 글', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
                     )
                   else if (post.isJoined)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.15),
+                        color: context.pal.acc2.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green)),
+                      child: Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acc2)),
                     ),
                   const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
-                      color: post.isFull ? Colors.red.shade50 : Colors.green.shade50,
+                      color: post.isFull ? context.pal.dangerSoft : context.pal.soft2,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: post.isFull ? Colors.red.shade200 : Colors.green.shade200),
+                      border: Border.all(color: post.isFull ? context.pal.dangerLine : context.pal.acc2),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1139,15 +1139,15 @@ class _RidePostListViewState extends State<RidePostListView> {
                   if (!post.isMyPost) ...[
                     const SizedBox(width: 1),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert, size: 18, color: Colors.grey),
+                      icon: Icon(Icons.more_vert, size: 18, color: context.pal.sub),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'hide',
                           child: Row(
                             children: [
-                              Icon(Icons.visibility_off_outlined, size: 16, color: Colors.black87),
+                              Icon(Icons.visibility_off_outlined, size: 16, color: context.pal.text),
                               SizedBox(width: 8),
                               Text('이 글 피드에서 즉시 숨기기', style: TextStyle(fontSize: 13)),
                             ],
@@ -1180,8 +1180,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                             hideContentPermanently(post.id);
                           });
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              backgroundColor: Color(0xFF1E3A8A),
+                            SnackBar(
+                              backgroundColor: context.pal.text,
                               content: Text('게시글이 회원님의 피드에서 즉시 숨김(삭제) 처리되었습니다.'),
                             ),
                           );
@@ -1225,9 +1225,9 @@ class _RidePostListViewState extends State<RidePostListView> {
                                 additionalDetails: details,
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  backgroundColor: Color(0xFF1E3A8A),
-                                  content: Text('🚨 신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
+                                SnackBar(
+                                  backgroundColor: context.pal.text,
+                                  content: Text('신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
                                 ),
                               );
                             },
@@ -1246,13 +1246,13 @@ class _RidePostListViewState extends State<RidePostListView> {
               const SizedBox(height: 4),
               Text(
                 '슬로프: ${post.slopes.join(', ')}',
-                style: TextStyle(fontSize: 12.5, color: Colors.blue.shade700, fontWeight: FontWeight.w500),
+                style: TextStyle(fontSize: 12.5, color: context.pal.acct, fontWeight: FontWeight.w500),
               ),
               const SizedBox(height: 8),
               if (post.content.isNotEmpty)
                 Text(
                   post.content,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 13, color: context.pal.sub),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1261,7 +1261,7 @@ class _RidePostListViewState extends State<RidePostListView> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  const Icon(Icons.access_time_rounded, size: 14, color: Colors.grey),
+                  Icon(Icons.access_time_rounded, size: 14, color: context.pal.sub),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Row(
@@ -1269,7 +1269,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                         Flexible(
                           child: Text(
                             '${post.dateText} ${post.timeSlot} • ${post.authorName}',
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            style: TextStyle(fontSize: 12, color: context.pal.sub),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1279,10 +1279,10 @@ class _RidePostListViewState extends State<RidePostListView> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                              color: context.pal.acct.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: const Text('익명', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                            child: Text('익명', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: context.pal.acct)),
                           ),
                         ],
                       ],
@@ -1293,15 +1293,15 @@ class _RidePostListViewState extends State<RidePostListView> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                       decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
+                        color: context.pal.warnSoft,
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: Colors.amber.shade300),
                       ),
-                      child: const Text('⚡ 끌올', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
+                      child: const Text('끌올', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFB45309))),
                     ),
                     const SizedBox(width: 6),
                   ],
-                  const Text('상세보기 >', style: TextStyle(fontSize: 12, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                  Text('상세보기 >', style: TextStyle(fontSize: 12, color: context.pal.acct, fontWeight: FontWeight.bold)),
                 ],
               ),
             ],

@@ -256,3 +256,75 @@ class AppChip extends StatelessWidget {
     );
   }
 }
+
+/// 글쓰기 폼 섹션 제목: "3. 종목 · 스타일 (여러 개 선택)" → 번호는 흐리게, 괄호는 작은 안내로
+class AppFormSectionTitle extends StatelessWidget {
+  final String text;
+  const AppFormSectionTitle(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final m = RegExp(r'^(\d+)\.\s*([^(]*?)\s*(?:\((.*)\))?$').firstMatch(text.trim());
+    final num = m?.group(1);
+    final title = m?.group(2) ?? text;
+    final hint = m?.group(3);
+    return Text.rich(
+      TextSpan(children: [
+        if (num != null)
+          TextSpan(text: '$num  ', style: TextStyle(color: pal.sub, fontWeight: FontWeight.w800)),
+        TextSpan(text: title),
+        if (hint != null && hint.isNotEmpty)
+          TextSpan(
+            text: '  $hint',
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: pal.sub),
+          ),
+      ]),
+      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: pal.text),
+    );
+  }
+}
+
+/// 글쓰기 화면 하단 고정 등록 버튼
+class AppBottomActionBar extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final Color? color;
+  final Color? onColor;
+  const AppBottomActionBar({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.loading = false,
+    this.color,
+    this.onColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return Container(
+      decoration: BoxDecoration(color: pal.bg, border: Border(top: BorderSide(color: pal.line))),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: color ?? pal.acc,
+              foregroundColor: onColor ?? pal.on,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: loading ? null : onPressed,
+            child: loading
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: onColor ?? pal.on))
+                : Text(label, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ),
+    );
+  }
+}

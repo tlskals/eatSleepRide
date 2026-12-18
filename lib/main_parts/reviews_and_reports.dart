@@ -374,7 +374,7 @@ bool checkUserSanctionAndAlert(BuildContext context) {
             const SizedBox(height: 12),
             Text(
               '회원님의 계정은 커뮤니티 이용 가이드라인 위반(${user.sanctionReason ?? "규정 위반"})으로 인해 현재 일시 제한 중입니다.\n\n• 제한 기간: ${user.sanctionCount == 1 ? "24시간" : (user.sanctionCount == 2 ? "72시간" : "144시간")}\n• 제한 항목: 모집글 작성, 댓글 등록, 파티 매칭 참여\n\n깨끗하고 안전한 슬로프 매칭을 위해 협조 부탁드립니다.',
-              style: const TextStyle(fontSize: 13, color: Colors.black87, height: 1.45),
+              style: TextStyle(fontSize: 13, color: context.pal.text, height: 1.45),
             ),
           ],
         ),
@@ -382,8 +382,8 @@ bool checkUserSanctionAndAlert(BuildContext context) {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('확인'),
@@ -417,7 +417,7 @@ void showReportContentDialog({
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: context.pal.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -437,7 +437,7 @@ void showReportContentDialog({
                         width: 38,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
+                          color: context.pal.card2,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -448,7 +448,7 @@ void showReportContentDialog({
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
+                            color: context.pal.dangerSoft,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(Icons.flag_rounded, color: Colors.red.shade600, size: 24),
@@ -465,7 +465,7 @@ void showReportContentDialog({
                               const SizedBox(height: 2),
                               Text(
                                 '대상: $targetAuthor',
-                                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ],
@@ -474,9 +474,9 @@ void showReportContentDialog({
                       ],
                     ),
                     const SizedBox(height: 18),
-                    const Text(
+                    Text(
                       '신고 유형 선택 (공정 검증 기준 적용)',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                     ),
                     const SizedBox(height: 8),
 
@@ -493,10 +493,10 @@ void showReportContentDialog({
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFF2563EB).withValues(alpha: 0.05) : Colors.grey.shade50,
+                            color: isSelected ? context.pal.acct.withValues(alpha: 0.05) : context.pal.card2,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade200,
+                              color: isSelected ? context.pal.acct : context.pal.line,
                               width: isSelected ? 1.5 : 1,
                             ),
                           ),
@@ -516,7 +516,7 @@ void showReportContentDialog({
                                             style: TextStyle(
                                               fontSize: 13.5,
                                               fontWeight: FontWeight.bold,
-                                              color: isSelected ? const Color(0xFF2563EB) : Colors.black87,
+                                              color: isSelected ? context.pal.acct : context.pal.text,
                                             ),
                                             overflow: TextOverflow.ellipsis,
                                           ),
@@ -538,14 +538,14 @@ void showReportContentDialog({
                                     const SizedBox(height: 2),
                                     Text(
                                       cat.description,
-                                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                      style: TextStyle(fontSize: 11, color: context.pal.sub),
                                     ),
                                   ],
                                 ),
                               ),
                               Icon(
                                 isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                                color: isSelected ? const Color(0xFF2563EB) : Colors.grey.shade400,
+                                color: isSelected ? context.pal.acct : context.pal.sub,
                                 size: 20,
                               ),
                             ],
@@ -562,19 +562,19 @@ void showReportContentDialog({
                       style: const TextStyle(fontSize: 13),
                       decoration: InputDecoration(
                         hintText: '구체적인 피해 내용이나 정황을 적어주세요 (선택 사항)',
-                        hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                        hintStyle: TextStyle(fontSize: 12, color: context.pal.sub),
                         contentPadding: const EdgeInsets.all(12),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
+                          borderSide: BorderSide(color: context.pal.line),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade200),
+                          borderSide: BorderSide(color: context.pal.line),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFF2563EB)),
+                          borderSide: BorderSide(color: context.pal.acct),
                         ),
                       ),
                     ),
@@ -583,9 +583,9 @@ void showReportContentDialog({
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: context.pal.card2,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: context.pal.line),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -606,7 +606,7 @@ void showReportContentDialog({
                             '• 욕설 및 광고는 텍스트 자동 검증을 거쳐 1회 즉시 위반으로 처리됩니다.\n'
                             '• 노쇼/잠수는 고의성 확인을 위해 3회 누적 시 위반으로 처리됩니다.\n'
                             '• 타인을 음해하기 위한 허위 신고 적발 시 신고자 본인의 계정 이용이 제한될 수 있습니다.',
-                            style: TextStyle(fontSize: 11, color: Colors.grey.shade700, height: 1.45),
+                            style: TextStyle(fontSize: 11, color: context.pal.sub, height: 1.45),
                           ),
                         ],
                       ),
@@ -621,9 +621,9 @@ void showReportContentDialog({
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              side: BorderSide(color: Colors.grey.shade300),
+                              side: BorderSide(color: context.pal.line),
                             ),
-                            child: const Text('취소', style: TextStyle(color: Colors.black87, fontWeight: FontWeight.w600)),
+                            child: Text('취소', style: TextStyle(color: context.pal.text, fontWeight: FontWeight.w600)),
                           ),
                         ),
                         const SizedBox(width: 10),

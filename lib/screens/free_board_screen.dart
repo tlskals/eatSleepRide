@@ -61,10 +61,10 @@ class FreePost {
 String formatFreeBoardCount(int n) {
   if (n >= 10000) {
     final v = n / 10000;
-    return '${v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceAll('.0', '')}만';
+    return '${v >= 10 ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceAll('.0','')}만';
   }
   if (n >= 1000) {
-    return '${(n / 1000).toStringAsFixed(1).replaceAll('.0', '')}천';
+    return '${(n / 1000).toStringAsFixed(1).replaceAll('.0','')}천';
   }
   return '$n';
 }
@@ -339,12 +339,12 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.pal.bg,
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'free_board_write_fab',
         onPressed: _openWriteScreen,
-        backgroundColor: const Color(0xFF2563EB),
-        foregroundColor: Colors.white,
+        backgroundColor: context.pal.acc,
+        foregroundColor: context.pal.on,
         icon: const Icon(Icons.edit_rounded, size: 19),
         label: const Text('글쓰기', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
@@ -377,25 +377,25 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.pal.card,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.grey.shade200),
+                          border: Border.all(color: context.pal.line),
                         ),
                         child: Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                                color: context.pal.acct.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(Icons.photo_camera_outlined, color: Color(0xFF2563EB), size: 18),
+                              child: Icon(Icons.photo_camera_outlined, color: context.pal.acct, size: 18),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 '슬로프 인증샷, 장비 이야기, 시즌 잡담을 자유롭게 나눠보세요! (사진 최대 3장 첨부 가능)',
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700, height: 1.35),
+                                style: TextStyle(fontSize: 12.5, color: context.pal.sub, height: 1.35),
                               ),
                             ),
                           ],
@@ -412,21 +412,21 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.forum_outlined, size: 48, color: Colors.grey.shade300),
+                              Icon(Icons.forum_outlined, size: 48, color: context.pal.sub),
                               const SizedBox(height: 12),
                               Text(
                                 '아직 등록된 게시글이 없어요',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.grey.shade700,
+                                  color: context.pal.sub,
                                 ),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 '오늘의 슬로프 사진이나 라이딩 이야기로\n자유게시판 첫 글을 남겨보세요!',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 13, color: Colors.grey.shade500, height: 1.45),
+                                style: TextStyle(fontSize: 13, color: context.pal.sub, height: 1.45),
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
@@ -434,8 +434,8 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                                 icon: const Icon(Icons.edit_rounded, size: 17),
                                 label: const Text('첫 글 작성하기', style: TextStyle(fontWeight: FontWeight.bold)),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF2563EB),
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: context.pal.acc,
+                                  foregroundColor: context.pal.on,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                                 ),
@@ -468,10 +468,10 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
-      color: Colors.white,
+      color: context.pal.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200, width: 1.1),
+        side: BorderSide(color: context.pal.line, width: 1.1),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -494,12 +494,12 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                   CircleAvatar(
                     radius: 12,
                     backgroundColor: post.isAnonymous
-                        ? Colors.grey.shade200
-                        : const Color(0xFF2563EB).withValues(alpha: 0.12),
+                        ? context.pal.card2
+                        : context.pal.acct.withValues(alpha: 0.12),
                     child: Icon(
                       post.isAnonymous ? Icons.visibility_off_rounded : Icons.person_rounded,
                       size: 14,
-                      color: post.isAnonymous ? Colors.grey.shade600 : const Color(0xFF2563EB),
+                      color: post.isAnonymous ? context.pal.sub : context.pal.acct,
                     ),
                   ),
                   const SizedBox(width: 7),
@@ -509,7 +509,7 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                       style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.grey.shade800,
+                        color: context.pal.text,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -518,43 +518,43 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                   const SizedBox(width: 6),
                   Text(
                     '· ${formatFreeBoardTimeAgo(post.createdAt)}',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
+                    style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                   ),
                   const Spacer(),
                   if (post.imageUrls.isNotEmpty) ...[
-                    Icon(Icons.photo_outlined, size: 14, color: Colors.grey.shade500),
+                    Icon(Icons.photo_outlined, size: 14, color: context.pal.sub),
                     const SizedBox(width: 3),
                     Text(
                       '${post.imageUrls.length}',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(width: 10),
                   ],
-                  Icon(Icons.visibility_outlined, size: 14, color: Colors.grey.shade500),
+                  Icon(Icons.visibility_outlined, size: 14, color: context.pal.sub),
                   const SizedBox(width: 3),
                   Text(
                     formatFreeBoardCount(post.viewCount),
                     key: ValueKey('free_post_view_count_${post.id}'),
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: 10),
                   Icon(
                     post.isLikedByMe ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                     size: 14,
-                    color: post.isLikedByMe ? const Color(0xFFEF4444) : Colors.grey.shade500,
+                    color: post.isLikedByMe ? const Color(0xFFEF4444) : context.pal.sub,
                   ),
                   const SizedBox(width: 3),
                   Text(
                     formatFreeBoardCount(post.likeCount),
                     key: ValueKey('free_post_like_count_${post.id}'),
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: 10),
-                  Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.grey.shade500),
+                  Icon(Icons.chat_bubble_outline_rounded, size: 14, color: context.pal.sub),
                   const SizedBox(width: 3),
                   Text(
                     '${post.commentCount}',
-                    style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -563,10 +563,10 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
               // 제목
               Text(
                 post.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black87,
+                  color: context.pal.text,
                   height: 1.3,
                 ),
                 maxLines: 1,
@@ -577,7 +577,7 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
               // 본문 미리보기
               Text(
                 post.content,
-                style: TextStyle(fontSize: 13.5, color: Colors.grey.shade700, height: 1.45),
+                style: TextStyle(fontSize: 13.5, color: context.pal.sub, height: 1.45),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -602,8 +602,8 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
                           errorBuilder: (_, _, _) => Container(
                             width: 92,
                             height: 92,
-                            color: Colors.grey.shade200,
-                            child: Icon(Icons.broken_image_outlined, color: Colors.grey.shade400),
+                            color: context.pal.card2,
+                            child: Icon(Icons.broken_image_outlined, color: context.pal.sub),
                           ),
                         ),
                       );
@@ -721,7 +721,7 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
         final photo = _photos[i];
         final url = await AppFirebaseService.instance.uploadFreeBoardImageBytes(
           photo.bytes,
-          'photo_${i}_${photo.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '')}',
+          'photo_${i}_${photo.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'),'')}',
         );
         if (url != null && url.isNotEmpty) {
           uploadedUrls.add(url);
@@ -747,9 +747,9 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Color(0xFF059669),
-          content: Text('게시글이 등록되었습니다! 💬'),
+        SnackBar(
+          backgroundColor: context.pal.acc2,
+          content: Text('게시글이 등록되었습니다!'),
         ),
       );
       Navigator.pop(context, true);
@@ -765,13 +765,12 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.pal.card,
       appBar: AppBar(
-        backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
+        title: Text(
           '자유게시판 글쓰기',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Colors.black87),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: context.pal.text),
         ),
         actions: [
           Padding(
@@ -779,17 +778,17 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
             child: TextButton(
               onPressed: _isSubmitting ? null : _submit,
               style: TextButton.styleFrom(
-                backgroundColor: const Color(0xFF2563EB),
-                foregroundColor: Colors.white,
+                backgroundColor: context.pal.acc,
+                foregroundColor: context.pal.on,
                 disabledBackgroundColor: Colors.grey.shade300,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               ),
               child: _isSubmitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(strokeWidth: 2, color: context.pal.on),
                     )
                   : const Text('등록', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
             ),
@@ -808,14 +807,14 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
                 hintText: '제목을 입력하세요',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontWeight: FontWeight.w500),
+                hintStyle: TextStyle(color: context.pal.sub, fontWeight: FontWeight.w500),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: context.pal.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  borderSide: BorderSide(color: context.pal.acct, width: 1.5),
                 ),
                 counterText: '',
               ),
@@ -830,14 +829,14 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
               style: const TextStyle(fontSize: 14.5, height: 1.5),
               decoration: InputDecoration(
                 hintText: '슬로프 후기, 장비 질문, 시즌 소식 등 자유롭게 이야기를 나눠보세요.\n(비속어, 광고, 불법 유료 강습 홍보는 자동 차단됩니다.)',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.5, height: 1.45),
+                hintStyle: TextStyle(color: context.pal.sub, fontSize: 13.5, height: 1.45),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
+                  borderSide: BorderSide(color: context.pal.line),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                  borderSide: BorderSide(color: context.pal.acct, width: 1.5),
                 ),
               ),
             ),
@@ -849,15 +848,15 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
               children: [
                 Text(
                   '사진 첨부 (${_photos.length}/$_maxPhotos)',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                 ),
                 OutlinedButton.icon(
                   onPressed: (_isSubmitting || _photos.length >= _maxPhotos) ? null : _pickImages,
                   icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
                   label: const Text('사진 추가', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF2563EB),
-                    side: const BorderSide(color: Color(0xFF2563EB)),
+                    foregroundColor: context.pal.acct,
+                    side: BorderSide(color: context.pal.acct),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   ),
@@ -913,9 +912,9 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
             // 익명 작성 옵션
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: context.pal.bg,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: context.pal.line),
               ),
               // 배경색 상자 안에서도 눌림 효과가 보이도록 투명 Material로 감쌈 (Flutter 3.50 검사)
               child: Material(
@@ -923,7 +922,7 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
                 child: SwitchListTile(
                 secondary: const Icon(Icons.visibility_off_outlined, color: Color(0xFF475569)),
                 title: const Text('익명으로 작성하기', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                subtitle: const Text('닉네임 대신 "익명의라이더"로 표시됩니다', style: TextStyle(fontSize: 11.5, color: Colors.grey)),
+                subtitle: Text('닉네임 대신 "익명의라이더"로 표시됩니다', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
                 value: _isAnonymous,
                 activeThumbColor: const Color(0xFF2563EB),
                 onChanged: _isSubmitting ? null : (val) => setState(() => _isAnonymous = val),
@@ -1041,9 +1040,9 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     const likeColor = Color(0xFFEF4444);
     return Center(
       child: Material(
-        color: _liked ? likeColor.withValues(alpha: 0.08) : Colors.white,
+        color: _liked ? likeColor.withValues(alpha: 0.08) : context.pal.card,
         shape: StadiumBorder(
-          side: BorderSide(color: _liked ? likeColor.withValues(alpha: 0.45) : Colors.grey.shade300, width: 1.2),
+          side: BorderSide(color: _liked ? likeColor.withValues(alpha: 0.45) : context.pal.line, width: 1.2),
         ),
         child: InkWell(
           key: const ValueKey('free_post_like_button'),
@@ -1061,7 +1060,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                     _liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                     key: ValueKey(_liked),
                     size: 20,
-                    color: _liked ? likeColor : Colors.grey.shade600,
+                    color: _liked ? likeColor : context.pal.sub,
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -1071,7 +1070,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: _liked ? likeColor : Colors.grey.shade700,
+                    color: _liked ? likeColor : context.pal.sub,
                   ),
                 ),
               ],
@@ -1228,14 +1227,14 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('신고 사유를 선택해 주세요. 누적 3회 신고 시 자동 블라인드 처리됩니다.', style: TextStyle(fontSize: 12.5, color: Colors.grey)),
+              Text('신고 사유를 선택해 주세요. 누적 3회 신고 시 자동 블라인드 처리됩니다.', style: TextStyle(fontSize: 12.5, color: context.pal.sub)),
               const SizedBox(height: 10),
               ...reasons.map((r) => ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(
                       selectedReason == r ? Icons.radio_button_checked : Icons.radio_button_off,
-                      color: selectedReason == r ? Colors.red.shade600 : Colors.grey,
+                      color: selectedReason == r ? Colors.red.shade600 : context.pal.sub,
                       size: 20,
                     ),
                     title: Text(r, style: const TextStyle(fontSize: 13.5)),
@@ -1322,17 +1321,17 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: context.pal.card2,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.pal.line),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 15, color: Colors.grey.shade500),
+          Icon(Icons.info_outline_rounded, size: 15, color: context.pal.sub),
           const SizedBox(width: 6),
           Text(
             '삭제된 댓글입니다.',
-            style: TextStyle(fontSize: 12.5, color: Colors.grey.shade500, fontStyle: FontStyle.italic),
+            style: TextStyle(fontSize: 12.5, color: context.pal.sub, fontStyle: FontStyle.italic),
           ),
         ],
       ),
@@ -1349,12 +1348,12 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isReplyingTarget
-            ? const Color(0xFFEFF6FF)
+            ? context.pal.soft
             : (isReply ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC)),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isReplyingTarget
-              ? const Color(0xFF2563EB)
+              ? context.pal.acct
               : (isReply ? const Color(0xFFE2E8F0) : Colors.grey.shade200),
           width: isReplyingTarget ? 1.3 : 1.0,
         ),
@@ -1370,7 +1369,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                 child: Row(
                   children: [
                     if (isReply) ...[
-                      Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Colors.grey.shade500),
+                      Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: context.pal.sub),
                       const SizedBox(width: 4),
                     ],
                     Flexible(
@@ -1386,19 +1385,19 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF2563EB).withValues(alpha: 0.12),
+                          color: context.pal.acct.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text(
+                        child: Text(
                           '작성자',
-                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB)),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct),
                         ),
                       ),
                     ],
                     const SizedBox(width: 6),
                     Text(
                       formatFreeBoardTimeAgo(c.createdAt),
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      style: TextStyle(fontSize: 11, color: context.pal.sub),
                     ),
                   ],
                 ),
@@ -1413,7 +1412,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: isReplyingTarget ? const Color(0xFF2563EB) : Colors.grey.shade600,
+                      color: isReplyingTarget ? context.pal.acct : context.pal.sub,
                     ),
                   ),
                 ),
@@ -1432,7 +1431,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
               else
                 GestureDetector(
                   onTap: () => _confirmBlockAuthor(c.authorUid, c.displayAuthorName),
-                  child: Text('차단', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500)),
+                  child: Text('차단', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
                 ),
             ],
           ),
@@ -1441,13 +1440,13 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
             padding: EdgeInsets.only(left: isReply ? 19 : 0),
             child: Text.rich(
               TextSpan(
-                style: TextStyle(fontSize: 13.5, color: Colors.grey.shade800, height: 1.4),
+                style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.4),
                 children: [
                   if (isReply && c.replyToAuthorName != null && c.replyToAuthorName!.isNotEmpty)
                     TextSpan(
-                      text: '@${c.replyToAuthorName} ',
-                      style: const TextStyle(
-                        color: Color(0xFF2563EB),
+                      text: '@${c.replyToAuthorName}',
+                      style: TextStyle(
+                        color: context.pal.acct,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1466,11 +1465,10 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     final post = widget.post;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.pal.card,
       appBar: AppBar(
-        backgroundColor: Colors.white,
         elevation: 0,
-        title: const Text('자유게시판', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: Colors.black87)),
+        title: Text('자유게시판', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: context.pal.text)),
         actions: [
           if (post.isMine)
             IconButton(
@@ -1488,8 +1486,8 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                 }
               },
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'report', child: Text('🚨 게시글 신고하기')),
-                PopupMenuItem(value: 'block', child: Text('🚫 작성자 차단하기')),
+                PopupMenuItem(value: 'report', child: Text('게시글 신고하기')),
+                PopupMenuItem(value: 'block', child: Text('작성자 차단하기')),
               ],
             ),
         ],
@@ -1508,12 +1506,12 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                       CircleAvatar(
                         radius: 17,
                         backgroundColor: post.isAnonymous
-                            ? Colors.grey.shade200
-                            : const Color(0xFF2563EB).withValues(alpha: 0.12),
+                            ? context.pal.card2
+                            : context.pal.acct.withValues(alpha: 0.12),
                         child: Icon(
                           post.isAnonymous ? Icons.visibility_off_rounded : Icons.person_rounded,
                           size: 18,
-                          color: post.isAnonymous ? Colors.grey.shade700 : const Color(0xFF2563EB),
+                          color: post.isAnonymous ? context.pal.sub : context.pal.acct,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1522,12 +1520,12 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                         children: [
                           Text(
                             post.displayAuthorName,
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.black87),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: context.pal.text),
                           ),
                           Text(
                             '${formatFreeBoardTimeAgo(post.createdAt)} · 조회 ${formatFreeBoardCount(_viewCount)}',
                             key: const ValueKey('free_post_detail_view_count'),
-                            style: TextStyle(fontSize: 11.5, color: Colors.grey.shade500),
+                            style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                           ),
                         ],
                       ),
@@ -1538,12 +1536,12 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                   // 제목 & 본문
                   Text(
                     post.title,
-                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.black87, height: 1.3),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: context.pal.text, height: 1.3),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     post.content,
-                    style: TextStyle(fontSize: 15, color: Colors.grey.shade800, height: 1.6),
+                    style: TextStyle(fontSize: 15, color: context.pal.text, height: 1.6),
                   ),
 
                   // 첨부 사진 (탭 시 풀스크린 핀치 줌)
@@ -1561,8 +1559,8 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => Container(
                                   height: 160,
-                                  color: Colors.grey.shade100,
-                                  child: const Center(child: Icon(Icons.broken_image_outlined, color: Colors.grey)),
+                                  color: context.pal.card2,
+                                  child: Center(child: Icon(Icons.broken_image_outlined, color: context.pal.sub)),
                                 ),
                               ),
                             ),
@@ -1573,7 +1571,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                   const SizedBox(height: 22),
                   _buildLikeButton(),
                   const SizedBox(height: 18),
-                  Divider(color: Colors.grey.shade200, thickness: 1),
+                  Divider(color: context.pal.line, thickness: 1),
                   const SizedBox(height: 12),
 
                   // 실시간 댓글 · 대댓글 섹션
@@ -1589,7 +1587,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                         children: [
                           Text(
                             '댓글 $activeCount',
-                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.black87),
+                            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: context.pal.text),
                           ),
                           const SizedBox(height: 12),
                           if (threads.isEmpty)
@@ -1598,7 +1596,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                               child: Center(
                                 child: Text(
                                   '첫 번째 댓글을 남겨보세요!',
-                                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                                  style: TextStyle(fontSize: 13, color: context.pal.sub),
                                 ),
                               ),
                             )
@@ -1631,8 +1629,8 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
             top: false,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: Colors.grey.shade200)),
+                color: context.pal.card,
+                border: Border(top: BorderSide(color: context.pal.line)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1642,29 +1640,29 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                       key: const ValueKey('reply_target_banner'),
                       width: double.infinity,
                       padding: const EdgeInsets.fromLTRB(14, 8, 10, 6),
-                      color: const Color(0xFFEFF6FF),
+                      color: context.pal.soft,
                       child: Row(
                         children: [
-                          const Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Color(0xFF2563EB)),
+                          Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: context.pal.acct),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               '${_replyTargetComment!.displayAuthorName}님에게 답글 작성 중',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFF1D4ED8),
+                                color: context.pal.acct,
                               ),
                             ),
                           ),
                           GestureDetector(
                             key: const ValueKey('cancel_reply_btn'),
                             onTap: _cancelReply,
-                            child: const Padding(
+                            child: Padding(
                               padding: EdgeInsets.all(4),
-                              child: Icon(Icons.close_rounded, size: 16, color: Color(0xFF1D4ED8)),
+                              child: Icon(Icons.close_rounded, size: 16, color: context.pal.acct),
                             ),
                           ),
                         ],
@@ -1679,10 +1677,10 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(
-                              color: _commentAnonymous ? const Color(0xFF2563EB).withValues(alpha: 0.12) : Colors.grey.shade100,
+                              color: _commentAnonymous ? context.pal.acct.withValues(alpha: 0.12) : context.pal.card2,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                                color: _commentAnonymous ? context.pal.acct : context.pal.line,
                               ),
                             ),
                             child: Text(
@@ -1690,7 +1688,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.bold,
-                                color: _commentAnonymous ? const Color(0xFF2563EB) : Colors.grey.shade600,
+                                color: _commentAnonymous ? context.pal.acct : context.pal.sub,
                               ),
                             ),
                           ),
@@ -1704,18 +1702,18 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                             minLines: 1,
                             decoration: InputDecoration(
                               hintText: _replyTargetComment != null ? '답글을 입력하세요...' : '댓글을 입력하세요...',
-                              hintStyle: TextStyle(fontSize: 13.5, color: Colors.grey.shade400),
+                              hintStyle: TextStyle(fontSize: 13.5, color: context.pal.sub),
                               isDense: true,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               filled: true,
-                              fillColor: const Color(0xFFF8FAFC),
+                              fillColor: context.pal.bg,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(20),
-                                borderSide: BorderSide(color: Colors.grey.shade200),
+                                borderSide: BorderSide(color: context.pal.line),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(20),
-                                borderSide: BorderSide(color: Colors.grey.shade200),
+                                borderSide: BorderSide(color: context.pal.line),
                               ),
                             ),
                           ),
@@ -1725,7 +1723,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
                           onPressed: _isSendingComment ? null : _submitComment,
                           icon: _isSendingComment
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(Icons.send_rounded, color: Color(0xFF2563EB)),
+                              : Icon(Icons.send_rounded, color: context.pal.acct),
                         ),
                       ],
                     ),

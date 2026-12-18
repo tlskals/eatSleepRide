@@ -56,7 +56,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
       builder: (context, snapshot, _) {
         final camCount = snapshot?.resorts[resort.id]?.cams.length ?? 0;
         return Material(
-          color: Colors.white,
+          color: context.pal.card,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             key: const ValueKey('resort_detail_webcam_shortcut'),
@@ -73,14 +73,14 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: context.pal.line),
               ),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: context.pal.dangerSoft,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.videocam_rounded, color: Colors.redAccent, size: 20),
@@ -97,12 +97,12 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                         const SizedBox(height: 2),
                         Text(
                           camCount > 0 ? '라운지 > 웹캠 탭에서 크게 볼 수 있어요' : '앱에서 볼 수 있는 웹캠이 없어요',
-                          style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                         ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
+                  Icon(Icons.chevron_right_rounded, color: context.pal.sub),
                 ],
               ),
             ),
@@ -150,9 +150,9 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  '💡 두 손가락으로 핀치 줌(확대/축소) 및 드래그 이동이 가능합니다.',
-                  style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.w500),
+                Text(
+                  '두 손가락으로 핀치 줌(확대/축소) 및 드래그 이동이 가능합니다.',
+                  style: TextStyle(fontSize: 11, color: context.pal.acct, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 10),
                 Container(
@@ -210,7 +210,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: context.pal.card2,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -225,7 +225,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                         height: 50,
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.pal.card,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: resort.themeColor.withValues(alpha: 0.25), width: 1.5),
                           boxShadow: [
@@ -254,7 +254,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                             const SizedBox(height: 2),
                             Text(
                               resort.region,
-                              style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                              style: TextStyle(fontSize: 13, color: context.pal.sub),
                             ),
                           ],
                         ),
@@ -282,26 +282,26 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                       children: [
                         Row(
                           children: [
-                            const Text('🌤️ 실시간 날씨 & 설질 환경', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                            const Text('실시간 날씨 & 설질 환경', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.pal.card,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text('실시간 API', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                              child: Text('실시간 API', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         if (weather == null)
-                          const Center(
+                          Center(
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 16),
                               child: Text(
                                 '날씨 정보를 불러올 수 없습니다',
-                                style: TextStyle(fontSize: 12.5, color: Colors.grey, fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 12.5, color: context.pal.sub, fontWeight: FontWeight.w500),
                               ),
                             ),
                           )
@@ -319,17 +319,17 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${weather.temp > 0 ? '+' : ''}${weather.temp}°C', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                                  Text('체감 ${weather.apparentTemp}°C', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                                  Text('${weather.temp > 0 ?'+':''}${weather.temp}°C', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                                  Text('체감 ${weather.apparentTemp}°C', style: TextStyle(fontSize: 12, color: context.pal.sub)),
                                 ],
                               ),
-                              Container(height: 36, width: 1, color: Colors.grey.shade300),
+                              Container(height: 36, width: 1, color: context.pal.card2),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('💨 풍속 ${weather.windSpeed}m/s', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                  Text('풍속 ${weather.windSpeed}m/s', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 4),
-                                  Text('💧 습도 ${weather.humidity}%', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                                  Text('습도 ${weather.humidity}%', style: TextStyle(fontSize: 12, color: context.pal.sub)),
                                 ],
                               ),
                             ],
@@ -344,24 +344,24 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.pal.card,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(color: context.pal.line),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Text('📅 향후 5일간 날씨 & 강설 예보 ❄️', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.black87)),
+                            Text('향후 5일간 날씨 & 강설 예보', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: context.pal.text)),
                             const Spacer(),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
+                                color: context.pal.soft,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text('숙박/원정 참고', style: TextStyle(fontSize: 10.5, color: Colors.blue.shade800, fontWeight: FontWeight.bold)),
+                              child: Text('숙박/원정 참고', style: TextStyle(fontSize: 10.5, color: context.pal.acct, fontWeight: FontWeight.bold)),
                             ),
                           ],
                         ),
@@ -376,10 +376,10 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                                   margin: const EdgeInsets.only(right: 8),
                                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                                   decoration: BoxDecoration(
-                                    color: isSnow ? Colors.blue.shade50 : const Color(0xFFF8FAFC),
+                                    color: isSnow ? context.pal.soft : context.pal.bg,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: isSnow ? Colors.blue.shade300 : Colors.grey.shade200,
+                                      color: isSnow ? Colors.blue.shade300 : context.pal.line,
                                       width: isSnow ? 1.2 : 1,
                                     ),
                                   ),
@@ -395,17 +395,17 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF2563EB),
+                                            color: context.pal.acc,
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
-                                            '❄️ ${f.snowfall}cm',
-                                            style: const TextStyle(fontSize: 9.5, color: Colors.white, fontWeight: FontWeight.bold),
+                                            '${f.snowfall}cm',
+                                            style: TextStyle(fontSize: 9.5, color: context.pal.on, fontWeight: FontWeight.bold),
                                           ),
                                         ),
                                       ] else ...[
                                         const SizedBox(height: 4),
-                                        Text(f.weatherDesc, style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                                        Text(f.weatherDesc, style: TextStyle(fontSize: 10, color: context.pal.sub)),
                                       ],
                                     ],
                                   ),
@@ -414,12 +414,12 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                             ),
                           )
                         else
-                          const Center(
+                          Center(
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 14),
                               child: Text(
                                 '주간 예보 정보를 불러올 수 없습니다',
-                                style: TextStyle(fontSize: 12, color: Colors.grey),
+                                style: TextStyle(fontSize: 12, color: context.pal.sub),
                               ),
                             ),
                           ),
@@ -434,22 +434,22 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('🗺️ 슬로프 맵 (코스 안내도)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                      const Text('슬로프 맵 (코스 안내도)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                       GestureDetector(
                         onTap: () => _showFullScreenTrailMapImage(context, resort),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
+                            color: context.pal.soft,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.blue.shade200),
+                            border: Border.all(color: context.pal.line),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.fullscreen_rounded, size: 14, color: Color(0xFF2563EB)),
+                              Icon(Icons.fullscreen_rounded, size: 14, color: context.pal.acct),
                               SizedBox(width: 3),
-                              Text('크게보기', style: TextStyle(fontSize: 11, color: Color(0xFF2563EB), fontWeight: FontWeight.bold)),
+                              Text('크게보기', style: TextStyle(fontSize: 11, color: context.pal.acct, fontWeight: FontWeight.bold)),
                             ],
                           ),
                         ),
@@ -465,7 +465,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                       decoration: BoxDecoration(
                         color: const Color(0xFF0F172A),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(color: context.pal.line),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.05),
@@ -515,7 +515,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   const SizedBox(height: 18),
 
                   // 3. 26/27 시즌 운영 시간대
-                  const Text('⏰ 26/27 시즌 운영 시간대', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+                  const Text('26/27 시즌 운영 시간대', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 6,
@@ -523,8 +523,8 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                     children: resort.availableTimeSlots.map((slot) {
                       return Chip(
                         label: Text(slot, style: const TextStyle(fontSize: 12)),
-                        backgroundColor: Colors.grey.shade100,
-                        side: BorderSide(color: Colors.grey.shade300),
+                        backgroundColor: context.pal.card2,
+                        side: BorderSide(color: context.pal.line),
                         visualDensity: VisualDensity.compact,
                       );
                     }).toList(),
@@ -593,7 +593,6 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 1,
         title: Row(
@@ -601,23 +600,23 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
+                color: context.pal.acct.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.landscape_rounded,
-                color: Color(0xFF2563EB),
+                color: context.pal.acct,
                 size: 20,
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               '스키장 정보',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 20,
                 letterSpacing: -0.5,
-                color: Colors.black87,
+                color: context.pal.text,
               ),
             ),
           ],
@@ -644,9 +643,9 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.grey.shade200, width: 1.2),
+        side: BorderSide(color: context.pal.line, width: 1.2),
       ),
-      color: Colors.white,
+      color: context.pal.card,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _showResortDetailModal(context, resort),
@@ -659,13 +658,13 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: context.pal.card2,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   weather != null
-                      ? '${weather.iconEmoji} ${weather.temp > 0 ? '+' : ''}${weather.temp.toStringAsFixed(1)}°'
-                      : '❄️ 실시간',
+                      ? '${weather.iconEmoji} ${weather.temp > 0 ?'+':''}${weather.temp.toStringAsFixed(1)}°'
+                      : '실시간',
                   style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -677,9 +676,9 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                 height: 48,
                 padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.pal.card,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey.shade200, width: 1),
+                  border: Border.all(color: context.pal.line, width: 1),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.04),
@@ -701,10 +700,10 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
               // 스키장 이름
               Text(
                 resort.shortName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+                  color: context.pal.text,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -716,7 +715,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                 resort.region,
                 style: TextStyle(
                   fontSize: 10.5,
-                  color: Colors.grey.shade600,
+                  color: context.pal.sub,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -730,7 +729,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: context.pal.dangerSoft,
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Row(
@@ -1018,7 +1017,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
               Icon(Icons.schedule_rounded, color: Colors.amberAccent, size: 20),
               SizedBox(width: 8),
               Expanded(
-                child: Text('새벽 슬로프 정비 시간(03:00~08:00)에는 설질 한줄평을 작성할 수 없습니다. 오전 08:00 이후에 이용해주세요! ❄️'),
+                child: Text('새벽 슬로프 정비 시간(03:00~08:00)에는 설질 한줄평을 작성할 수 없습니다. 오전 08:00 이후에 이용해주세요!'),
               ),
             ],
           ),
@@ -1039,7 +1038,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
     final filterError = ContentFilterService.validate(text);
     if (filterError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: Colors.red.shade800, content: Text('⚠️ $filterError')),
+        SnackBar(backgroundColor: Colors.red.shade800, content: Text('$filterError')),
       );
       return;
     }
@@ -1066,13 +1065,13 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
       if (awarded) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: const Color(0xFF1E3A8A),
+            backgroundColor: context.pal.text,
             content: Row(
               children: [
                 const Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('🎉 [${widget.resort.shortName}] 설질 한줄평이 등록되고 50P가 적립되었습니다!'),
+                  child: Text('[${widget.resort.shortName}] 설질 한줄평이 등록되고 50P가 적립되었습니다!'),
                 ),
               ],
             ),
@@ -1087,7 +1086,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                 const Icon(Icons.check_circle_rounded, color: Colors.greenAccent, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('✅ [${widget.resort.shortName}] 설질 한줄평이 등록되었습니다. (오늘 설질 포인트는 이미 적립되었습니다)'),
+                  child: Text('[${widget.resort.shortName}] 설질 한줄평이 등록되었습니다. (오늘 설질 포인트는 이미 적립되었습니다)'),
                 ),
               ],
             ),
@@ -1118,7 +1117,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -1131,7 +1130,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: context.pal.text,
                   content: Text('\'$nickname\' 님을 차단했습니다. 목록에서 즉시 숨김 처리되었습니다.'),
                 ),
               );
@@ -1164,7 +1163,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.pal.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFFDDD6FE).withValues(alpha: 0.8)),
             boxShadow: [
@@ -1201,12 +1200,12 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                       children: [
                         Row(
                           children: [
-                            const Text(
-                              '❄️ 실시간 라이더 설질 한줄평',
+                            Text(
+                              '실시간 라이더 설질 한줄평',
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.black87,
+                                color: context.pal.text,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -1233,7 +1232,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                           '매일 갱신되는 오늘 라이더들의 생생한 슬로프 평가',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey.shade600,
+                            color: context.pal.sub,
                           ),
                         ),
                       ],
@@ -1247,33 +1246,33 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: context.pal.bg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: context.pal.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Text(
+                        Text(
                           '내 설질 평가 작성',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: Colors.black87,
+                            color: context.pal.text,
                           ),
                         ),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: context.pal.warnSoft,
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(color: const Color(0xFFFDE68A)),
                           ),
                           child: const Text(
-                            '⭐️ +50P 적립',
+                            '+50P 적립',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -1290,7 +1289,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: context.pal.card2,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFE2E8F0)),
                         ),
@@ -1300,7 +1299,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '새벽 슬로프 정비 시간(03:00~08:00)에는 작성이 잠시 중단됩니다. 오전 08:00에 새롭게 오픈됩니다! ❄️',
+                                '새벽 슬로프 정비 시간(03:00~08:00)에는 작성이 잠시 중단됩니다. 오전 08:00에 새롭게 오픈됩니다!',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: Color(0xFF475569),
@@ -1331,10 +1330,10 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: isSel ? const Color(0xFF2563EB) : Colors.white,
+                                  color: isSel ? context.pal.acc : context.pal.card,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
-                                    color: isSel ? const Color(0xFF2563EB) : Colors.grey.shade300,
+                                    color: isSel ? context.pal.acct : context.pal.line,
                                   ),
                                 ),
                                 child: Text(
@@ -1342,7 +1341,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: isSel ? FontWeight.bold : FontWeight.w500,
-                                    color: isSel ? Colors.white : Colors.black87,
+                                    color: isSel ? context.pal.on : context.pal.text,
                                   ),
                                 ),
                               ),
@@ -1357,9 +1356,9 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: context.pal.dangerSoft,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                        border: Border.all(color: context.pal.dangerLine),
                       ),
                       child: const Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1383,16 +1382,16 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                         Expanded(
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.pal.card,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.grey.shade300),
+                              border: Border.all(color: context.pal.line),
                             ),
                             child: TextField(
                               controller: _commentController,
                               maxLines: 1,
                               decoration: InputDecoration(
                                 hintText: '지금 눈 상태는 어떤가요? (예: 얼음 살짝, 엣지 잘 먹음)',
-                                hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+                                hintStyle: TextStyle(fontSize: 12, color: context.pal.sub),
                                 border: InputBorder.none,
                                 isDense: true,
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
@@ -1406,17 +1405,17 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                           child: ElevatedButton(
                             onPressed: _isSubmitting ? null : _submitComment,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
-                              foregroundColor: Colors.white,
+                              backgroundColor: context.pal.acc,
+                              foregroundColor: context.pal.on,
                               padding: const EdgeInsets.symmetric(horizontal: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
                             child: _isSubmitting
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 14,
                                     height: 14,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: context.pal.on),
                                   )
                                 : const Text(
                                     '등록',
@@ -1438,18 +1437,18 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: context.pal.bg,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: context.pal.line),
                   ),
                   child: Column(
                     children: [
-                      Icon(Icons.ac_unit_rounded, size: 28, color: Colors.blue.shade200),
+                      Icon(Icons.ac_unit_rounded, size: 28, color: context.pal.acct),
                       const SizedBox(height: 6),
                       Text(
-                        '아직 오늘 등록된 ${widget.resort.shortName}의 실시간 설질 한줄평이 없습니다.\n첫 한줄평을 남기고 50P를 획득해보세요! ❄️',
+                        '아직 오늘 등록된 ${widget.resort.shortName}의 실시간 설질 한줄평이 없습니다.\n첫 한줄평을 남기고 50P를 획득해보세요!',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600, height: 1.4),
+                        style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.4),
                       ),
                     ],
                   ),
@@ -1474,9 +1473,9 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                     return Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: context.pal.bg,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: context.pal.line),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1486,26 +1485,26 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: context.pal.soft,
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFBFDBFE)),
+                                  border: Border.all(color: context.pal.line),
                                 ),
                                 child: Text(
                                   '${c.snowConditionEmoji} ${c.snowCondition}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF1D4ED8),
+                                    color: context.pal.acct,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 c.authorName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                  color: context.pal.text,
                                 ),
                               ),
                               const Spacer(),
@@ -1513,13 +1512,13 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                 timeAgo,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey.shade500,
+                                  color: context.pal.sub,
                                 ),
                               ),
                               const SizedBox(width: 4),
                               if (c.isMyComment)
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.grey),
+                                  icon: Icon(Icons.delete_outline_rounded, size: 16, color: context.pal.sub),
                                   tooltip: '한줄평 삭제',
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(),
@@ -1542,7 +1541,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                         actions: [
                                           TextButton(
                                             onPressed: () => Navigator.pop(ctx),
-                                            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+                                            child: Text('취소', style: TextStyle(color: context.pal.sub)),
                                           ),
                                           ElevatedButton(
                                             onPressed: () async {
@@ -1569,15 +1568,15 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                 )
                               else
                                 PopupMenuButton<String>(
-                                  icon: const Icon(Icons.more_vert, size: 16, color: Colors.grey),
+                                  icon: Icon(Icons.more_vert, size: 16, color: context.pal.sub),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(),
                                   itemBuilder: (ctx) => [
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'hide',
                                       child: Row(
                                         children: [
-                                          Icon(Icons.visibility_off_outlined, size: 15, color: Colors.black87),
+                                          Icon(Icons.visibility_off_outlined, size: 15, color: context.pal.text),
                                           SizedBox(width: 6),
                                           Text('이 한줄평 피드에서 즉시 숨기기', style: TextStyle(fontSize: 12.5)),
                                         ],
@@ -1610,8 +1609,8 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                       hideContentPermanently(c.id);
                                     });
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        backgroundColor: Color(0xFF1E3A8A),
+                                      SnackBar(
+                                        backgroundColor: context.pal.text,
                                         content: Text('한줄평이 회원님의 피드에서 즉시 숨김(삭제) 처리되었습니다.'),
                                       ),
                                     );
@@ -1649,9 +1648,9 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                           additionalDetails: details,
                                         );
                                         ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            backgroundColor: Color(0xFF1E3A8A),
-                                            content: Text('🚨 신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
+                                          SnackBar(
+                                            backgroundColor: context.pal.text,
+                                            content: Text('신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. 공정 검증을 거쳐 이용 제한 조치가 적용됩니다.'),
                                           ),
                                         );
                                       },
@@ -1664,9 +1663,9 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                           const SizedBox(height: 6),
                           Text(
                             c.content,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: Colors.black87,
+                              color: context.pal.text,
                               height: 1.35,
                             ),
                           ),
@@ -1689,14 +1688,14 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
                                     Icon(
                                       Icons.thumb_up_alt_outlined,
                                       size: 13,
-                                      color: Colors.grey.shade600,
+                                      color: context.pal.sub,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
                                       '${c.likes}',
                                       style: TextStyle(
                                         fontSize: 11.5,
-                                        color: Colors.grey.shade700,
+                                        color: context.pal.sub,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -1759,9 +1758,9 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
       key: const ValueKey('slope_open_progress'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: live.isPreSeason ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+        color: live.isPreSeason ? const Color(0xFFFFF7ED) : context.pal.bg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: live.isPreSeason ? const Color(0xFFFED7AA) : Colors.grey.shade200),
+        border: Border.all(color: live.isPreSeason ? const Color(0xFFFED7AA) : context.pal.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1776,7 +1775,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: live.isPreSeason ? const Color(0xFFC2410C) : Colors.grey.shade800,
+                    color: live.isPreSeason ? const Color(0xFFC2410C) : context.pal.text,
                   ),
                 ),
               ),
@@ -1792,7 +1791,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
             child: LinearProgressIndicator(
               value: ratio,
               minHeight: 6,
-              backgroundColor: Colors.grey.shade200,
+              backgroundColor: context.pal.card2,
               color: accent,
             ),
           ),
@@ -1860,7 +1859,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                     children: [
                       Flexible(
                         child: Text(
-                          hasLiveInfo ? '⛷️ 슬로프 실시간 운영 & 제원' : '⛷️ 슬로프 코스 제원 & 난이도 안내',
+                          hasLiveInfo ? '슬로프 실시간 운영 & 제원' : '슬로프 코스 제원 & 난이도 안내',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
@@ -1883,13 +1882,13 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: (hasSlopeStatuses && live.openCount > 0)
-                            ? const Color(0xFFECFDF5)
-                            : Colors.grey.shade100,
+                            ? context.pal.soft2
+                            : context.pal.card2,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: (hasSlopeStatuses && live.openCount > 0)
-                              ? const Color(0xFFA7F3D0)
-                              : Colors.grey.shade300,
+                              ? context.pal.acc2
+                              : context.pal.line,
                         ),
                       ),
                       child: Row(
@@ -1899,8 +1898,8 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                             _isRefreshing ? Icons.sync_rounded : Icons.circle,
                             size: _isRefreshing ? 12 : 8,
                             color: (hasSlopeStatuses && live.openCount > 0)
-                                ? const Color(0xFF059669)
-                                : Colors.grey.shade500,
+                                ? context.pal.acc2
+                                : context.pal.sub,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -1911,8 +1910,8 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                               fontSize: 10.5,
                               fontWeight: FontWeight.w800,
                               color: (hasSlopeStatuses && live.openCount > 0)
-                                  ? const Color(0xFF047857)
-                                  : Colors.grey.shade700,
+                                  ? context.pal.acc2
+                                  : context.pal.sub,
                             ),
                           ),
                         ],
@@ -1923,11 +1922,11 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: context.pal.card2,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: context.pal.line),
                     ),
-                    child: Text('개별 오픈 미제공', style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700, fontWeight: FontWeight.bold)),
+                    child: Text('개별 오픈 미제공', style: TextStyle(fontSize: 10.5, color: context.pal.sub, fontWeight: FontWeight.bold)),
                   ),
               ],
             ),
@@ -1940,13 +1939,13 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                 children: [
                   if (live.dayHours.isNotEmpty)
                     Text(
-                      '☀️ 주간 ${live.dayHours}',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                      '주간 ${live.dayHours}',
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                     ),
                   if (live.nightHours.isNotEmpty)
                     Text(
-                      '🌙 야간 ${live.nightHours}',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600),
+                      '야간 ${live.nightHours}',
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600),
                     ),
                   if (!hasSlopeStatuses)
                     Text(
@@ -1956,7 +1955,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                   else if (snapshot != null && snapshot.formattedUpdatedTime.isNotEmpty)
                     Text(
                       '공식 홈페이지 ${snapshot.formattedUpdatedTime}',
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                      style: TextStyle(fontSize: 11, color: context.pal.sub),
                     ),
                 ],
               ),
@@ -1979,15 +1978,15 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                         key: const ValueKey('slope_only_open_chip'),
                         label: Text('운영중만 ($matchedOpenCount)'),
                         selected: _onlyOpen,
-                        selectedColor: const Color(0xFF059669),
+                        selectedColor: context.pal.acc2,
                         checkmarkColor: Colors.white,
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: _onlyOpen ? FontWeight.bold : FontWeight.w600,
-                          color: _onlyOpen ? Colors.white : const Color(0xFF047857),
+                          color: _onlyOpen ? Colors.white : context.pal.acc2,
                         ),
-                        backgroundColor: const Color(0xFFECFDF5),
-                        side: BorderSide(color: const Color(0xFF059669).withValues(alpha: 0.3)),
+                        backgroundColor: context.pal.soft2,
+                        side: BorderSide(color: context.pal.acc2.withValues(alpha: 0.3)),
                         visualDensity: VisualDensity.compact,
                         onSelected: (val) => setState(() => _onlyOpen = val),
                       ),
@@ -2004,7 +2003,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                         labelStyle: TextStyle(
                           fontSize: 12,
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected ? Colors.white : Colors.black87,
+                          color: isSelected ? Colors.white : context.pal.text,
                         ),
                         visualDensity: VisualDensity.compact,
                         onSelected: (val) {
@@ -2023,17 +2022,17 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
+                  color: context.pal.card2,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(color: context.pal.line),
                 ),
                 child: Column(
                   children: [
-                    Icon(Icons.ac_unit_rounded, color: Colors.grey.shade400, size: 28),
+                    Icon(Icons.ac_unit_rounded, color: context.pal.sub, size: 28),
                     const SizedBox(height: 8),
                     Text(
                       '현재 조건에 해당하는 운영 중 슬로프가 없습니다.',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 13, color: context.pal.sub, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -2054,12 +2053,12 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isClosedKnown ? Colors.grey.shade50 : Colors.white,
+                      color: isClosedKnown ? context.pal.card2 : context.pal.card,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isOpen
-                            ? const Color(0xFF10B981).withValues(alpha: 0.45)
-                            : Colors.grey.shade200,
+                            ? context.pal.acc2.withValues(alpha: 0.45)
+                            : context.pal.line,
                         width: isOpen ? 1.3 : 1,
                       ),
                       boxShadow: [
@@ -2107,7 +2106,7 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                                       style: TextStyle(
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.bold,
-                                        color: isClosedKnown ? Colors.grey.shade600 : Colors.black87,
+                                        color: isClosedKnown ? context.pal.sub : context.pal.text,
                                       ),
                                     ),
                                   ),
@@ -2135,18 +2134,18 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   if (slope.length.isNotEmpty) ...[
-                                    Icon(Icons.straighten_rounded, size: 13, color: Colors.grey.shade500),
+                                    Icon(Icons.straighten_rounded, size: 13, color: context.pal.sub),
                                     const SizedBox(width: 3),
-                                    Text(slope.length, style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-                                    Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                                    Text(slope.length, style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600)),
+                                    Text('•', style: TextStyle(color: context.pal.sub, fontSize: 11)),
                                   ],
                                   if (slope.slopeDegree.isNotEmpty) ...[
-                                    Icon(Icons.trending_up_rounded, size: 13, color: Colors.grey.shade600),
+                                    Icon(Icons.trending_up_rounded, size: 13, color: context.pal.sub),
                                     const SizedBox(width: 3),
-                                    Text('평균경사 ${slope.slopeDegree}', style: TextStyle(fontSize: 11.5, color: Colors.grey.shade700, fontWeight: FontWeight.w600)),
-                                    Text('  •  ', style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                                    Text('평균경사 ${slope.slopeDegree}', style: TextStyle(fontSize: 11.5, color: context.pal.sub, fontWeight: FontWeight.w600)),
+                                    Text('•', style: TextStyle(color: context.pal.sub, fontSize: 11)),
                                   ],
-                                  Icon(Icons.location_on_outlined, size: 13, color: Colors.grey.shade500),
+                                  Icon(Icons.location_on_outlined, size: 13, color: context.pal.sub),
                                   const SizedBox(width: 2),
                                   Text(slope.section, style: TextStyle(fontSize: 11.5, color: Colors.blueGrey.shade600)),
                                 ],

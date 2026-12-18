@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../core/theme/app_theme.dart';
 
 /// 📎 대화방 말풍선 안의 사진/동영상 미리보기
 /// - 사진: 탭하면 전체화면(핀치 줌) 뷰어
@@ -51,7 +52,7 @@ class ChatMediaBubbleContent extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.92),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.play_arrow_rounded, size: 30, color: Color(0xFF0F172A)),
+                      child: Icon(Icons.play_arrow_rounded, size: 30, color: context.pal.text),
                     ),
                     Positioned(
                       left: 8,
@@ -81,7 +82,7 @@ class ChatMediaBubbleContent extends StatelessWidget {
                     return Container(
                       width: width,
                       height: width * 0.75,
-                      color: Colors.grey.shade200,
+                      color: context.pal.card2,
                       alignment: Alignment.center,
                       child: const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                     );
@@ -89,14 +90,14 @@ class ChatMediaBubbleContent extends StatelessWidget {
                   errorBuilder: (context, error, stack) => Container(
                     width: width,
                     height: width * 0.6,
-                    color: Colors.grey.shade200,
+                    color: context.pal.card2,
                     alignment: Alignment.center,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.broken_image_outlined, color: Colors.grey.shade500),
+                        Icon(Icons.broken_image_outlined, color: context.pal.sub),
                         const SizedBox(height: 4),
-                        Text('사진을 불러오지 못했어요', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                        Text('사진을 불러오지 못했어요', style: TextStyle(fontSize: 11, color: context.pal.sub)),
                       ],
                     ),
                   ),

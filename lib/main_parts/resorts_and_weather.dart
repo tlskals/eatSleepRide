@@ -464,7 +464,7 @@ class WeatherService {
       );
       final response = await http.get(
         url,
-        headers: {'User-Agent': 'eatSleepRide/${gAppVersion.value.isEmpty ? '1' : gAppVersion.value} (Flutter App)'},
+        headers: {'User-Agent': 'eatSleepRide/${gAppVersion.value.isEmpty ?'1': gAppVersion.value} (Flutter App)'},
       ).timeout(const Duration(seconds: 4));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;

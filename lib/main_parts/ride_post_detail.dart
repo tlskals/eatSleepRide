@@ -52,13 +52,13 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: Color(0xFF1E3A8A),
+      SnackBar(
+        backgroundColor: context.pal.text,
         content: Row(
           children: [
             Icon(Icons.bolt_rounded, color: Colors.amber, size: 20),
             SizedBox(width: 8),
-            Text('⚡ 게시글을 목록 최상단으로 끌어올렸습니다.'),
+            Text('게시글을 목록 최상단으로 끌어올렸습니다.'),
           ],
         ),
       ),
@@ -73,7 +73,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.red.shade800,
-          content: Text('🚨 슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 참가 신청이 제한됩니다.'),
+          content: Text('슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 참가 신청이 제한됩니다.'),
         ),
       );
       return;
@@ -118,7 +118,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -126,8 +126,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
               _executeJoinRide();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2563EB),
-              foregroundColor: Colors.white,
+              backgroundColor: context.pal.acc,
+              foregroundColor: context.pal.on,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('그래도 참여하기'),
@@ -154,7 +154,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       widget.post.chatMessages.add(
         ChatMessage(
           sender: '시스템',
-          text: '새로운 슬로프 메이트($myAssignedName)가 대화방에 참여했습니다! 👋\n만남 장소와 착용 복장을 조율해보세요.',
+          text: '새로운 슬로프 메이트($myAssignedName)가 대화방에 참여했습니다! \n만남 장소와 착용 복장을 조율해보세요.',
           time: DateTime.now(),
           isSystem: true,
         ),
@@ -173,16 +173,16 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       targetAuthorName: widget.post.authorName,
       targetParticipants: [widget.post.authorName],
       targetUids: (authorUid != null && authorUid.isNotEmpty) ? [authorUid] : null,
-      title: '🎉 [${widget.post.resortName.split(' ')[0]}] 동행 참가 알림',
+      title: '[${widget.post.resortName.split(' ')[0]}] 동행 참가 알림',
       body: '\'$myAssignedName\' 님이 \'${widget.post.title}\' 모임에 참가했습니다!',
       type: 'ride_join',
       postId: widget.post.id,
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        backgroundColor: Color(0xFF1E3A8A),
-        content: Text('동행 참가 신청이 완료되었습니다! 대화방에 입장해보세요. 🎉'),
+      SnackBar(
+        backgroundColor: context.pal.text,
+        content: Text('동행 참가 신청이 완료되었습니다! 대화방에 입장해보세요.'),
       ),
     );
   }
@@ -198,7 +198,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () {
@@ -213,7 +213,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: const Color(0xFF1E3A8A),
+                  backgroundColor: context.pal.text,
                   content: Text('\'${widget.post.authorName}\' 님을 차단했습니다.'),
                 ),
               );
@@ -249,7 +249,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -293,7 +293,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
         actions: [
           if (canEnterChat)
             IconButton(
-              icon: const Icon(Icons.mark_chat_unread_rounded, color: Color(0xFF2563EB)),
+              icon: Icon(Icons.mark_chat_unread_rounded, color: context.pal.acct),
               tooltip: '대화방 열기',
               onPressed: () {
                 Navigator.push(
@@ -304,7 +304,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
             ),
           if (post.isAuthor)
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.black87),
+              icon: Icon(Icons.more_vert, color: context.pal.text),
               onSelected: (val) {
                 if (val == 'bump') {
                   _handleBumpPost();
@@ -337,7 +337,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
             )
           else
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, color: Colors.black87),
+              icon: Icon(Icons.more_vert, color: context.pal.text),
               onSelected: (val) {
                 if (val == 'hide') {
                   setState(() {
@@ -345,8 +345,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   });
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      backgroundColor: Color(0xFF1E3A8A),
+                    SnackBar(
+                      backgroundColor: context.pal.text,
                       content: Text('게시글이 회원님의 피드에서 즉시 숨김(삭제) 처리되었습니다.'),
                     ),
                   );
@@ -383,9 +383,9 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
 
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          backgroundColor: Color(0xFF1E3A8A),
-                          content: Text('🚨 신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. (24시간 이내 관리자 검토 후 영구 조치)'),
+                        SnackBar(
+                          backgroundColor: context.pal.text,
+                          content: Text('신고가 접수되어 피드에서 즉시 숨김 처리되었습니다. (24시간 이내 관리자 검토 후 영구 조치)'),
                         ),
                       );
                     },
@@ -393,11 +393,11 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                 }
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'hide',
                   child: Row(
                     children: [
-                      Icon(Icons.visibility_off_outlined, size: 16, color: Colors.black87),
+                      Icon(Icons.visibility_off_outlined, size: 16, color: context.pal.text),
                       SizedBox(width: 8),
                       Text('이 글 피드에서 즉시 숨기기', style: TextStyle(fontSize: 13)),
                     ],
@@ -435,8 +435,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: const Color(0xFF2563EB).withValues(alpha: 0.15),
-                  child: const Icon(Icons.person, color: Color(0xFF2563EB)),
+                  backgroundColor: context.pal.acct.withValues(alpha: 0.15),
+                  child: Icon(Icons.person, color: context.pal.acct),
                 ),
                 const SizedBox(width: 10),
                 Column(
@@ -450,30 +450,30 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                              color: context.pal.acct.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: const Color(0xFF2563EB).withValues(alpha: 0.3)),
+                              border: Border.all(color: context.pal.acct.withValues(alpha: 0.3)),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.shield_rounded, size: 10, color: Color(0xFF2563EB)),
+                                Icon(Icons.shield_rounded, size: 10, color: context.pal.acct),
                                 SizedBox(width: 2),
-                                Text('익명모드', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+                                Text('익명모드', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: context.pal.acct)),
                               ],
                             ),
                           ),
                         ],
                       ],
                     ),
-                    Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: TextStyle(fontSize: 12, color: context.pal.sub)),
                   ],
                 ),
                 const Spacer(),
                 if (post.isAuthor)
                   const Chip(label: Text('내가 작성함', style: TextStyle(fontSize: 11)))
                 else if (post.isJoined)
-                  const Chip(label: Text('참가 중', style: TextStyle(fontSize: 11, color: Colors.green))),
+                  Chip(label: Text('참가 중', style: TextStyle(fontSize: 11, color: context.pal.acc2))),
               ],
             ),
 
@@ -486,13 +486,13 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: mode.bgColor,
+                      color: context.pal.soft2,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: mode.color.withValues(alpha: 0.35)),
+                      border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
                     ),
                     child: Text(
                       '${mode.emoji} ${mode.label}',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: mode.color),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.acc2),
                     ),
                   );
                 },
@@ -507,15 +507,15 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey.shade50,
+                color: context.pal.card2,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: context.pal.line),
               ),
               child: Column(
                 children: [
                   _buildInfoRow('스키장', post.resortName),
                   const Divider(height: 16),
-                  _buildInfoRow('슬로프', post.slopes.join(', ')),
+                  _buildInfoRow('슬로프', post.slopes.join(',')),
                   const Divider(height: 16),
                   _buildInfoRow('종목/스타일', '${post.discipline} (${post.style})'),
                   const Divider(height: 16),
@@ -542,18 +542,18 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(11),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: context.pal.soft2,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFA7F3D0)),
+                  border: Border.all(color: context.pal.acc2),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.verified_user_outlined, size: 17, color: Color(0xFF059669)),
+                    Icon(Icons.verified_user_outlined, size: 17, color: context.pal.acc2),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '100% 무료 순수 동행·조언 전용입니다. 유료 강습·금전 요구나 성별 편향 언행 발견 시 즉시 신고해 주세요.',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF065F46), fontWeight: FontWeight.w600, height: 1.35),
+                        style: TextStyle(fontSize: 11.5, color: context.pal.acc2, fontWeight: FontWeight.w600, height: 1.35),
                       ),
                     ),
                   ],
@@ -567,13 +567,13 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.pal.card,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: context.pal.line),
               ),
               child: Text(
                 post.content.isNotEmpty ? post.content : '작성된 추가 설명이 없습니다.',
-                style: TextStyle(fontSize: 13.5, color: Colors.grey.shade800, height: 1.45),
+                style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.45),
               ),
             ),
             if (post.isNewbiePost)
@@ -587,16 +587,16 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: canEnterChat ? Colors.green.shade50 : const Color(0xFF2563EB).withValues(alpha: 0.08),
+                color: canEnterChat ? context.pal.soft2 : context.pal.acct.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: canEnterChat ? Colors.green.shade200 : const Color(0xFF2563EB).withValues(alpha: 0.2)),
+                border: Border.all(color: canEnterChat ? context.pal.acc2 : context.pal.acct.withValues(alpha: 0.2)),
               ),
               child: Row(
                 children: [
                   Icon(
                     canEnterChat ? Icons.mark_chat_unread_rounded : Icons.lock_outline_rounded,
                     size: 18,
-                    color: canEnterChat ? Colors.green.shade700 : const Color(0xFF2563EB),
+                    color: canEnterChat ? context.pal.acc2 : context.pal.acct,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -623,8 +623,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          color: context.pal.card,
+          border: Border(top: BorderSide(color: context.pal.line)),
         ),
         child: SafeArea(
           child: post.isExpired
@@ -632,18 +632,18 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: context.pal.card2,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: context.pal.line),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.lock_clock_outlined, size: 16, color: Colors.grey),
+                      Icon(Icons.lock_clock_outlined, size: 16, color: context.pal.sub),
                       SizedBox(width: 6),
                       Text(
                         '모집 일정이 만료되어 대화방이 자동 종료되었습니다',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: context.pal.sub),
                       ),
                     ],
                   ),
@@ -656,8 +656,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                             flex: 4,
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF2563EB),
-                                side: const BorderSide(color: Color(0xFF2563EB), width: 1.5),
+                                foregroundColor: context.pal.acct,
+                                side: BorderSide(color: context.pal.acct, width: 1.5),
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -672,7 +672,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                           flex: 6,
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF2563EB),
+                              backgroundColor: context.pal.acc,
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
@@ -698,8 +698,6 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                                 ? apps.where((a) => a.applicantUid == myUid).toList()
                                 : <NewbieApplication>[];
                             final myApp = myMatches.isNotEmpty ? myMatches.first : null;
-                            final mode = getNewbieModeInfo(post.newbieMode);
-
                             if (myApp != null && myApp.status == 'pending') {
                               return OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
@@ -730,7 +728,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                             if (myApp != null && myApp.status == 'rejected') {
                               return FilledButton(
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.grey.shade400,
+                                  backgroundColor: context.pal.line,
                                   padding: const EdgeInsets.symmetric(vertical: 14),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 ),
@@ -744,7 +742,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
 
                             return FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: post.isFull ? Colors.grey : mode.color,
+                                backgroundColor: post.isFull ? Colors.grey : context.pal.acc2,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
@@ -758,8 +756,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                                       if (sent && context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           SnackBar(
-                                            backgroundColor: mode.color,
-                                            content: const Text('📩 신청서를 보냈습니다! 작성자가 수락하면 대화방이 열립니다.'),
+                                            backgroundColor: context.pal.acc2,
+                                            content: const Text('신청서를 보냈습니다! 작성자가 수락하면 대화방이 열립니다.'),
                                           ),
                                         );
                                       }
@@ -768,10 +766,10 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                                 post.isFull
                                     ? '모집이 마감되었습니다'
                                     : (post.newbieMode == 'mentee'
-                                        ? '🤝 일일스승 신청서 보내기 (승인제)'
+                                        ? '일일스승 신청서 보내기 (승인제)'
                                         : (post.newbieMode == 'mentor'
-                                            ? '🙋‍♂️ 일일제자 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
-                                            : '🐣 뉴비끼리 참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)')),
+                                            ? '일일제자 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
+                                            : '뉴비끼리 참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)')),
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                               ),
                             );
@@ -779,7 +777,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                         )
                       : FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: post.isFull ? Colors.grey : const Color(0xFF2563EB),
+                            backgroundColor: post.isFull ? Colors.grey : context.pal.acc,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -801,7 +799,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       children: [
         SizedBox(
           width: 80,
-          child: Text(label, style: const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500)),
+          child: Text(label, style: TextStyle(fontSize: 13, color: context.pal.sub, fontWeight: FontWeight.w500)),
         ),
         Expanded(
           child: Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
