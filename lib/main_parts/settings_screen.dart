@@ -1147,7 +1147,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             titleSpacing: 18,
             title: Row(
               children: [
-                AppLogoMark(size: 24, color: pal.acct),
+                const AppLogoMark(size: 22),
                 const SizedBox(width: 9),
                 const Text('설정'),
               ],

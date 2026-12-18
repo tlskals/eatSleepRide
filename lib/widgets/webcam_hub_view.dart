@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../main.dart';
+import '../core/theme/app_theme.dart';
 import '../services/webcam_live_service.dart';
 import 'in_app_webcam_widget.dart';
 
@@ -81,7 +82,7 @@ class _WebcamHubViewState extends State<WebcamHubView> {
         );
 
         return Container(
-          color: const Color(0xFFF8FAFC),
+          color: context.pal.bg,
           child: InAppWebcamSection(
             // 스키장을 바꾸면 플레이어·선택 상태를 새로 시작
             key: ValueKey('webcam_hub_${selected.id}'),
@@ -114,7 +115,7 @@ class _WebcamHubViewState extends State<WebcamHubView> {
             key: key,
             opacity: camCount == 0 && !isSelected ? 0.55 : 1,
             child: Material(
-              color: isSelected ? resort.themeColor.withValues(alpha: 0.1) : Colors.white,
+              color: isSelected ? context.pal.soft : context.pal.card,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 key: ValueKey('webcam_hub_resort_${resort.id}'),
@@ -125,7 +126,7 @@ class _WebcamHubViewState extends State<WebcamHubView> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: isSelected ? resort.themeColor : Colors.grey.shade200,
+                      color: isSelected ? context.pal.acct : context.pal.line,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -157,7 +158,7 @@ class _WebcamHubViewState extends State<WebcamHubView> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                              color: Colors.black87,
+                              color: context.pal.text,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -166,7 +167,7 @@ class _WebcamHubViewState extends State<WebcamHubView> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: camCount > 0 ? Colors.red.shade400 : Colors.grey.shade500,
+                              color: camCount > 0 ? context.pal.danger : context.pal.sub,
                             ),
                           ),
                         ],

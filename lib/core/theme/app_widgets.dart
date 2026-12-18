@@ -9,14 +9,27 @@ class AppLogoMark extends StatelessWidget {
   final Color? color;
   const AppLogoMark({super.key, this.size = 24, this.color});
 
+  /// 앱 아이콘과 같은 조합: 검은 배경 + 네온 라임 별
+  static const Color tileBg = Color(0xFF0F1012);
+  static const Color neon = Color(0xFFC6F432);
+
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      'assets/brand/logo_mark.png',
-      width: size,
-      height: size,
-      color: color ?? context.pal.acct,
-      filterQuality: FilterQuality.medium,
+    return Container(
+      width: size + 8,
+      height: size + 8,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: tileBg,
+        borderRadius: BorderRadius.circular((size + 8) * 0.28),
+      ),
+      child: Image.asset(
+        'assets/brand/logo_mark.png',
+        width: size,
+        height: size,
+        color: color ?? neon,
+        filterQuality: FilterQuality.medium,
+      ),
     );
   }
 }

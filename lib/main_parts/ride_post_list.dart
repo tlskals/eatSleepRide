@@ -64,7 +64,7 @@ class _RideTogetherHubScreenState extends State<RideTogetherHubScreen>
         titleSpacing: 18,
         title: Row(
           children: [
-            AppLogoMark(size: 24, color: pal.acct),
+            const AppLogoMark(size: 22),
             const SizedBox(width: 9),
             const Text('같이타요'),
           ],

@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 import '../main.dart';
+import '../core/theme/app_theme.dart';
 import '../services/webcam_live_service.dart';
 
 /// 🌐 웹캠용 WebView 생성 — iOS에서 영상이 전체화면으로 튀지 않고 카드 안에서(인라인) 자동 재생되도록 설정
@@ -194,7 +195,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
     try {
       // 비발디파크 공식 WESP SDK WebView 실시간 스트리밍
       if (cam.isVivaldiWesp) {
-        final ctrl = createWebcamWebViewController(background: const Color(0xFF0F172A))
+        final ctrl = createWebcamWebViewController(background: const Color(0xFF0F1012))
           ..loadHtmlString(
             WebcamLiveService.buildVivaldiWespHtml(cam),
             baseUrl: 'https://www.sonohotelsresorts.com',
@@ -331,7 +332,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               children: [
                 const Flexible(
                   child: Text(
-                    '📹 실시간 슬로프 웹캠',
+                    '실시간 슬로프 웹캠',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
@@ -341,18 +342,18 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                   decoration: BoxDecoration(
-                    color: Colors.red.shade50,
+                    color: context.pal.dangerSoft,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: Colors.red.shade200),
+                    border: Border.all(color: context.pal.dangerLine),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.fiber_manual_record, color: Colors.red, size: 8),
+                      Icon(Icons.fiber_manual_record, color: context.pal.danger, size: 8),
                       const SizedBox(width: 4),
                       Text(
                         hasInAppCams ? '인앱 라이브 ${cams.length}대' : 'OFFICIAL LIVE',
-                        style: const TextStyle(color: Colors.red, fontSize: 10.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: context.pal.danger, fontSize: 10.5, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -365,7 +366,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: Colors.grey.shade700,
+                      foregroundColor: context.pal.sub,
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 13),
                     label: const Text('공식 웹', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
@@ -381,15 +382,15 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                   aspectRatio: 16 / 9,
                   child: Container(
                     key: const ValueKey('in_app_webcam_player_box'),
-                    color: const Color(0xFF0F172A),
+                    color: const Color(0xFF0F1012),
                     child: _buildPlayerBody(activeCam),
                   ),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                '💡 모바일 데이터 절약을 위해 탭 시 재생되며 ${activeCam.isVivaldiWesp ? _wespAutoPauseSeconds : _autoPauseSeconds}초 후 자동 일시정지됩니다.',
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                '모바일 데이터 절약을 위해 탭 시 재생되며 ${activeCam.isVivaldiWesp ? _wespAutoPauseSeconds : _autoPauseSeconds}초 후 자동 일시정지됩니다.',
+                style: TextStyle(fontSize: 11, color: context.pal.sub),
               ),
               // 구역별 카메라 목록 (슬로프 / 베이스·정상 / 진입로·주변)
               if (cams.length > 1) ...[
@@ -431,7 +432,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
   /// 🗂️ 구역별로 묶은 카메라 목록 (선택/시청 중 상태 표시, 많으면 접기)
   Widget _buildZoneCamList(List<LiveWebcamItem> cams, int selectedIndex) {
     final grouped = groupWebcamIndexesByZone(cams);
-    final theme = widget.resort.themeColor;
+    final theme = context.pal.acct;
     final collapsible = cams.length > _collapsedCamCount + 1;
     var budget = (collapsible && !_showAllCams) ? _collapsedCamCount : cams.length;
     // 접힌 상태에서도 현재 선택된 카메라는 항상 보이도록 보장
@@ -454,16 +455,16 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
           padding: EdgeInsets.only(top: children.isEmpty ? 0 : 10, bottom: 6),
           child: Row(
             children: [
-              Icon(entry.key.icon, size: 14, color: Colors.grey.shade600),
+              Icon(entry.key.icon, size: 14, color: context.pal.sub),
               const SizedBox(width: 5),
               Text(
                 entry.key.label,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey.shade700),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.text),
               ),
               const SizedBox(width: 4),
               Text(
                 '${entry.value.length}',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade400),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.pal.sub),
               ),
             ],
           ),
@@ -496,7 +497,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
   // 📺 웹캠 탭(허브) 배치
   // ---------------------------------------------------------------------------
   Widget _buildHubLayout(List<LiveWebcamItem> cams, int safeIndex, LiveWebcamItem? activeCam) {
-    final theme = widget.resort.themeColor;
+    final theme = context.pal.acct;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -509,7 +510,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               aspectRatio: 16 / 9,
               child: Container(
                 key: const ValueKey('in_app_webcam_player_box'),
-                color: const Color(0xFF0F172A),
+                color: const Color(0xFF0F1012),
                 child: activeCam != null ? _buildPlayerBody(activeCam) : _buildHubNoCamPlayer(),
               ),
             ),
@@ -538,13 +539,13 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(
-                        color: Colors.red.shade50,
+                        color: context.pal.dangerSoft,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.red.shade200),
+                        border: Border.all(color: context.pal.dangerLine),
                       ),
                       child: Text(
                         '인앱 라이브 ${cams.length}대',
-                        style: const TextStyle(color: Colors.red, fontSize: 10.5, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: context.pal.danger, fontSize: 10.5, fontWeight: FontWeight.bold),
                       ),
                     ),
                   const Spacer(),
@@ -554,7 +555,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: Colors.grey.shade700,
+                      foregroundColor: context.pal.sub,
                     ),
                     icon: const Icon(Icons.open_in_new_rounded, size: 13),
                     label: const Text('공식 웹', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
@@ -568,7 +569,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                 Text(
                   '카메라를 누르면 위 플레이어에서 바로 재생돼요 · 데이터 절약을 위해 '
                   '${activeCam?.isVivaldiWesp == true ? _wespAutoPauseSeconds : _autoPauseSeconds}초 후 자동 일시정지',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  style: TextStyle(fontSize: 11, color: context.pal.sub),
                 ),
                 const SizedBox(height: 6),
                 _buildZoneCamGrid(cams, safeIndex, theme),
@@ -584,7 +585,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [const Color(0xFF0F172A), widget.resort.themeColor.withValues(alpha: 0.4)],
+          colors: const [Color(0xFF0F1012), Color(0xFF1E2228)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -616,16 +617,16 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
           padding: EdgeInsets.only(top: sections.isEmpty ? 4 : 12, bottom: 6),
           child: Row(
             children: [
-              Icon(entry.key.icon, size: 14, color: Colors.grey.shade600),
+              Icon(entry.key.icon, size: 14, color: context.pal.sub),
               const SizedBox(width: 5),
               Text(
                 entry.key.label,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey.shade700),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.text),
               ),
               const SizedBox(width: 4),
               Text(
                 '${entry.value.length}',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade400),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.pal.sub),
               ),
             ],
           ),
@@ -656,7 +657,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
     final cam = cams[idx];
     final watching = selected && (_isPlaying || _isLoading);
     return Material(
-      color: selected ? theme.withValues(alpha: 0.08) : Colors.white,
+      color: selected ? context.pal.soft : context.pal.card,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         key: ValueKey('webcam_chip_${cam.id}'),
@@ -667,14 +668,14 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? theme : Colors.grey.shade200, width: selected ? 1.3 : 1),
+            border: Border.all(color: selected ? theme : context.pal.line, width: selected ? 1.3 : 1),
           ),
           child: Row(
             children: [
               Icon(
                 watching ? Icons.videocam_rounded : Icons.play_circle_outline_rounded,
                 size: 18,
-                color: selected ? theme : Colors.grey.shade500,
+                color: selected ? theme : context.pal.sub,
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -686,7 +687,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                     fontSize: 12.5,
                     height: 1.2,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: Colors.black87,
+                    color: context.pal.text,
                   ),
                 ),
               ),
@@ -711,7 +712,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: selected ? theme.withValues(alpha: 0.08) : Colors.white,
+        color: selected ? context.pal.soft : context.pal.card,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           key: ValueKey('webcam_chip_${cam.id}'),
@@ -721,14 +722,14 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: selected ? theme : Colors.grey.shade200, width: selected ? 1.3 : 1),
+              border: Border.all(color: selected ? theme : context.pal.line, width: selected ? 1.3 : 1),
             ),
             child: Row(
               children: [
                 Icon(
                   watching ? Icons.videocam_rounded : Icons.videocam_outlined,
                   size: 17,
-                  color: selected ? theme : Colors.grey.shade500,
+                  color: selected ? theme : context.pal.sub,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -739,7 +740,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: Colors.black87,
+                      color: context.pal.text,
                     ),
                   ),
                 ),
@@ -751,16 +752,16 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                       color: theme,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
+                    child: Text(
                       '시청 중',
-                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: context.pal.on),
                     ),
                   )
                 else
                   Icon(
                     selected ? Icons.play_circle_fill_rounded : Icons.play_circle_outline_rounded,
                     size: 20,
-                    color: selected ? theme : Colors.grey.shade400,
+                    color: selected ? theme : context.pal.sub,
                   ),
               ],
             ),
@@ -962,9 +963,9 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF0F172A),
-                  widget.resort.themeColor.withValues(alpha: 0.45),
+                colors: const [
+                  Color(0xFF0F1012),
+                  Color(0xFF1E2228),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -991,7 +992,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                   ),
                   child: Icon(
                     Icons.play_arrow_rounded,
-                    color: widget.resort.themeColor,
+                    color: const Color(0xFF0F1012),
                     size: 34,
                   ),
                 ),
@@ -1069,9 +1070,9 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.pal.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.pal.line),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -1088,10 +1089,10 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: widget.resort.themeColor.withValues(alpha: 0.1),
+                  color: context.pal.soft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.videocam_rounded, color: widget.resort.themeColor, size: 22),
+                child: Icon(Icons.videocam_rounded, color: context.pal.acct, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1109,7 +1110,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                       noOfficialCam
                           ? '리조트가 실시간 웹캠을 운영하지 않아 공식 홈페이지 소식으로 안내해 드려요.'
                           : '리조트 공식 웹캠 뷰어로 슬로프 현장 영상을 확인합니다.',
-                      style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                     ),
                   ],
                 ),
@@ -1121,8 +1122,8 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
             width: double.infinity,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: widget.resort.themeColor,
-                foregroundColor: Colors.white,
+                backgroundColor: context.pal.acc,
+                foregroundColor: context.pal.on,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -1184,7 +1185,7 @@ class _WebcamFullScreenPlayerState extends State<WebcamFullScreenPlayer> {
   Future<void> _initPlayer() async {
     try {
       if (widget.cam.isVivaldiWesp) {
-        final ctrl = createWebcamWebViewController(background: const Color(0xFF0F172A))
+        final ctrl = createWebcamWebViewController(background: const Color(0xFF0F1012))
           ..loadHtmlString(
             WebcamLiveService.buildVivaldiWespHtml(widget.cam),
             baseUrl: 'https://www.sonohotelsresorts.com',

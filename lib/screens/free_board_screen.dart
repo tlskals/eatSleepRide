@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../main.dart';
 import '../core/theme/app_theme.dart';
+import '../core/theme/app_widgets.dart';
 import '../services/firebase_service.dart';
 import '../widgets/webcam_hub_view.dart';
 
@@ -233,7 +234,7 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
         titleSpacing: 18,
         title: Row(
           children: [
-            Icon(Icons.landscape_rounded, color: context.pal.acct, size: 24),
+            const AppLogoMark(size: 22),
             const SizedBox(width: 9),
             const Text('라운지'),
           ],

@@ -2106,15 +2106,15 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                                         spacing: 4,
                                         children: [
                                           if (liveStatus.day)
-                                            _buildSessionPill('주간', const Color(0xFFECFDF5), const Color(0xFF047857)),
+                                            _buildSessionPill('주간', context.pal.soft2, context.pal.acc2),
                                           if (liveStatus.night)
-                                            _buildSessionPill('야간', const Color(0xFFEEF2FF), const Color(0xFF4338CA)),
+                                            _buildSessionPill('야간', context.pal.soft, context.pal.acct),
                                           if (liveStatus.late)
-                                            _buildSessionPill('심야', const Color(0xFFF5F3FF), const Color(0xFF6D28D9)),
+                                            _buildSessionPill('심야', context.pal.warnSoft, context.pal.warn),
                                         ],
                                       )
                                     else
-                                      _buildSessionPill('미운영', Colors.grey.shade200, Colors.grey.shade600),
+                                      _buildSessionPill('미운영', context.pal.card2, context.pal.sub),
                                   ],
                                 ],
                               ),

@@ -217,7 +217,7 @@ class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelColor: p.text,
         unselectedLabelColor: p.sub,
-        indicatorColor: p.acct,
+        indicatorColor: p.acc,
         dividerColor: p.line,
         indicatorSize: TabBarIndicatorSize.tab,
         labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
