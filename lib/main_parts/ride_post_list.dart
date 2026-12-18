@@ -836,11 +836,11 @@ class _RidePostListViewState extends State<RidePostListView> {
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Container(
-        height: MediaQuery.of(context).size.height * 0.55,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(32.0),
+        // 위쪽에 배치: 가운데 두면 오른쪽 아래 대화·글쓰기 버튼에 가려짐
+        alignment: Alignment.topCenter,
+        padding: const EdgeInsets.fromLTRB(32, 72, 32, 160),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.all(18),
