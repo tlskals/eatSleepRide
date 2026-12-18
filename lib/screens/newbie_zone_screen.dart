@@ -480,52 +480,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
               rule(Icons.block_rounded, '성별 언급 금지'),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _buildQuickModeBtn(
-                  label: '도움 요청하기',
-                  primary: true,
-                  onTap: () => _openWriteNewbiePost(initialMode: 'mentee'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildQuickModeBtn(
-                  label: '일일스승 등록',
-                  onTap: () => _openWriteNewbiePost(initialMode: 'mentor'),
-                ),
-              ),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildQuickModeBtn({
-    required String label,
-    required VoidCallback onTap,
-    bool primary = false,
-  }) {
-    final pal = context.pal;
-    return Material(
-      color: primary ? pal.acc2 : pal.card,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          height: 42,
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: primary ? pal.on2 : pal.text),
-          ),
-        ),
       ),
     );
   }
