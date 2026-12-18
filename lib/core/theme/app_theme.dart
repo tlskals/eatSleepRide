@@ -57,10 +57,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
   });
 
   static const light = AppPalette(
-    bg: Color(0xFFF2F2EF),
+    bg: Color(0xFFF7F7F5), // 배경: 칙칙하지 않게 밝은 오프화이트
     card: Color(0xFFFFFFFF),
-    card2: Color(0xFFEDEDEA),
-    line: Color(0xFFE3E3DE),
+    card2: Color(0xFFF0F0ED),
+    line: Color(0xFFE6E6E2),
     text: Color(0xFF111214),
     sub: Color(0xFF6A6D73),
     acc: Color(0xFFD4FF4A), // 강조 바탕: 네온 라임 (검정 바탕은 쓰지 않음)

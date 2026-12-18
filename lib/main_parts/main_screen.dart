@@ -399,11 +399,11 @@ class _MainScreenState extends State<MainScreen> {
                 final fab = FloatingActionButton(
                   key: const ValueKey('global_floating_chat_button'),
                   heroTag: 'global_floating_chat_button',
-                  // 말풍선 아이콘만 네온(라이트=라임, 다크=하늘색), 바탕은 짙은 색
-                  backgroundColor: Theme.of(context).brightness == Brightness.dark ? pal.card2 : pal.text,
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : const Color(0xFFD4FF4A),
+                  // 흰 바탕 + 네온 말풍선 (다크: 카드색 바탕 + 하늘색)
+                  backgroundColor: pal.card,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : const Color(0xFFC6F432),
                   elevation: 4,
-                  shape: const CircleBorder(),
+                  shape: CircleBorder(side: BorderSide(color: pal.line)),
                   onPressed: _openChatRoomListScreen,
                   tooltip: '참여 중인 대화방 목록',
                   child: const Icon(Icons.chat_bubble_rounded),
