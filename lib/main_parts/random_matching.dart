@@ -1414,8 +1414,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                             style: TextStyle(
                               fontSize: 12,
                               color: isInCooldown
-                                  ? Colors.orange.shade800
-                                  : (hasTicket ? Colors.blue.shade700 : Colors.red.shade600),
+                                  ? context.pal.warn
+                                  : (hasTicket ? context.pal.acct : context.pal.danger),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1434,7 +1434,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                       backgroundColor: (hasTicket && !isInCooldown) ? context.pal.acc : context.pal.line,
                       foregroundColor: context.pal.on,
                       elevation: 2,
-                      shadowColor: const Color(0xFF2563EB).withValues(alpha: 0.3),
+                      shadowColor: Colors.transparent,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: Row(
@@ -1503,21 +1503,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView> with SingleTick
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isSelected ? context.pal.acct.withValues(alpha: 0.06) : context.pal.card,
+                    color: isSelected ? context.pal.soft : context.pal.card,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected ? context.pal.acct : context.pal.line,
-                      width: isSelected ? 2.2 : 1.2,
+                      width: isSelected ? 2 : 1,
                     ),
-                    boxShadow: isSelected
-                        ? [
-                            BoxShadow(
-                              color: const Color(0xFF2563EB).withValues(alpha: 0.18),
-                              blurRadius: 8,
-                              offset: const Offset(0, 3),
-                            ),
-                          ]
-                        : [],
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
