@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T14:09:54+09:00",
+  "updatedAt": "2026-12-18T15:09:33+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -550,7 +550,7 @@
       "cams": [
         {
           "id": "ok_ch1",
-          "name": "스노우파크 옥탑",
+          "name": "스키광장",
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8"
         },
@@ -561,26 +561,24 @@
           "url": "https://cctv-oak9.ktcdn.co.kr/ch2.stream/playlist.m3u8"
         },
         {
-          "id": "ok_ch3",
+          "id": "ok_ch5",
           "name": "I 슬로프 전경",
+          "type": "hls",
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8"
+        },
+        {
+          "id": "ok_ch3",
+          "name": "F 슬로프 전경",
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch3.stream/playlist.m3u8"
         },
         {
           "id": "ok_ch4",
-          "name": "F 슬로프 전경",
-          "type": "hls",
-          "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
-        },
-        {
-          "id": "ok_ch5",
           "name": "G 슬로프 전경",
           "type": "hls",
-          "url": "https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8"
+          "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "<urlopen error timed out>"
+      ]
     }
   }
 }
