@@ -48,7 +48,6 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
     );
   }
 
-  Future<void> _launchOfficialWebcamUrl(BuildContext context, SkiResort resort) => launchResortOfficialWebcam(context, resort);
 
   void _showFullScreenTrailMapImage(BuildContext context, SkiResort resort) {
     showDialog(
@@ -175,48 +174,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                             const SizedBox(height: 10),
                             _buildForecastCard(context, weather),
                             const SizedBox(height: 10),
-                            // 바로가기: 슬로프 맵 · 웹캠
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildQuickButton(
-                                    context,
-                                    icon: Icons.map_outlined,
-                                    label: '슬로프 맵',
-                                    onTap: () {
-                                      final target = mapKey.currentContext;
-                                      if (target != null) {
-                                        Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
-                                      }
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: ValueListenableBuilder<WebcamLiveSnapshot?>(
-                                    valueListenable: WebcamLiveService.instance.snapshotNotifier,
-                                    builder: (context, camSnap, _) {
-                                      final camCount = camSnap?.resorts[resort.id]?.cams.length ?? 0;
-                                      return _buildQuickButton(
-                                        context,
-                                        key: const ValueKey('resort_detail_webcam_shortcut'),
-                                        icon: Icons.videocam_outlined,
-                                        label: camCount > 0 ? '웹캠 $camCount' : '공식 웹캠',
-                                        onTap: () {
-                                          if (camCount == 0) {
-                                            unawaited(_launchOfficialWebcamUrl(context, resort));
-                                            return;
-                                          }
-                                          Navigator.of(sheetContext).pop();
-                                          requestWebcamHubFocus(resort.id);
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 28),
+                  const SizedBox(height: 18),
                             // 슬로프 맵
                             Row(
                               key: mapKey,
@@ -404,7 +362,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
           Row(
             children: [
               Text(
-                '5일 예보',
+                days.isEmpty ? '예보' : '${days.length}일 예보',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pal.text),
               ),
               const Spacer(),
@@ -459,36 +417,6 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
               ],
             ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildQuickButton(BuildContext context, {Key? key, required IconData icon, required String label, required VoidCallback onTap}) {
-    final pal = context.pal;
-    return Material(
-      key: key,
-      color: pal.card,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: pal.line),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, size: 24, color: pal.acct),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: pal.text),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

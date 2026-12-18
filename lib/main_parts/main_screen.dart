@@ -399,23 +399,14 @@ class _MainScreenState extends State<MainScreen> {
                 final fab = FloatingActionButton(
                   key: const ValueKey('global_floating_chat_button'),
                   heroTag: 'global_floating_chat_button',
-                  // 흰 바탕 + 네온 말풍선 (다크: 카드색 바탕 + 하늘색)
+                  // 흰 바탕 + 검정 말풍선 (다크: 카드색 바탕 + 하늘색)
                   backgroundColor: pal.card,
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : pal.on,
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : pal.text,
                   elevation: 4,
                   shape: CircleBorder(side: BorderSide(color: pal.line)),
                   onPressed: _openChatRoomListScreen,
                   tooltip: '참여 중인 대화방 목록',
-                  // 라이트: 라임 말풍선에 검정 테두리를 겹쳐 흰 바탕에서도 또렷하게
-                  child: Theme.of(context).brightness == Brightness.dark
-                      ? const Icon(Icons.chat_bubble_rounded)
-                      : Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Icon(Icons.chat_bubble_rounded, color: pal.on),
-                            Icon(Icons.chat_bubble_outline_rounded, color: pal.text),
-                          ],
-                        ),
+                  child: const Icon(Icons.chat_bubble_rounded),
                 );
 
                 return AnimatedPositioned(

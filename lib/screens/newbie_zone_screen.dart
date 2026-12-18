@@ -1769,8 +1769,12 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                       ],
                     ),
                   ),
+                  // 뉴비존은 한 가지 색(초록)으로: 켜짐 = 초록 트랙 + 흰 손잡이
                   Switch(
                     value: _isAnonymous,
+                    activeTrackColor: context.pal.acc2,
+                    activeThumbColor: context.pal.on2,
+                    trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? context.pal.acc2 : context.pal.line),
                     onChanged: (v) => setState(() => _isAnonymous = v),
                   ),
                 ],
