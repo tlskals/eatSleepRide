@@ -73,7 +73,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: context.pal.danger,
-          content: Text('슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 참가 신청이 제한됩니다.'),
+          content: Text('4인 매칭 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 참가 신청이 제한됩니다.'),
         ),
       );
       return;

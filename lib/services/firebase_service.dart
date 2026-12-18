@@ -1830,8 +1830,8 @@ class AppFirebaseService {
           final newPost = RidePost(
             id: postId,
             title: hasCustom
-                ? '[🎯 맞춤 4인 파티] $shortName 실시간 번개'
-                : '[⚡️ 4인 슬로프파티] $shortName 실시간 번개',
+                ? '[🎯 맞춤 4인 매칭] $shortName 실시간 번개'
+                : '[⚡️ 4인 매칭] $shortName 실시간 번개',
             content: '$resortName 실시간 4인 슬로프 메이트 대화방입니다. 슬로프에서 만나요!',
             resortName: resortName,
             slopes: ['전체 슬로프 (자유)'],
@@ -1854,7 +1854,7 @@ class AppFirebaseService {
             chatMessages: [
               ChatMessage(
                 sender: '시스템',
-                text: '🎉 [$shortName] 4인 실시간 슬로프 파티 매칭이 성사되었습니다!\n함께할 메이트들과 반갑게 인사하고 슬로프 약속을 정해보세요 ⛷️🏂',
+                text: '🎉 [$shortName] 4인 실시간 매칭이 성사되었습니다!\n함께할 메이트들과 반갑게 인사하고 슬로프 약속을 정해보세요 ⛷️🏂',
                 time: now,
                 isSystem: true,
               ),

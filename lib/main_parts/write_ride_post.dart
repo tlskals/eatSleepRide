@@ -180,7 +180,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: context.pal.danger,
-          content: Text('슬로프 파티 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
+          content: Text('4인 매칭 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
         ),
       );
       return;
@@ -526,7 +526,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                             const SizedBox(height: 2),
                             Text(
                               skill['desc']!,
-                              style: TextStyle(fontSize: 10, color: isSelected ? context.pal.on.withValues(alpha: 0.75) : context.pal.sub),
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: isSelected ? context.pal.on : context.pal.sub),
                               textAlign: TextAlign.center,
                             ),
                           ],

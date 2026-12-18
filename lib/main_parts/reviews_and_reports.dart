@@ -277,7 +277,7 @@ const List<ReportCategoryOption> kReportCategories = [
   ReportCategoryOption(
     id: 'no_show',
     name: '매칭 노쇼(No-Show) / 고의 잠수',
-    description: '4인 파티 매칭 후 현장 불참, 대화 잠수, 고의적 트롤링',
+    description: '4인 매칭 후 현장 불참, 대화 잠수, 고의적 트롤링',
     badgeText: '3회 누적 시 제재',
     badgeColor: Color(0xFF6A6D73),
     icon: Icons.person_off_rounded,

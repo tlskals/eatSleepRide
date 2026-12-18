@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '국내 12개 스키장 4인 실시간 슬로프 파티\n& 슬로프 메이트 커뮤니티',
+                '국내 12개 스키장 4인 실시간 매칭\n& 슬로프 메이트 커뮤니티',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: pal.sub, height: 1.45),
               ),

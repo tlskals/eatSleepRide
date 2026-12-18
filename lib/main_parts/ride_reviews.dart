@@ -688,7 +688,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
 
 
   final List<String> _presetTags = [
-    '#4인파티매칭후기',
+    '#4인매칭후기',
     '#설질대박',
     '#야간라이딩',
     '#초보환영',

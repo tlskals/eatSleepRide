@@ -742,7 +742,7 @@ Future<void> tryOpenWriteRidePostScreen(
           ],
         ),
         content: Text(
-          '최근 4인 슬로프 파티 대화방에서 퇴장하여 $minutes분 동안 새 모집글 작성이 제한됩니다.',
+          '최근 4인 매칭 대화방에서 퇴장하여 $minutes분 동안 새 모집글 작성이 제한됩니다.',
           style: const TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [

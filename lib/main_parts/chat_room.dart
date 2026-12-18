@@ -516,7 +516,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             children: [
               Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 24),
               SizedBox(width: 8),
-              Text('슬로프 파티 대화방 퇴장 경고', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              Text('4인 매칭 대화방 퇴장 경고', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
             ],
           ),
           content: Column(
@@ -538,7 +538,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: context.pal.danger),
                     ),
                     SizedBox(height: 8),
-                    Text('1. 오늘의 4인 파티 매칭 기회 즉시 소멸 (금일 재매칭 불가)', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
+                    Text('1. 오늘의 4인 매칭 기회 즉시 소멸 (금일 재매칭 불가)', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
                     SizedBox(height: 4),
                     Text('2. 향후 2시간 동안 모든 메이트 모집글 작성 및 참여 제한', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
                   ],
@@ -874,7 +874,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             ),
                             Text(
                               widget.post.needsRefill
-                                  ? '다른 라이더가 파티 매칭 시작 시 이 방으로 즉시 합류합니다.'
+                                  ? '다른 라이더가 4인 매칭 시작 시 이 방으로 즉시 합류합니다.'
                                   : '3명이서 타거나, 실시간으로 1명을 충원할 수 있습니다.',
                               style: TextStyle(fontSize: 11, color: context.pal.warn),
                             ),

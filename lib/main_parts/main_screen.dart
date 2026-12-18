@@ -406,7 +406,16 @@ class _MainScreenState extends State<MainScreen> {
                   shape: CircleBorder(side: BorderSide(color: pal.line)),
                   onPressed: _openChatRoomListScreen,
                   tooltip: '참여 중인 대화방 목록',
-                  child: const Icon(Icons.chat_bubble_rounded),
+                  // 라이트: 라임 말풍선에 검정 테두리를 겹쳐 흰 바탕에서도 또렷하게
+                  child: Theme.of(context).brightness == Brightness.dark
+                      ? const Icon(Icons.chat_bubble_rounded)
+                      : Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Icon(Icons.chat_bubble_rounded, color: pal.on),
+                            Icon(Icons.chat_bubble_outline_rounded, color: pal.text),
+                          ],
+                        ),
                 );
 
                 return AnimatedPositioned(

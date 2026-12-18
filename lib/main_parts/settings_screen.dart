@@ -393,7 +393,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 Text('포인트 적립 방법', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.pal.text)),
                 const SizedBox(height: 10),
                 _buildPointEarnRow(emoji: '📅', title: '매일 첫 앱 접속 (출석체크)', points: '+10P', desc: '하루 1회 앱 접속 시 자동 적립'),
-                _buildPointEarnRow(emoji: '⚡️', title: '4인 슬로프 파티 성공 & 동행', points: '+50P', desc: '초고속 4인 파티 매칭 완료 시 적립'),
+                _buildPointEarnRow(emoji: '⚡️', title: '4인 매칭 성공 & 동행', points: '+50P', desc: '초고속 4인 매칭 완료 시 적립'),
                 _buildPointEarnRow(emoji: '🏂', title: '같이타요 모집글 동행 성사', points: '+50P', desc: '모집글 작성 또는 참가 완료 시'),
                 _buildPointEarnRow(emoji: '👤', title: '홈 스키장/프로필 설정', points: '+100P', desc: '최초 가입 및 라이딩 성향 등록 (1회)'),
                 const SizedBox(height: 18),
@@ -1737,7 +1737,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       child: Column(
         children: [
           ListTile(
-            leading: Icon(Icons.landscape_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.landscape_rounded, color: Color(0xFF2563EB)),
             title: const Text('홈 스키장 변경', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1750,7 +1750,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.downhill_skiing_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.downhill_skiing_rounded, color: Color(0xFF2563EB)),
             title: const Text('주 종목', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: DropdownButton<String>(
               value: user.preferredDiscipline,
@@ -1774,7 +1774,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.speed_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.speed_rounded, color: Color(0xFF2563EB)),
             title: const Text('라이딩 레벨', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: DropdownButton<String>(
               value: user.level,
@@ -1799,7 +1799,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.cake_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.cake_rounded, color: Color(0xFF2563EB)),
             title: const Text('연령대', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: DropdownButton<String>(
               value: ['20대', '30대', '40대'].contains(user.ageGroup) ? user.ageGroup : '20대',
@@ -1999,9 +1999,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ),
           ],
           SwitchListTile(
-            secondary: Icon(Icons.eco_rounded, color: context.pal.acct),
+            secondary: const Icon(Icons.eco_rounded, color: Color(0xFF059669)),
             title: const Text('뉴비존 · 동행 매칭 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            subtitle: Text('뉴비존 신청·수락, 동행 참가 및 4인 파티 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
+            subtitle: Text('뉴비존 신청·수락, 동행 참가 및 4인 매칭 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _matchNotification,
             onChanged: (val) => _persistNotificationSetting(
               label: '뉴비존 · 동행 매칭 알림',
@@ -2011,7 +2011,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
-            secondary: Icon(Icons.chat_bubble_outline_rounded, color: context.pal.acct),
+            secondary: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF2563EB)),
             title: const Text('새 채팅 메시지 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('대화방 새 메시지 실시간 푸시 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _chatNotification,
@@ -2023,7 +2023,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
-            secondary: Icon(Icons.landscape_rounded, color: context.pal.acct),
+            secondary: const Icon(Icons.landscape_rounded, color: Color(0xFF7C3AED)),
             title: const Text('내 베이스 스키장 새 글 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text(
               '설정한 홈 스키장에 새 모집글이 등록되면 푸시 알림',
@@ -2038,7 +2038,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           SwitchListTile(
-            secondary: Icon(Icons.card_giftcard_rounded, color: context.pal.acct),
+            secondary: const Icon(Icons.card_giftcard_rounded, color: Color(0xFFE11D48)),
             title: const Text('시즌 이벤트 및 혜택 알림 (선택)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('이벤트 푸시 수신', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _eventNotification,
@@ -2071,7 +2071,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.block_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.block_rounded, color: Color(0xFFFF5252)),
             title: const Text('차단된 사용자 관리', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('현재 ${gCurrentUser?.blockedUsers.length ?? 0}명의 사용자를 차단 중입니다', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Row(
@@ -2085,7 +2085,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.shield_outlined, color: context.pal.acct),
+            leading: const Icon(Icons.shield_outlined, color: Color(0xFF4CAF50)),
             title: const Text('100% 익명성 보호 정책', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('개인정보 노출 방지 및 보안 가이드', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
@@ -2106,7 +2106,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       child: Column(
         children: [
           ListTile(
-            leading: Icon(Icons.sync_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.sync_rounded, color: Color(0xFF2563EB)),
             title: const Text('다른 소셜 계정으로 변경', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
             onTap: () {
@@ -2120,7 +2120,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.description_outlined, color: context.pal.acct),
+            leading: const Icon(Icons.description_outlined, color: Color(0xFF2563EB)),
             title: const Text('서비스 이용약관 (EULA)', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('무관용 원칙 및 커뮤니티 안전 정책', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
@@ -2128,14 +2128,14 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.privacy_tip_outlined, color: context.pal.acct),
+            leading: const Icon(Icons.privacy_tip_outlined, color: Color(0xFF2563EB)),
             title: const Text('개인정보 처리방침', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
             onTap: () => showAppPrivacyDialog(context),
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),
           ListTile(
-            leading: Icon(Icons.support_agent_rounded, color: context.pal.acct),
+            leading: const Icon(Icons.support_agent_rounded, color: Color(0xFF0284C7)),
             title: const Text('고객지원 및 불량 유저 제보', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
             subtitle: Text('제목·내용 작성 후 즉시 개발자 메일 전송 (24시간 조치)', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),

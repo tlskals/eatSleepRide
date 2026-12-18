@@ -200,7 +200,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '오늘의 4인 파티 매칭 기회(2회)를 모두 사용하셨습니다.',
+                        '오늘의 4인 매칭 기회(2회)를 모두 사용하셨습니다.',
                         style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.danger),
                       ),
                     ),
@@ -209,7 +209,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
               ),
               const SizedBox(height: 14),
               Text(
-                '무분별한 매칭 방지와 쾌적한 슬로프 만남을 위해 4인 슬로프 파티 매칭은 1일 2회로 운영됩니다.\n\n매일 자정(00:00)에 2회가 다시 충전됩니다.',
+                '무분별한 매칭 방지와 쾌적한 슬로프 만남을 위해 4인 매칭은 1일 2회로 운영됩니다.\n\n매일 자정(00:00)에 2회가 다시 충전됩니다.',
                 style: TextStyle(fontSize: 13, color: context.pal.text, height: 1.45),
               ),
             ],
@@ -251,7 +251,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
           ],
         ),
         content: Text(
-          '새벽 03:00 ~ 06:00은 슬로프 정설 및 심야 휴장 시간입니다.\n\n안전한 라이딩을 위해 이 시간대에는 슬로프 파티 매칭이 제한됩니다. 오전 슬로프 오픈 시 다시 이용해 주세요',
+          '새벽 03:00 ~ 06:00은 슬로프 정설 및 심야 휴장 시간입니다.\n\n안전한 라이딩을 위해 이 시간대에는 4인 매칭이 제한됩니다. 오전 슬로프 오픈 시 다시 이용해 주세요',
           style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.45),
         ),
         actions: [
@@ -308,7 +308,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
   }
 
   void _onMatchingButtonPressed() {
-    if (!ensureUserLoggedIn(context, actionName: '4인 슬로프 파티')) return;
+    if (!ensureUserLoggedIn(context, actionName: '4인 매칭')) return;
     if (checkUserSanctionAndAlert(context)) return;
 
     // 0. 🌙 새벽 03:00 ~ 06:00 슬로프 정설/휴장 시간 체크
@@ -375,7 +375,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '[${_selectedResort.shortName}] 파티 매칭 방식 선택',
+                          '[${_selectedResort.shortName}] 4인 매칭 방식 선택',
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: -0.3),
                         ),
                         const SizedBox(height: 2),
@@ -437,7 +437,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '조건 없이 실시간 접속 중인 슬로프 라이더들과 가장 빠르게 4인 파티를 구성합니다.',
+                                '조건 없이 실시간 접속 중인 슬로프 라이더들과 가장 빠르게 4인 매칭을 구성합니다.',
                                 style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.3),
                               ),
                             ],
@@ -818,7 +818,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
     List<String> filterLevels = const ['상관없음'],
     List<String> filterAgeGroups = const ['상관없음'],
   }) {
-    if (!ensureUserLoggedIn(context, actionName: '4인 슬로프 파티')) return;
+    if (!ensureUserLoggedIn(context, actionName: '4인 매칭')) return;
     if (checkUserSanctionAndAlert(context)) return;
 
     // 0. 🌙 새벽 03:00 ~ 06:00 슬로프 정설/휴장 시간 체크
@@ -999,7 +999,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '4인 슬로프 파티 매칭 완료!',
+                      '4인 매칭 완료!',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17, letterSpacing: -0.3),
                     ),
                     SizedBox(height: 2),
@@ -1036,8 +1036,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       Expanded(
                         child: Text(
                           post.isCustomMatch
-                              ? '[${post.resortName}] 맞춤 조건 파티 매칭 완료'
-                              : '[${post.resortName}] 동일 스키장 실시간 동행 파티',
+                              ? '[${post.resortName}] 맞춤 조건 4인 매칭 완료'
+                              : '[${post.resortName}] 동일 스키장 4인 매칭 완료',
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
@@ -1169,7 +1169,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '프로필 확인 후 [파티 참여하기]를 눌러야 대화방에 연결됩니다.\n[다음에 하기] 선택 시 악용 방지를 위해 5분간 재매칭이 제한됩니다.',
+                          '프로필 확인 후 [매칭 참여하기]를 눌러야 대화방에 연결됩니다.\n[다음에 하기] 선택 시 악용 방지를 위해 5분간 재매칭이 제한됩니다.',
                           style: TextStyle(fontSize: 11, color: context.pal.warn, height: 1.35),
                         ),
                       ),
@@ -1197,7 +1197,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           backgroundColor: context.pal.warn,
-                          content: const Text('파티 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
+                          content: const Text('매칭 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
                         ),
                       );
                     },
@@ -1232,7 +1232,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('파티 참여하기\n(수락)', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, height: 1.2)),
+                    child: const Text('매칭 참여하기\n(수락)', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, height: 1.2)),
                   ),
                 ),
               ],
@@ -1353,7 +1353,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
             children: [
               Expanded(
                 child: Text(
-                  '같은 스키장 라이더 4명,\n바로 파티 만들기',
+                  '같은 스키장 라이더 4명,\n바로 4인 매칭',
                   style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: context.pal.text, height: 1.3, letterSpacing: -0.5),
                 ),
               ),
@@ -1472,8 +1472,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                             isInCooldown
                                 ? '매칭 제한 중 ($cdMm:$cdSs 후 재시도 가능)'
                                 : (hasTicket
-                                    ? '[${_selectedResort.shortName}] 4인 슬로프 파티 찾기 ($gDailyRandomMatchRemaining/2회)'
-                                    : '오늘의 2회 파티 매칭 완료됨 (내일 자정 초기화)'),
+                                    ? '[${_selectedResort.shortName}] 4인 매칭 찾기 ($gDailyRandomMatchRemaining/2회)'
+                                    : '오늘의 2회 4인 매칭 완료됨 (내일 자정 초기화)'),
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -1684,7 +1684,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
           const SizedBox(height: 6),
           Text(
             _matchedCount == 4
-                ? '4인 파티 매칭 완료! 프로필 확인 창이 열립니다...'
+                ? '4인 매칭 완료! 프로필 확인 창이 열립니다...'
                 : '실시간 접속 중인 ${_selectedResort.shortName} 슬로프 메이트를 찾는 중...',
             style: TextStyle(
               fontSize: 14,
