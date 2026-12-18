@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T10:39:40+09:00",
+  "updatedAt": "2026-12-18T11:09:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -625,13 +625,13 @@
       "openCount": 2,
       "totalCount": 13,
       "dayOpen": true,
-      "nightOpen": false,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
           "name": "드림1",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
@@ -661,7 +661,7 @@
         {
           "name": "글로리2",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
