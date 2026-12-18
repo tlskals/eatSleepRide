@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T23:39:28+09:00",
+  "updatedAt": "2026-12-19T00:09:32+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -711,7 +711,7 @@
     "elysian": {
       "status": "ok",
       "sourceUrl": "https://www.elysian.co.kr/about-gangchon/ski",
-      "openCount": 1,
+      "openCount": 2,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": false,
@@ -719,7 +719,7 @@
       "slopes": [
         {
           "name": "팬더",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
@@ -930,13 +930,13 @@
       "openCount": 1,
       "totalCount": 6,
       "dayOpen": true,
-      "nightOpen": false,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
           "name": "알파",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
