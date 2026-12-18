@@ -68,14 +68,29 @@ NewbieModeInfo getNewbieModeInfo(String key) {
 // -------------------------------------------------------------
 // 🌱 탭 3: 뉴비존 메인 화면 (초보끼리 · 일일제자 · 일일스승)
 // -------------------------------------------------------------
+/// 2.0: 같이타요 > 모집글 쓰기 시트에서 바로 뉴비존 글쓰기로 이동
+void openWriteNewbiePostFlow(BuildContext context, {String initialMode = 'buddy', String? initialResortName}) {
+  if (!ensureUserLoggedIn(context, actionName: '뉴비존 글 작성')) return;
+  if (checkUserSanctionAndAlert(context)) return;
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => WriteNewbiePostScreen(initialMode: initialMode, initialResortName: initialResortName),
+    ),
+  );
+}
+
 class NewbieZoneScreen extends StatefulWidget {
   final String initialMode;
   final int modeChangeTick;
+  /// 2.0: 같이타요 탭 안에 넣을 때 true (자체 상단바 없음)
+  final bool embedded;
 
   const NewbieZoneScreen({
     super.key,
     this.initialMode = 'all',
     this.modeChangeTick = 0,
+    this.embedded = false,
   });
 
   @override
@@ -333,8 +348,8 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
         });
 
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
-          appBar: AppBar(
+          backgroundColor: widget.embedded ? Colors.transparent : const Color(0xFFF8FAFC),
+          appBar: widget.embedded ? null : AppBar(
             backgroundColor: Colors.white,
             elevation: 0,
             scrolledUnderElevation: 1,

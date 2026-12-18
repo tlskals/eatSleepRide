@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../main.dart';
+import '../core/theme/app_theme.dart';
 import '../services/firebase_service.dart';
 import '../widgets/webcam_hub_view.dart';
 
@@ -227,62 +228,20 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: context.pal.bg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
+        titleSpacing: 18,
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB).withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Icons.landscape_rounded,
-                color: Color(0xFF2563EB),
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Text(
-              '라운지',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 20,
-                letterSpacing: -0.5,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: const Color(0xFF2563EB),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Text(
-                '스키장 · 소통',
-                style: TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
-              ),
-            ),
+            Icon(Icons.landscape_rounded, color: context.pal.acct, size: 24),
+            const SizedBox(width: 9),
+            const Text('라운지'),
           ],
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(48),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: Colors.grey.shade200, width: 1)),
-            ),
-            child: TabBar(
+          preferredSize: const Size.fromHeight(46),
+          child: TabBar(
               controller: _tabController,
-              labelColor: const Color(0xFF2563EB),
-              unselectedLabelColor: Colors.grey.shade600,
-              indicatorColor: const Color(0xFF2563EB),
-              indicatorWeight: 3,
-              labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               tabs: const [
                 Tab(
                   child: Row(
@@ -317,7 +276,6 @@ class _LoungeHubScreenState extends State<LoungeHubScreen> with SingleTickerProv
                 ),
               ],
             ),
-          ),
         ),
       ),
       body: TabBarView(

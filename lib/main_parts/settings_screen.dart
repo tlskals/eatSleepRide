@@ -1140,36 +1140,16 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return ValueListenableBuilder<UserProfile?>(
       valueListenable: gCurrentUserNotifier,
       builder: (context, user, _) {
+        final pal = context.pal;
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC),
+          backgroundColor: pal.bg,
           appBar: AppBar(
-            backgroundColor: Colors.white,
-            elevation: 0,
-            scrolledUnderElevation: 1,
+            titleSpacing: 18,
             title: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB).withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.manage_accounts_rounded,
-                    color: Color(0xFF2563EB),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Text(
-                  '개인설정 & 활동기록',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    letterSpacing: -0.5,
-                    color: Colors.black87,
-                  ),
-                ),
+                AppLogoMark(size: 24, color: pal.acct),
+                const SizedBox(width: 9),
+                const Text('설정'),
               ],
             ),
           ),
@@ -1200,36 +1180,38 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
                             const SizedBox(height: 24),
 
-                            // 2. 나의 슬로프 활동 지표 대시보드
-                            _buildSectionTitle('나의 슬로프 활동 지표 🏆'),
+                            // 2. 화면 모드 (시스템 설정 / 라이트 / 다크)
+                            _buildSectionTitle('화면 모드'),
                             const SizedBox(height: 8),
-                            _buildActivityDashboardCard(user),
+                            const ThemeModePicker(),
 
                             const SizedBox(height: 24),
 
-                            // 3. 나의 슬로프 배지 보관함
-                            _buildSectionTitle('슬로프 배지 보관함 🎖️'),
-                            const SizedBox(height: 8),
-                            _buildBadgeCollectionCard(user),
-
-                            const SizedBox(height: 24),
-
-                            // 4. 나의 라이딩 성향 설정
-                            _buildSectionTitle('나의 라이딩 설정 🏂'),
+                            // 3. 라이딩 프로필
+                            _buildSectionTitle('라이딩 프로필'),
                             const SizedBox(height: 8),
                             _buildRidingPreferenceCard(user),
 
                             const SizedBox(height: 24),
 
-                            // 5. 알림 및 보안 센터
-                            _buildSectionTitle('알림 & 익명성 보안 🔒'),
+                            // 4. 활동 지표 · 배지
+                            _buildSectionTitle('나의 활동'),
+                            const SizedBox(height: 8),
+                            _buildActivityDashboardCard(user),
+                            const SizedBox(height: 10),
+                            _buildBadgeCollectionCard(user),
+
+                            const SizedBox(height: 24),
+
+                            // 5. 알림 · 안전
+                            _buildSectionTitle('알림 · 안전'),
                             const SizedBox(height: 8),
                             _buildSecurityCard(),
 
                             const SizedBox(height: 24),
 
-                            // 6. 계정 관리
-                            _buildSectionTitle('계정 관리'),
+                            // 6. 계정
+                            _buildSectionTitle('계정'),
                             const SizedBox(height: 8),
                             _buildAccountCard(user),
 
@@ -1239,10 +1221,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                               child: ValueListenableBuilder<String>(
                                 valueListenable: gAppVersion,
                                 builder: (context, version, _) => Text(
-                                  '같이타요${version.isEmpty ? '' : ' v$version'} • 26/27 시즌\n카카오 • Apple • Google 공식 OAuth 연동',
+                                  '같이타요${version.isEmpty ? '' : ' v$version'}',
                                   key: const ValueKey('settings_app_version_label'),
                                   textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 11.5, color: Colors.grey.shade400, height: 1.4),
+                                  style: TextStyle(fontSize: 11.5, color: context.pal.sub, height: 1.4),
                                 ),
                               ),
                             ),
@@ -1592,9 +1574,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   }
 
   Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: Text(
+        title,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: context.pal.sub),
+      ),
     );
   }
 

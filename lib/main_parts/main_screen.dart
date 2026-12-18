@@ -12,8 +12,10 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late int _currentIndex;
   late int _hubSubTabIndex;
-  String _newbieInitialMode = 'all';
-  int _newbieModeTick = 0;
+  // 2.0 하단 메뉴: 0 같이타요 · 1 라운지 · 2 설정
+  static const int kTabRide = 0;
+  static const int kTabLounge = 1;
+  static const int kTabSettings = 2;
   int _loungeSubTabIndex = 0;
   int _loungeSubTabTick = 0;
   StreamSubscription<List<RidePost>>? _postsSubscription;
@@ -325,49 +327,9 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
-  void _navigateToTab(int tabIndex, {int subTabIndex = 0, String? newbieMode}) {
-    setState(() {
-      _currentIndex = tabIndex;
-      if (tabIndex == 1) {
-        _hubSubTabIndex = subTabIndex;
-      } else if (tabIndex == 3) {
-        _loungeSubTabIndex = subTabIndex;
-        _loungeSubTabTick++;
-      }
-      if (newbieMode != null) {
-        _newbieInitialMode = newbieMode;
-        _newbieModeTick++;
-      }
-    });
-  }
-
-  int _countActiveNewbiePosts(List<RidePost> posts) => _countActiveTabPosts(posts, newbie: true);
-
-  /// 🔢 하단 탭 배지용 진행 중 모집글 수 (같이타요: 일반 모집글 / 뉴비존: 뉴비 글)
-  int _countActiveTabPosts(List<RidePost> posts, {required bool newbie}) {
-    return posts.where((post) {
-      if (post.isNewbiePost != newbie) return false;
-      if (post.purpose.contains('랜덤')) return false;
-      if (post.shouldHide) return false;
-      if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
-        return true;
-      }
-      if (post.authorUid != null &&
-          post.authorUid!.isNotEmpty &&
-          (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
-        return false;
-      }
-      if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
-        return false;
-      }
-      return true;
-    }).length;
-  }
-
   bool get _hasBottomRightWriteFab {
-    if (_currentIndex == 1 && _hubSubTabIndex == 0) return true;
-    if (_currentIndex == 2) return true;
-    if (_currentIndex == 3 && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
+    if (_currentIndex == kTabRide && _hubSubTabIndex == 0) return true;
+    if (_currentIndex == kTabLounge && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
     return false;
   }
 
@@ -383,9 +345,6 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     final screens = [
-      HomeScreen(
-        onNavigateToTab: _navigateToTab,
-      ),
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,
         onSubTabChanged: (idx) {
@@ -393,10 +352,6 @@ class _MainScreenState extends State<MainScreen> {
             setState(() => _hubSubTabIndex = idx);
           }
         },
-      ),
-      NewbieZoneScreen(
-        initialMode: _newbieInitialMode,
-        modeChangeTick: _newbieModeTick,
       ),
       LoungeHubScreen(
         initialSubTabIndex: _loungeSubTabIndex,
@@ -418,7 +373,7 @@ class _MainScreenState extends State<MainScreen> {
             children: screens,
           ),
           // 💬 참여 중인 대화방이 있을 경우 설정화면(Tab 4)을 제외한 모든 화면 우측 하단에 고정 플로팅 버튼 노출
-          if (_currentIndex != 4)
+          if (_currentIndex != kTabSettings)
             ValueListenableBuilder<List<RidePost>>(
               valueListenable: gRidePostsNotifier,
               builder: (context, currentPosts, _) {
@@ -427,13 +382,14 @@ class _MainScreenState extends State<MainScreen> {
                 final totalUnreadCount = joinedPosts.fold<int>(0, (sum, p) => sum + p.unreadCount);
                 final bottomOffset = _hasBottomRightWriteFab ? 84.0 : 16.0;
 
+                final pal = context.pal;
                 final fab = FloatingActionButton(
                   key: const ValueKey('global_floating_chat_button'),
                   heroTag: 'global_floating_chat_button',
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF2563EB),
+                  backgroundColor: pal.card,
+                  foregroundColor: pal.acct,
                   elevation: 4,
-                  shape: const CircleBorder(side: BorderSide(color: Color(0xFF2563EB), width: 1.5)),
+                  shape: CircleBorder(side: BorderSide(color: pal.line, width: 1)),
                   onPressed: _openChatRoomListScreen,
                   tooltip: '참여 중인 대화방 목록',
                   child: const Icon(Icons.chat_bubble_rounded),
@@ -462,66 +418,51 @@ class _MainScreenState extends State<MainScreen> {
       bottomNavigationBar: ValueListenableBuilder<List<RidePost>>(
         valueListenable: gRidePostsNotifier,
         builder: (context, currentPosts, _) {
-          final activeNewbieCount = _countActiveNewbiePosts(currentPosts);
-          final activeRideCount = _countActiveTabPosts(currentPosts, newbie: false);
+          final pal = context.pal;
+          final activeCount = countVisibleFeedPosts(currentPosts, newbie: false) +
+              countVisibleFeedPosts(currentPosts, newbie: true);
           Widget rideIcon(IconData iconData) {
-            if (activeRideCount <= 0) return Icon(iconData);
+            if (activeCount <= 0) return Icon(iconData);
             return Badge.count(
               key: const ValueKey('ride_tab_post_count_badge'),
-              count: activeRideCount,
-              backgroundColor: const Color(0xFF2563EB),
-              textColor: Colors.white,
+              count: activeCount,
+              backgroundColor: pal.acc,
+              textColor: pal.on,
               child: Icon(iconData),
             );
           }
 
-          Widget newbieIcon(IconData iconData) {
-            if (activeNewbieCount <= 0) return Icon(iconData);
-            return Badge.count(
-              count: activeNewbieCount,
-              backgroundColor: const Color(0xFF059669),
-              textColor: Colors.white,
-              child: Icon(iconData),
-            );
-          }
-
-          return NavigationBar(
-            selectedIndex: _currentIndex,
-            onDestinationSelected: (index) {
-              if (index == 4 && gCurrentUser != null) {
-                unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
-              }
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            destinations: [
-              const NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
-                label: '홈',
-              ),
-              NavigationDestination(
-                icon: rideIcon(Icons.snowboarding_outlined),
-                selectedIcon: rideIcon(Icons.snowboarding_rounded),
-                label: '같이타요',
-              ),
-              NavigationDestination(
-                icon: newbieIcon(Icons.eco_outlined),
-                selectedIcon: newbieIcon(Icons.eco_rounded),
-                label: '뉴비존',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.landscape_outlined),
-                selectedIcon: Icon(Icons.landscape_rounded),
-                label: '라운지',
-              ),
-              const NavigationDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person_rounded),
-                label: '개인설정',
-              ),
-            ],
+          return DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: pal.line))),
+            child: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (index) {
+                if (index == kTabSettings && gCurrentUser != null) {
+                  unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id));
+                }
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _currentIndex = index;
+                });
+              },
+              destinations: [
+                NavigationDestination(
+                  icon: rideIcon(Icons.group_outlined),
+                  selectedIcon: rideIcon(Icons.group_rounded),
+                  label: '같이타요',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.landscape_outlined),
+                  selectedIcon: Icon(Icons.landscape_rounded),
+                  label: '라운지',
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
+                  label: '설정',
+                ),
+              ],
+            ),
           );
         },
       ),

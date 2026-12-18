@@ -82,6 +82,7 @@ flutter:
 
   # Assets
   assets:
+    - assets/brand/
     - assets/logos/
     - assets/trailmaps/
     - docs/live_slopes.json

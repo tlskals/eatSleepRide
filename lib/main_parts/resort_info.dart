@@ -428,9 +428,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // 1.8 실시간 라이더 설질 한줄평 (1일 1회 50P 적립 & 실시간 라이브)
-                  ResortLiveSnowReviewSection(resort: resort),
-                  const SizedBox(height: 20),
+                  // 2.0: 설질 한줄평은 라운지 맨 위 '오늘 설질'로 이동
 
                   // 2. 스키장 슬로프 맵 (코스 안내도)
                   Row(
@@ -559,20 +557,33 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
           );
         }
       },
-      child: GridView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.68,
-        ),
-        itemCount: kSkiResorts.length,
-        itemBuilder: (context, index) {
-          final resort = kSkiResorts[index];
-          final weather = _weathers[resort.id];
-          return _buildResortGridCard(context, resort, weather);
-        },
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          const SliverPadding(
+            padding: EdgeInsets.fromLTRB(14, 12, 14, 2),
+            sliver: SliverToBoxAdapter(child: LoungeSnowTodayCard()),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            sliver: SliverGrid(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 12,
+                childAspectRatio: 0.68,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  final resort = kSkiResorts[index];
+                  final weather = _weathers[resort.id];
+                  return _buildResortGridCard(context, resort, weather);
+                },
+                childCount: kSkiResorts.length,
+              ),
+            ),
+          ),
+        ],
       ),
     );
 
@@ -788,7 +799,183 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
 
 // -------------------------------------------------------------
 // -------------------------------------------------------------
-// ❄️ 스키장 상세 전용 실시간 라이더 설질 한줄평 위젯
+// 2.0 라운지 맨 위: 오늘 설질 (스키장 고르기 + 최신 한줄평 + 한줄평 쓰기)
+// -------------------------------------------------------------
+class LoungeSnowTodayCard extends StatefulWidget {
+  const LoungeSnowTodayCard({super.key});
+
+  @override
+  State<LoungeSnowTodayCard> createState() => _LoungeSnowTodayCardState();
+}
+
+class _LoungeSnowTodayCardState extends State<LoungeSnowTodayCard> {
+  String? _resortId;
+
+  List<SkiResort> get _orderedResorts {
+    final home = gCurrentUser?.homeResort ?? '';
+    final list = List<SkiResort>.from(kSkiResorts);
+    final idx = home.isEmpty ? -1 : list.indexWhere((r) => isSameSkiResortName(r.name, home));
+    if (idx > 0) list.insert(0, list.removeAt(idx));
+    return list;
+  }
+
+  void _openFullSheet(SkiResort resort) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        builder: (ctx, controller) => SingleChildScrollView(
+          controller: controller,
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: ResortLiveSnowReviewSection(resort: resort),
+        ),
+      ),
+    );
+  }
+
+  String _timeAgo(DateTime t) {
+    final diff = DateTime.now().difference(t);
+    if (diff.inMinutes < 1) return '방금 전';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
+    if (diff.inHours < 24) return '${diff.inHours}시간 전';
+    return '${diff.inDays}일 전';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final resorts = _orderedResorts;
+    final resort = resorts.firstWhere((r) => r.id == _resortId, orElse: () => resorts.first);
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text('오늘 설질', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pal.text)),
+              const SizedBox(width: 7),
+              Container(width: 6, height: 6, decoration: BoxDecoration(color: pal.danger, shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text('LIVE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: pal.danger)),
+              const Spacer(),
+              Material(
+                color: pal.soft,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => _openFullSheet(resort),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.edit_rounded, size: 14, color: pal.acct),
+                        const SizedBox(width: 4),
+                        Text('한줄평 쓰기', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: pal.acct)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 11),
+          SizedBox(
+            height: 36,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: resorts.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, i) {
+                final r = resorts[i];
+                return AppChip(
+                  label: r.shortName,
+                  selected: r.id == resort.id,
+                  onTap: () => setState(() => _resortId = r.id),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
+          StreamBuilder<List<LiveSnowComment>>(
+            stream: AppFirebaseService.instance.streamLiveSnowComments(resortId: resort.id),
+            builder: (context, snapshot) {
+              final comments = (snapshot.data ?? []).where((c) {
+                if (c.shouldHide) return false;
+                if (gCurrentUser != null && gCurrentUser!.isUserBlocked(c.authorUid ?? c.authorName)) return false;
+                return true;
+              }).toList();
+              if (comments.isEmpty) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: pal.card2, borderRadius: BorderRadius.circular(12)),
+                  child: Text(
+                    snapshot.connectionState == ConnectionState.waiting
+                        ? '불러오는 중이에요'
+                        : '아직 오늘 ${resort.shortName} 한줄평이 없어요. 첫 한줄평을 남겨보세요.',
+                    style: TextStyle(fontSize: 12.5, color: pal.sub, height: 1.4),
+                  ),
+                );
+              }
+              final c = comments.first;
+              return GestureDetector(
+                onTap: () => _openFullSheet(resort),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(color: pal.card2, borderRadius: BorderRadius.circular(12)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                            decoration: BoxDecoration(color: pal.soft, borderRadius: BorderRadius.circular(6)),
+                            child: Text(c.snowCondition,
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: pal.acct)),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(c.authorName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: pal.text)),
+                          ),
+                          const Spacer(),
+                          Text(_timeAgo(c.createdAt), style: TextStyle(fontSize: 11, color: pal.sub)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(c.content,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 13, color: pal.text, height: 1.4)),
+                      if (comments.length > 1) ...[
+                        const SizedBox(height: 6),
+                        Text('한줄평 ${comments.length}개 모두 보기',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: pal.acct)),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------
+// ❄️ 실시간 라이더 설질 한줄평 위젯 (2.0: 라운지 '오늘 설질'에서 시트로 열림)
 // -------------------------------------------------------------
 class ResortLiveSnowReviewSection extends StatefulWidget {
   final SkiResort resort;

@@ -1,0 +1,258 @@
+// 같이타요 2.0 공용 위젯
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'app_theme.dart';
+
+/// 앱 심볼(종점 스타버스트). 원하는 색으로 칠해서 사용.
+class AppLogoMark extends StatelessWidget {
+  final double size;
+  final Color? color;
+  const AppLogoMark({super.key, this.size = 24, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      'assets/brand/logo_mark.png',
+      width: size,
+      height: size,
+      color: color ?? context.pal.acct,
+      filterQuality: FilterQuality.medium,
+    );
+  }
+}
+
+/// 설정 > 화면 모드: 시스템 설정 / 라이트 / 다크
+class ThemeModePicker extends StatelessWidget {
+  const ThemeModePicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.instance.mode,
+      builder: (context, mode, _) {
+        Widget option(ThemeMode m, String label) {
+          final on = mode == m;
+          return Expanded(
+            child: Semantics(
+              button: true,
+              selected: on,
+              label: '화면 모드 $label',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  ThemeModeController.instance.set(m);
+                },
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      height: 68,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: on ? pal.acct : pal.line, width: on ? 2.5 : 1),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(on ? 9.5 : 11),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            _ModePreview(mode: m),
+                            if (on)
+                              Positioned(
+                                right: 5,
+                                bottom: 5,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(color: pal.acct, shape: BoxShape.circle),
+                                  child: Icon(Icons.check_rounded, size: 13, color: pal.bg),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: on ? FontWeight.w800 : FontWeight.w500,
+                        color: on ? pal.text : pal.sub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.fromLTRB(12, 13, 12, 11),
+          decoration: BoxDecoration(
+            color: pal.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: pal.line),
+          ),
+          child: Row(
+            children: [
+              option(ThemeMode.system, '시스템 설정'),
+              const SizedBox(width: 10),
+              option(ThemeMode.light, '라이트'),
+              const SizedBox(width: 10),
+              option(ThemeMode.dark, '다크'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ModePreview extends StatelessWidget {
+  final ThemeMode mode;
+  const _ModePreview({required this.mode});
+
+  @override
+  Widget build(BuildContext context) {
+    if (mode == ThemeMode.system) {
+      return CustomPaint(painter: _DiagonalSplit(AppPalette.light.bg, AppPalette.dark.bg));
+    }
+    final p = mode == ThemeMode.light ? AppPalette.light : AppPalette.dark;
+    Widget bar(double w, double h, Color c) =>
+        Container(width: w, height: h, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(h / 2)));
+    return Container(
+      color: p.bg,
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+      child: LayoutBuilder(
+        builder: (context, c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            bar(c.maxWidth, 8, mode == ThemeMode.light ? p.acc : p.acct),
+            const SizedBox(height: 6),
+            bar(c.maxWidth * 0.6, 6, p.line),
+            const SizedBox(height: 5),
+            bar(c.maxWidth * 0.4, 6, p.line),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DiagonalSplit extends CustomPainter {
+  final Color a;
+  final Color b;
+  _DiagonalSplit(this.a, this.b);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = a);
+    final path = Path()
+      ..moveTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = b);
+  }
+
+  @override
+  bool shouldRepaint(_DiagonalSplit old) => old.a != a || old.b != b;
+}
+
+/// 2.0 카드 컨테이너
+class AppCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+  final Color? borderColor;
+  final double radius;
+  final VoidCallback? onTap;
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.color,
+    this.borderColor,
+    this.radius = 16,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final box = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? pal.card,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? pal.line),
+      ),
+      child: child,
+    );
+    if (onTap == null) return box;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(borderRadius: BorderRadius.circular(radius), onTap: onTap, child: box),
+    );
+  }
+}
+
+/// 선택 칩 (라이트: 블랙/라임, 다크: 하늘색). accent 를 주면 뉴비존 민트 등으로 바꿀 수 있음.
+class AppChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Color? accent;
+  final Color? onAccent;
+  final Widget? leading;
+  const AppChip({
+    super.key,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+    this.accent,
+    this.onAccent,
+    this.leading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final bg = selected ? (accent ?? pal.acc) : pal.card;
+    final fg = selected ? (onAccent ?? pal.on) : pal.text;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: selected ? bg : pal.line),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[
+                IconTheme(data: IconThemeData(size: 15, color: fg), child: leading!),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: TextStyle(fontSize: 13, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: fg),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

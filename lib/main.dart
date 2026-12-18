@@ -13,6 +13,8 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'firebase_options.dart';
+import 'core/theme/app_theme.dart';
+import 'core/theme/app_widgets.dart';
 import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
 import 'services/slope_live_service.dart';
@@ -85,6 +87,7 @@ void main() async {
   unawaited(loadHiddenContentIds());
   await loadMatchPenaltyState();
   await loadDailyMatchCount();
+  await ThemeModeController.instance.load();
 
   // 🚀 앱 UI를 먼저 즉시 띄워 아이폰 실기기 스플래시 화면 멈춤 현상 원천 차단
   runApp(const MyApp());
@@ -99,16 +102,16 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '같이타요',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2563EB),
-        ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.instance.mode,
+      builder: (context, mode, _) => MaterialApp(
+        title: '같이타요',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: mode,
+        home: const MainScreen(),
       ),
-      home: const MainScreen(),
     );
   }
 }
