@@ -92,7 +92,7 @@ class _RideTogetherHubScreenState extends State<RideTogetherHubScreen>
                   children: [
                     Icon(Icons.groups_rounded, size: 17),
                     SizedBox(width: 5),
-                    Text('4인 파티 매칭'),
+                    Text('4인 매칭'),
                   ],
                 ),
               ),

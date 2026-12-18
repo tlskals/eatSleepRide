@@ -192,40 +192,36 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
         child: Icon(Icons.eco_rounded, color: context.pal.acc2, size: 22),
       );
     } else if (isRandom) {
-      categoryLabel = '4인 파티';
-      categoryColor = const Color(0xFFD97706);
-      categoryBg = context.pal.warnSoft;
+      categoryLabel = '4인 매칭';
+      categoryColor = context.pal.acct;
+      categoryBg = context.pal.soft;
       avatar = Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: context.pal.acc,
           borderRadius: BorderRadius.circular(18),
         ),
         alignment: Alignment.center,
-        child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 26),
+        child: Icon(Icons.bolt_rounded, color: context.pal.on, size: 26),
       );
     } else {
       categoryLabel = '같이타요';
-      categoryColor = const Color(0xFF2563EB);
-      categoryBg = context.pal.soft;
+      categoryColor = context.pal.text;
+      categoryBg = context.pal.card2;
       final isSki = post.discipline.contains('스키');
       avatar = Container(
         width: 50,
         height: 50,
         decoration: BoxDecoration(
-          color: context.pal.soft,
+          color: context.pal.card2,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: context.pal.acct.withValues(alpha: 0.2), width: 1.2),
+          border: Border.all(color: context.pal.line, width: 1.2),
         ),
         alignment: Alignment.center,
         child: Icon(
           isSki ? Icons.downhill_skiing_rounded : Icons.snowboarding_rounded,
-          color: context.pal.acct,
+          color: context.pal.text,
           size: 25,
         ),
       );
@@ -260,10 +256,10 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                           post.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF111827),
+                            color: context.pal.text,
                             letterSpacing: -0.2,
                           ),
                         ),

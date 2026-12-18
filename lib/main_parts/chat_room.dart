@@ -1006,15 +1006,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  color: context.pal.acct.withValues(alpha: 0.08),
+                  color: context.pal.card2,
                   child: Row(
                     children: [
-                      Icon(Icons.shield_outlined, size: 16, color: context.pal.acct),
+                      Icon(Icons.shield_outlined, size: 16, color: context.pal.sub),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '참가 승인된 인원만 입장 가능한 대화방입니다. 만남 위치나 복장을 안전하게 조율하세요!',
-                          style: TextStyle(fontSize: 11.5, color: Colors.blue.shade900),
+                          style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                         ),
                       ),
                     ],

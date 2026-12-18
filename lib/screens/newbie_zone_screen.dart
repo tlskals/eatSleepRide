@@ -407,7 +407,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeroBanner(),
                     _buildModeFilterBar(allPosts),
                     _buildResortAndSubFilters(),
                   ],
@@ -441,50 +440,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
     );
   }
 
-  Widget _buildHeroBanner() {
-    final pal = context.pal;
-    Widget rule(IconData icon, String text) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: pal.acc2),
-            const SizedBox(width: 4),
-            Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: pal.text)),
-          ],
-        );
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
-      decoration: BoxDecoration(
-        color: pal.soft2,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '입문자끼리, 또는 일일스승과',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pal.text, letterSpacing: -0.3),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '초보끼리 같이 연습하거나, 숙련자와 타며 조언을 받아요.',
-            style: TextStyle(fontSize: 12.5, color: pal.sub, height: 1.4),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              rule(Icons.volunteer_activism_rounded, '무료'),
-              rule(Icons.event_available_rounded, '7일 전부터 약속'),
-              rule(Icons.block_rounded, '성별 언급 금지'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildModeFilterBar(List<RidePost> allPosts) {
     final tabs = [
       ('all', '전체', '🌱', const Color(0xFF059669)),
@@ -515,8 +470,8 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                   color: isSelected ? activeColor : context.pal.card,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isSelected ? activeColor : context.pal.sub,
-                    width: isSelected ? 1.5 : 1,
+                    color: isSelected ? activeColor : context.pal.line,
+                    width: 1,
                   ),
                 ),
                 child: Row(
@@ -536,7 +491,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? Colors.white.withValues(alpha: 0.25)
+                              ? context.pal.on2.withValues(alpha: 0.25)
                               : activeColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -615,7 +570,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: sel ? context.pal.acc2.withValues(alpha: 0.12) : context.pal.card,
+                          color: sel ? context.pal.acc2 : context.pal.card,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: sel ? context.pal.acc2 : context.pal.line,
@@ -626,7 +581,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: sel ? FontWeight.bold : FontWeight.w500,
-                            color: sel ? context.pal.acc2 : context.pal.sub,
+                            color: sel ? context.pal.on2 : context.pal.text,
                           ),
                         ),
                       ),
@@ -658,7 +613,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.bold,
-                            color: _onlyRecruiting ? Colors.white : context.pal.sub,
+                            color: _onlyRecruiting ? context.pal.on2 : context.pal.text,
                           ),
                         ),
                       ],
@@ -703,16 +658,16 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
           decoration: BoxDecoration(
-            color: selected ? context.pal.acc : context.pal.card,
+            color: selected ? context.pal.acc2 : context.pal.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? context.pal.acc : context.pal.line),
+            border: Border.all(color: selected ? context.pal.acc2 : context.pal.line),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 11.5,
               fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-              color: selected ? context.pal.on : context.pal.text,
+              color: selected ? context.pal.on2 : context.pal.text,
             ),
           ),
         ),
