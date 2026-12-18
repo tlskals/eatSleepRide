@@ -1074,7 +1074,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             decoration: BoxDecoration(
                               color: isBlockedSender
                                   ? context.pal.dangerSoft
-                                  : (msg.isMe ? context.pal.acc : context.pal.card2),
+                                  : (msg.isMe ? context.pal.acc : context.pal.card),
                               borderRadius: BorderRadius.circular(14),
                               border: isBlockedSender
                                   ? Border.all(color: context.pal.dangerLine, width: 1.2)

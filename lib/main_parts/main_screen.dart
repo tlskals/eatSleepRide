@@ -401,7 +401,7 @@ class _MainScreenState extends State<MainScreen> {
                   heroTag: 'global_floating_chat_button',
                   // 흰 바탕 + 네온 말풍선 (다크: 카드색 바탕 + 하늘색)
                   backgroundColor: pal.card,
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : const Color(0xFFC6F432),
+                  foregroundColor: Theme.of(context).brightness == Brightness.dark ? pal.acc : pal.on,
                   elevation: 4,
                   shape: CircleBorder(side: BorderSide(color: pal.line)),
                   onPressed: _openChatRoomListScreen,

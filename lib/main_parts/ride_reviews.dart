@@ -186,7 +186,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
         margin: const EdgeInsets.only(right: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? context.pal.acc : context.pal.card2,
+          color: isSelected ? context.pal.acc : context.pal.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected ? context.pal.acct : context.pal.line,

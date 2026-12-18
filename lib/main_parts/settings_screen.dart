@@ -740,7 +740,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                           ),
                           selected: isSelected,
                           selectedColor: context.pal.acc,
-                          backgroundColor: context.pal.card2,
+                          backgroundColor: context.pal.card,
                           showCheckmark: false,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),

@@ -63,15 +63,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     line: Color(0xFFE6E6E2),
     text: Color(0xFF111214),
     sub: Color(0xFF6A6D73),
-    acc: Color(0xFFD4FF4A), // 강조 바탕: 네온 라임 (검정 바탕은 쓰지 않음)
-    on: Color(0xFF111214), // 강조 바탕 위 글자: 블랙
+    acc: Color(0xFF111214), // 강조 바탕: 검정 (라이트 모드엔 라임 바탕 없음)
+    on: Color(0xFFC6F432), // 강조 바탕 위 글자: 라임 (앱 아이콘과 같은 단 하나의 라임)
     acct: Color(0xFF111214), // 라이트 강조 글자색: 올리브 대신 블랙 (라임은 배경 강조에만)
-    soft: Color(0xFFE6F8B0),
+    soft: Color(0xFFEDEDEA), // 연한 강조 바탕: 라임 대신 중립 회색
     acc2: Color(0xFF0E8F63),
     on2: Color(0xFFFFFFFF),
     soft2: Color(0xFFDDF5EA),
     nav: Color(0xFFFFFFFF),
-    navSel: Color(0xFFE6F8B0),
+    navSel: Color(0xFFEDEDEA),
     danger: Color(0xFFE5484D),
     warn: Color(0xFFD97706),
   );
@@ -287,7 +287,7 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         // 체크박스·라디오 선택색은 라임(배경용)이 아니라 글자 강조색(라이트=검정, 다크=하늘색)
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.acct : Colors.transparent),
-        checkColor: WidgetStateProperty.all(p.bg),
+        checkColor: WidgetStateProperty.all(b == Brightness.dark ? p.bg : p.on),
         side: BorderSide(color: p.sub, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),

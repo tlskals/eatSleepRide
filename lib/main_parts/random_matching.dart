@@ -609,7 +609,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                               ),
                               selected: isSelected,
                               selectedColor: context.pal.acc,
-                              backgroundColor: context.pal.card2,
+                              backgroundColor: context.pal.card,
                               onSelected: (val) {
                                 if (val) {
                                   setModalState(() {
@@ -649,8 +649,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                               ),
                               selected: isSelected,
                               selectedColor: context.pal.acc,
-                              backgroundColor: context.pal.card2,
-                              checkmarkColor: Colors.white,
+                              backgroundColor: context.pal.card,
+                              checkmarkColor: context.pal.on,
                               onSelected: (val) {
                                 setModalState(() {
                                   if (style == '상관없음') {
@@ -696,8 +696,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                             ),
                             selected: isSelected,
                             selectedColor: context.pal.acc,
-                            backgroundColor: context.pal.card2,
-                            checkmarkColor: Colors.white,
+                            backgroundColor: context.pal.card,
+                            checkmarkColor: context.pal.on,
                             onSelected: (val) {
                               setModalState(() {
                                 if (lvl == '상관없음') {
@@ -742,8 +742,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                             ),
                             selected: isSelected,
                             selectedColor: context.pal.acc,
-                            backgroundColor: context.pal.card2,
-                            checkmarkColor: Colors.white,
+                            backgroundColor: context.pal.card,
+                            checkmarkColor: context.pal.on,
                             onSelected: (val) {
                               setModalState(() {
                                 if (age == '상관없음') {
@@ -1077,10 +1077,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: isMe ? context.pal.acc : context.pal.acc2,
+                          backgroundColor: isMe ? context.pal.acc : context.pal.card2,
                           child: Text(
                             rider.nickname.isNotEmpty ? rider.nickname.characters.first : '?',
-                            style: TextStyle(color: context.pal.on, fontWeight: FontWeight.bold, fontSize: 14),
+                            style: TextStyle(color: isMe ? context.pal.on : context.pal.text, fontWeight: FontWeight.bold, fontSize: 14),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1724,10 +1724,10 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                   children: [
                     CircleAvatar(
                       radius: 18,
-                      backgroundColor: isFilled ? context.pal.acc : context.pal.card2,
+                      backgroundColor: isFilled ? context.pal.acc : context.pal.card,
                       child: Icon(
                         isFilled ? Icons.person_rounded : Icons.hourglass_empty_rounded,
-                        color: context.pal.on,
+                        color: isFilled ? context.pal.on : context.pal.sub,
                         size: 18,
                       ),
                     ),
