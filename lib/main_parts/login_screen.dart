@@ -66,13 +66,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pal = context.pal;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: pal.bg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white),
+          icon: Icon(Icons.close_rounded, color: pal.text),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -83,36 +86,29 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const Spacer(),
 
-              // 로고 & 타이틀
+              // 로고 & 타이틀 (앱 아이콘과 같은 검은 칸 + 네온 라임 별)
               Container(
-                width: 76,
-                height: 76,
+                width: 84,
+                height: 84,
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF2563EB).withValues(alpha: 0.4),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  color: AppLogoMark.tileBg,
+                  borderRadius: BorderRadius.circular(84 * 0.225),
+                  border: isDark ? Border.all(color: pal.line) : null,
                 ),
-                child: Center(
-                  child: Icon(Icons.downhill_skiing_rounded, color: context.pal.on, size: 42),
+                child: Image.asset(
+                  'assets/brand/logo_mark.png',
+                  color: AppLogoMark.neon,
+                  filterQuality: FilterQuality.medium,
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 '같이타요',
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                  color: pal.text,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -120,11 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Text(
                 '국내 12개 스키장 4인 실시간 슬로프 파티\n& 슬로프 메이트 커뮤니티',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: context.pal.acct,
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 14, color: pal.sub, height: 1.45),
               ),
 
               const Spacer(),
@@ -133,18 +125,16 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: pal.card,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _eulaAgreed ? const Color(0xFF60A5FA).withValues(alpha: 0.4) : Colors.red.shade400,
-                  ),
+                  border: Border.all(color: _eulaAgreed ? pal.line : pal.danger),
                 ),
                 child: Row(
                   children: [
                     Checkbox(
                       value: _eulaAgreed,
-                      activeColor: context.pal.acct,
-                      checkColor: context.pal.on,
+                      activeColor: pal.acc,
+                      checkColor: pal.on,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                       onChanged: (val) {
                         setState(() {
@@ -159,9 +149,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             _eulaAgreed = !_eulaAgreed;
                           });
                         },
-                        child: const Text(
+                        child: Text(
                           '[필수] 이용약관(EULA) 및 무관용(Zero-Tolerance) 원칙 동의',
-                          style: TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w600),
+                          style: TextStyle(fontSize: 11.5, color: pal.text, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -174,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       child: Text(
                         '보기',
-                        style: TextStyle(fontSize: 11.5, color: context.pal.acct, decoration: TextDecoration.underline),
+                        style: TextStyle(fontSize: 11.5, color: pal.sub, decoration: TextDecoration.underline, decorationColor: pal.sub),
                       ),
                     ),
                   ],
@@ -203,83 +193,81 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 12),
 
-              // 2. Apple 로그인 버튼 (White)
+              // 2. Apple 로그인 버튼 (Apple 가이드: 밝은 화면은 검정, 어두운 화면은 흰색)
               _buildSocialButton(
                 context: context,
                 provider: SocialAuthProvider.apple,
                 title: 'Apple로 계속하기',
-                bgColor: Colors.white,
-                textColor: context.pal.text,
-                iconWidget: Icon(Icons.apple_rounded, color: context.pal.text, size: 24),
+                bgColor: isDark ? Colors.white : Colors.black,
+                textColor: isDark ? Colors.black : Colors.white,
+                iconWidget: Icon(Icons.apple_rounded, color: isDark ? Colors.black : Colors.white, size: 24),
               ),
               const SizedBox(height: 12),
 
-              // 3. Google 로그인 버튼 (White / Modern Dark Theme Contrast)
+              // 3. Google 로그인 버튼 (흰 바탕 + 테두리)
               _buildSocialButton(
                 context: context,
                 provider: SocialAuthProvider.google,
                 title: 'Google로 시작하기',
                 bgColor: Colors.white,
                 textColor: const Color(0xFF1F1F1F),
+                borderColor: isDark ? null : pal.line,
                 iconWidget: _buildGoogleLogo(size: 20),
               ),
 
               const SizedBox(height: 18),
 
               // EULA & 커뮤니티 안전 정책 및 무관용 원칙 고지
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      '로그인 시 이용약관(EULA) 및 개인정보 처리방침에 동의하게 됩니다.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, color: context.pal.acct, height: 1.35),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '부적절한 콘텐츠 및 악성 이용자는 무관용 원칙(Zero-Tolerance)에 따라 즉시 삭제 및 영구 이용 정지됩니다.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 10, color: Colors.amber.shade200, height: 1.35),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        InkWell(
-                          onTap: () => showAppTermsDialog(context),
-                          child: Text(
-                            '이용약관(EULA) 보기',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.pal.acct,
-                              decoration: TextDecoration.underline,
-                              decorationColor: Color(0xFF93C5FD),
-                            ),
+              Column(
+                children: [
+                  Text(
+                    '로그인 시 이용약관(EULA) 및 개인정보 처리방침에 동의하게 됩니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: pal.sub, height: 1.35),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '부적절한 콘텐츠 및 악성 이용자는 무관용 원칙(Zero-Tolerance)에 따라 즉시 삭제 및 영구 이용 정지됩니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 10.5, color: pal.sub, height: 1.35),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      InkWell(
+                        onTap: () => showAppTermsDialog(context),
+                        child: Text(
+                          '이용약관(EULA) 보기',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: pal.text,
+                            decoration: TextDecoration.underline,
+                            decorationColor: pal.sub,
                           ),
                         ),
-                        Text('•', style: TextStyle(color: Colors.blue.shade300, fontSize: 10)),
-                        InkWell(
-                          onTap: () => showAppPrivacyDialog(context),
-                          child: Text(
-                            '개인정보 처리방침 보기',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.pal.acct,
-                              decoration: TextDecoration.underline,
-                              decorationColor: Color(0xFF93C5FD),
-                            ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text('·', style: TextStyle(color: pal.sub, fontSize: 11)),
+                      ),
+                      InkWell(
+                        onTap: () => showAppPrivacyDialog(context),
+                        child: Text(
+                          '개인정보 처리방침 보기',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: pal.text,
+                            decoration: TextDecoration.underline,
+                            decorationColor: pal.sub,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
             ],
@@ -296,6 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
     required Color bgColor,
     required Color textColor,
     required Widget iconWidget,
+    Color? borderColor,
   }) {
     return SizedBox(
       width: double.infinity,
@@ -306,7 +295,10 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: bgColor,
           foregroundColor: textColor,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: borderColor != null ? BorderSide(color: borderColor) : BorderSide.none,
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

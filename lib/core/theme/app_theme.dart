@@ -65,7 +65,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     sub: Color(0xFF6A6D73),
     acc: Color(0xFF111214),
     on: Color(0xFFD4FF4A),
-    acct: Color(0xFF3F6E00),
+    acct: Color(0xFF111214), // 라이트 강조 글자색: 올리브 대신 블랙 (라임은 배경 강조에만)
     soft: Color(0xFFE6F8B0),
     acc2: Color(0xFF0E8F63),
     on2: Color(0xFFFFFFFF),
