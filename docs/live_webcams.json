@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T20:09:28+09:00",
+  "updatedAt": "2026-12-18T21:09:35+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -306,7 +306,9 @@
           "type": "hls",
           "url": "http://59.30.12.195:1935/live/ch18.stream/playlist.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "The read operation timed out"
     },
     "wellihilli": {
       "status": "ok",
