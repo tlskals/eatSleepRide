@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T22:39:25+09:00",
+  "updatedAt": "2026-12-20T00:09:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -73,7 +73,7 @@
       "openCount": 1,
       "totalCount": 11,
       "dayOpen": true,
-      "nightOpen": false,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
