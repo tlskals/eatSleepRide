@@ -3,6 +3,11 @@ part of '../main.dart';
 // 🛡️ Apple Guideline 1.2: 피드에서 즉시 숨김(Immediate Removal) 처리된 항목 ID 세트 및 영구 로컬 캐시
 final Set<String> gHiddenContentIds = <String>{};
 
+// 🚫 양방향 차단: 나를 차단한 사용자 uid 목록 (users.blockedUsers에 내 uid/닉네임이 들어 있는 문서)
+//    차단당한 쪽에서도 차단한 사람의 글·댓글·후기가 보이지 않고, 그 사람이 있는 모임에는 참여할 수 없음
+final Set<String> gBlockedByUids = <String>{};
+bool isBlockedByUser(String? uid) => uid != null && uid.isNotEmpty && gBlockedByUids.contains(uid);
+
 Future<void> loadHiddenContentIds() async {
   try {
     final prefs = await SharedPreferences.getInstance();
@@ -555,6 +560,30 @@ Future<void> applyPartySkipCooldown({
 final Set<String> gDeletedRidePostIds = <String>{};
 
 /// 모집글 삭제 후 로컬 상태 정리 (삭제 즉시 새 글 작성 가능하도록)
+/// 🕯️ 모집글 삭제(방 종료): 다른 참여자가 있으면 바로 지우지 않고 '종료' 처리해서
+///    참여자들이 24시간 동안 대화 내용을 볼 수 있게 함. 혼자였던 글은 바로 삭제.
+Future<void> endRidePostRoom(RidePost post) async {
+  if (post.id.isEmpty) return;
+  final myUid = gCurrentUser?.id ?? '';
+  final hasOthers = post.participantUids.any((u) => u.isNotEmpty && u != myUid);
+  if (!hasOthers) {
+    await AppFirebaseService.instance.deleteRidePost(post.id);
+    return;
+  }
+  try {
+    await AppFirebaseService.instance.sendChatMessage(
+      post.id,
+      ChatMessage(
+        sender: '시스템',
+        text: '방장이 모임을 종료했습니다.\n대화 내용은 24시간 동안 볼 수 있고, 이후 자동으로 삭제됩니다.',
+        time: DateTime.now(),
+        isSystem: true,
+      ),
+    );
+  } catch (_) {}
+  await AppFirebaseService.instance.closeRidePost(post.id);
+}
+
 void markRidePostDeleted(RidePost post) {
   if (post.id.isNotEmpty) gDeletedRidePostIds.add(post.id);
   gRidePosts.removeWhere((p) =>
@@ -573,7 +602,7 @@ RidePost? getMyActivePost() {
   return gRidePosts.cast<RidePost?>().firstWhere(
     (p) {
       if (p == null) return false;
-      if (p.isNewbiePost || p.isExpired || p.purpose.contains('랜덤')) return false;
+      if (p.isNewbiePost || p.isExpired || p.isClosed || p.purpose.contains('랜덤')) return false;
       if (p.id.isNotEmpty && gDeletedRidePostIds.contains(p.id)) return false;
       final uid = p.authorUid ?? '';
       if (uid.isNotEmpty) return myUid.isNotEmpty && uid == myUid;

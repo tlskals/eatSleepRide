@@ -147,6 +147,7 @@ class AppFirebaseService {
       final existingProfile = await fetchUserProfile(uniqueId);
       if (existingProfile != null) {
         gCurrentUser = existingProfile;
+        listenBlockedBy();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('saved_user_profile_json', jsonEncode(existingProfile.toJson()));
         unawaited(NotificationService.instance.syncTokenForUser(existingProfile.id));
@@ -181,6 +182,7 @@ class AppFirebaseService {
         riderTitle: '비기너 라이더 🏂',
       );
       gCurrentUser = profile;
+      listenBlockedBy();
       await saveUserProfile(profile);
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
@@ -227,6 +229,7 @@ class AppFirebaseService {
       final existingProfile = await fetchUserProfile(targetUid);
       if (existingProfile != null) {
         gCurrentUser = existingProfile;
+        listenBlockedBy();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('saved_user_profile_json', jsonEncode(existingProfile.toJson()));
         unawaited(NotificationService.instance.syncTokenForUser(existingProfile.id));
@@ -262,6 +265,7 @@ class AppFirebaseService {
         riderTitle: '비기너 라이더 🏂',
       );
       gCurrentUser = profile;
+      listenBlockedBy();
       await saveUserProfile(profile);
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
@@ -294,6 +298,7 @@ class AppFirebaseService {
       final existingProfile = await fetchUserProfile(uid);
       if (existingProfile != null) {
         gCurrentUser = existingProfile;
+        listenBlockedBy();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('saved_user_profile_json', jsonEncode(existingProfile.toJson()));
         unawaited(NotificationService.instance.syncTokenForUser(existingProfile.id));
@@ -329,6 +334,7 @@ class AppFirebaseService {
         riderTitle: '비기너 라이더 🏂',
       );
       gCurrentUser = profile;
+      listenBlockedBy();
       await saveUserProfile(profile);
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
@@ -475,6 +481,7 @@ class AppFirebaseService {
           final Map<String, dynamic> data = jsonDecode(savedJsonStr);
           final restored = UserProfile.fromJson(data);
           gCurrentUser = restored;
+          listenBlockedBy();
           debugPrint('Auto-login restored from local storage: ${restored.nickname} (${restored.id})');
 
           // 🔐 Firebase 인증 세션을 먼저 맞춘 뒤 백그라운드 동기화 (보안 규칙상 본인 세션이 있어야 쓰기 가능)
@@ -507,6 +514,7 @@ class AppFirebaseService {
       final loadedProfile = await fetchUserProfile(uid);
       if (loadedProfile != null) {
         gCurrentUser = loadedProfile;
+        listenBlockedBy();
         await saveUserProfile(loadedProfile);
         unawaited(_syncProfileFromFirestore(loadedProfile.id));
         unawaited(checkAndAwardDailyAttendance());
@@ -762,6 +770,43 @@ class AppFirebaseService {
     }
   }
 
+  // -------------------------------------------------------------
+  // 🚫 양방향 차단: 나를 차단한 사용자 실시간 구독
+  //    users.blockedUsers 에 내 uid(또는 예전 방식으로 저장된 내 닉네임)가 든 문서를 찾음
+  // -------------------------------------------------------------
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _blockedBySub;
+  String _blockedByKey = '';
+
+  void listenBlockedBy() {
+    final user = gCurrentUser;
+    if (user == null || user.id.isEmpty) return;
+    final keys = <String>{user.id, if (user.nickname.trim().isNotEmpty) user.nickname.trim()}.toList();
+    final key = keys.join('|');
+    if (key == _blockedByKey && _blockedBySub != null) return;
+    _blockedBySub?.cancel();
+    _blockedByKey = key;
+    _blockedBySub = _firestore
+        .collection('users')
+        .where('blockedUsers', arrayContainsAny: keys)
+        .snapshots()
+        .listen((snap) {
+      final ids = snap.docs.map((d) => d.id).where((id) => id != user.id).toSet();
+      if (ids.length == gBlockedByUids.length && ids.containsAll(gBlockedByUids)) return;
+      gBlockedByUids
+        ..clear()
+        ..addAll(ids);
+      // 목록 화면들이 다시 필터링하도록 알림
+      gRidePostsNotifier.value = List<RidePost>.from(gRidePostsNotifier.value);
+    }, onError: (e) => debugPrint('listenBlockedBy error: $e'));
+  }
+
+  void stopBlockedByListener() {
+    _blockedBySub?.cancel();
+    _blockedBySub = null;
+    _blockedByKey = '';
+    gBlockedByUids.clear();
+  }
+
   /// 🚪 로그아웃 (로컬 저장소 및 인증 세션 초기화)
   Future<void> signOut() async {
     try {
@@ -769,6 +814,7 @@ class AppFirebaseService {
       await prefs.remove('saved_user_profile_json');
       await NotificationService.instance.clearBaseResortTopicSubscription();
       gCurrentUser = null;
+      stopBlockedByListener();
       try {
         await _auth.signOut();
       } catch (_) {}
@@ -959,6 +1005,7 @@ class AppFirebaseService {
           lastMessageText: data['lastMessageText'] as String?,
           lastMessageSender: data['lastMessageSender'] as String?,
           lastMessageAt: lastMessageAt,
+          closedAt: data['closedAt'] is Timestamp ? (data['closedAt'] as Timestamp).toDate() : null,
         );
       }).toList();
     });
@@ -1039,6 +1086,7 @@ class AppFirebaseService {
           lastMessageText: data['lastMessageText'] as String?,
           lastMessageSender: data['lastMessageSender'] as String?,
           lastMessageAt: lastMessageAt,
+          closedAt: data['closedAt'] is Timestamp ? (data['closedAt'] as Timestamp).toDate() : null,
         );
       }).toList();
     } catch (e) {
@@ -1120,6 +1168,7 @@ class AppFirebaseService {
         lastMessageText: data['lastMessageText'] as String?,
         lastMessageSender: data['lastMessageSender'] as String?,
         lastMessageAt: lastMessageAt,
+        closedAt: data['closedAt'] is Timestamp ? (data['closedAt'] as Timestamp).toDate() : null,
       );
     } catch (e) {
       debugPrint('Firebase getRidePostById error: $e');
@@ -1896,6 +1945,133 @@ class AppFirebaseService {
     }
   }
 
+  // -------------------------------------------------------------
+  // 🎄 크리스마스 2인 매칭 (2026-12-24 ~ 12-26 한정)
+  //  - 대기열: random_match_queues/xmas_{resortId}/riders (4인 매칭과 분리)
+  //  - 같은 나이대끼리만, 남-남·여-여는 제외 ('상관없음'은 누구와도)
+  //  - 성별은 대기열에만 잠깐 쓰고 매칭되면 대기열 문서와 함께 삭제 (프로필에 저장하지 않음)
+  // -------------------------------------------------------------
+  static String xmasQueueId(String resortId) => 'xmas_$resortId';
+
+  static bool isXmasPairCompatible(Map<String, dynamic> a, Map<String, dynamic> b) {
+    if ((a['uid'] ?? '') == (b['uid'] ?? '')) return false;
+    if ((a['ageGroup'] ?? '') != (b['ageGroup'] ?? '')) return false;
+    final ga = (a['gender'] as String?) ?? '상관없음';
+    final gb = (b['gender'] as String?) ?? '상관없음';
+    if (ga != '상관없음' && ga == gb) return false;
+    // 차단 관계면 묶지 않음 (내 차단 목록 / 나를 차단한 사용자)
+    final otherUid = (b['uid'] as String?) ?? '';
+    if (gCurrentUser != null && (gCurrentUser!.isUserBlocked(otherUid, uid: otherUid) || isBlockedByUser(otherUid))) {
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> joinXmasMatchQueue({
+    required String resortId,
+    required String resortName,
+    required String shortName,
+    required String uid,
+    required String nickname,
+    required String gender,
+    required String ageGroup,
+  }) async {
+    final queueRef = _firestore.collection('random_match_queues').doc(xmasQueueId(resortId)).collection('riders');
+    try {
+      await _firestore.collection('user_match_status').doc(uid).set({
+        'status': 'waiting',
+        'mode': 'xmas',
+        'resortId': xmasQueueId(resortId),
+        'matchedPostId': null,
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+
+      final me = <String, dynamic>{
+        'uid': uid,
+        'nickname': nickname,
+        'gender': gender,
+        'ageGroup': ageGroup,
+      };
+      await queueRef.doc(uid).set({...me, 'joinedAt': FieldValue.serverTimestamp()});
+
+      final snap = await queueRef.orderBy('joinedAt', descending: false).get();
+      final now = DateTime.now();
+      Map<String, dynamic>? partner;
+      DocumentReference? partnerRef;
+      for (final d in snap.docs) {
+        final data = d.data();
+        final joined = (data['joinedAt'] as Timestamp?)?.toDate();
+        if (joined != null && now.difference(joined).inMinutes >= 15) continue; // 방치된 대기자 제외
+        if (isXmasPairCompatible(me, data)) {
+          partner = data;
+          partnerRef = d.reference;
+          break;
+        }
+      }
+      if (partner == null || partnerRef == null) return; // 상대가 들어오면 그쪽에서 매칭 처리
+
+      final partnerUid = partner['uid'] as String;
+      final partnerName = (partner['nickname'] as String?) ?? '라이더';
+      final postId = 'xmas_match_${now.millisecondsSinceEpoch}';
+      final post = RidePost(
+        id: postId,
+        title: '[🎄 크리스마스 2인 매칭] $shortName',
+        content: '$resortName 크리스마스 2인 매칭 대화방입니다. 메리 크리스마스! 슬로프에서 만나요 🎄',
+        resortName: resortName,
+        slopes: ['전체 슬로프 (자유)'],
+        discipline: '스키/보드 혼합',
+        style: '자유 라이딩',
+        skillLevel: '무관',
+        purpose: '크리스마스 랜덤 2인 매칭',
+        dateText: '오늘 실시간',
+        timeSlot: '실시간 즉시',
+        maxMembers: 1,
+        currentMembers: 2,
+        authorName: partnerName,
+        authorUid: partnerUid,
+        participantNames: [partnerName, nickname],
+        participantUids: [partnerUid, uid],
+        isJoined: true,
+        isAuthor: false,
+        chatMessages: [
+          ChatMessage(
+            sender: '시스템',
+            text: '🎄 [$shortName] 크리스마스 2인 매칭이 성사되었습니다!\n반갑게 인사하고 슬로프 약속을 정해보세요. 만남은 리조트·슬로프 같은 공개된 장소에서 해주세요 ⛷️🏂',
+            time: now,
+            isSystem: true,
+          ),
+        ],
+      );
+      await createRidePost(post);
+
+      final batch = _firestore.batch();
+      batch.delete(partnerRef);
+      batch.delete(queueRef.doc(uid));
+      for (final u in [partnerUid, uid]) {
+        batch.set(_firestore.collection('user_match_status').doc(u), {
+          'status': 'matched',
+          'mode': 'xmas',
+          'matchedPostId': postId,
+          'matchedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+
+      NotificationService.instance.notifyRider(
+        senderNickname: '시스템',
+        targetAuthorName: partnerName,
+        targetParticipants: [partnerName, nickname],
+        targetUids: [partnerUid, uid],
+        title: '🎄 크리스마스 매칭 완료!',
+        body: '[$shortName] 메이트가 매칭되었어요. 앱에서 확인해 주세요!',
+        type: 'random_match_success',
+        postId: postId,
+      );
+    } catch (e) {
+      debugPrint('joinXmasMatchQueue error: $e');
+    }
+  }
+
   Future<void> leaveMatchQueue(String resortId, String uid) async {
     try {
       await _firestore
@@ -2089,6 +2265,24 @@ class AppFirebaseService {
   }
 
   /// 🗑️ 모집글 영구 삭제
+  /// 🕯️ 모집글 종료: 문서를 바로 지우지 않고 종료 시각만 남김
+  ///  - 목록에서는 즉시 숨김, 참여자는 24시간 동안 대화 내용 열람 (새 메시지는 불가)
+  ///  - isBlinded 도 함께 켜서 구버전 앱에서는 기존처럼 바로 사라지게 함
+  ///  - 실제 삭제는 서버 cleanupOldData 가 처리
+  Future<void> closeRidePost(String postId) async {
+    try {
+      await _firestore.collection('gatherings').doc(postId).update({
+        'closedAt': FieldValue.serverTimestamp(),
+        'isBlinded': true,
+        'needsRefill': false,
+      });
+      debugPrint('Firebase closeRidePost success for: $postId');
+    } catch (e) {
+      debugPrint('Firebase closeRidePost error: $e');
+      rethrow;
+    }
+  }
+
   Future<void> deleteRidePost(String postId) async {
     try {
       final docRef = _firestore.collection('gatherings').doc(postId);
@@ -2399,7 +2593,7 @@ class AppFirebaseService {
         if (!isMyComment && gCurrentUser != null) {
           if (comment.authorUid != null &&
               comment.authorUid!.isNotEmpty &&
-              gCurrentUser!.isUserBlocked(comment.authorUid!, uid: comment.authorUid)) {
+              (gCurrentUser!.isUserBlocked(comment.authorUid!, uid: comment.authorUid) || isBlockedByUser(comment.authorUid))) {
             return false;
           }
         }

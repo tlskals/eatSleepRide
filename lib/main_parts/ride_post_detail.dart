@@ -86,9 +86,22 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       return;
     }
 
-    // 🔒 차단한 사용자가 참여 중인지 체크 (익명성 유지하며 노티)
+    // 🚫 양방향 차단: 작성자나 참가자 중 나를 차단한 사람이 있으면 참여 불가
+    //    이런 모임은 목록에서 이미 숨겨지고, 열려 있던 화면에서 누른 경우에만 여기 걸림.
+    //    차단 사실이 드러나지 않도록 정원 마감과 같은 문구를 사용
+    final myUid = gCurrentUser?.id ?? '';
+    if (isBlockedByUser(widget.post.authorUid) || widget.post.participantUids.any(isBlockedByUser)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('모집 정원이 마감되었습니다.')),
+      );
+      return;
+    }
+
+    // 🔒 차단한 사용자가 참여 중인지 체크 (익명성 유지하며 노티) — 닉네임이 바뀌어도 잡히도록 uid로도 확인
     final hasBlockedParticipant = widget.post.participantNames.any(
       (name) => gCurrentUser?.isUserBlocked(name) ?? false,
+    ) || widget.post.participantUids.any(
+      (uid) => uid.isNotEmpty && uid != myUid && (gCurrentUser?.isUserBlocked(uid, uid: uid) ?? false),
     );
 
     if (hasBlockedParticipant) {
@@ -243,7 +256,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
           ],
         ),
         content: const Text(
-          '작성하신 같이타요 모집글을 삭제하시겠습니까?\n\n삭제 시 목록에서 즉시 제거되며 대화방이 닫힙니다.',
+          '작성하신 같이타요 모집글을 삭제하시겠습니까?\n\n목록에서는 즉시 사라지고, 참여자가 있으면 대화 내용은 24시간 동안 남았다가 자동으로 삭제됩니다.',
           style: TextStyle(fontSize: 13.5, height: 1.45),
         ),
         actions: [
@@ -254,9 +267,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(ctx);
-              if (widget.post.id.isNotEmpty) {
-                await AppFirebaseService.instance.deleteRidePost(widget.post.id);
-              }
+              await endRidePostRoom(widget.post);
               markRidePostDeleted(widget.post);
               if (!mounted) return;
               Navigator.pop(context);

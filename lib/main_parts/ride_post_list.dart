@@ -211,7 +211,7 @@ int countVisibleFeedPosts(List<RidePost> posts, {required bool newbie}) {
     }
     if (post.authorUid != null &&
         post.authorUid!.isNotEmpty &&
-        (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
+        ((gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false) || isBlockedByUser(post.authorUid) || post.participantUids.any(isBlockedByUser))) {
       return false;
     }
     if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
@@ -372,7 +372,7 @@ class _RidePostListViewState extends State<RidePostListView> {
         // 내 글은 항상 카운트
       } else {
         if (post.authorUid != null && post.authorUid!.isNotEmpty &&
-            (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
+            ((gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false) || isBlockedByUser(post.authorUid) || post.participantUids.any(isBlockedByUser))) {
           return false;
         }
         if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
@@ -929,7 +929,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             // 내 글은 항상 표시
           } else {
             if (post.authorUid != null && post.authorUid!.isNotEmpty &&
-                (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
+                ((gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false) || isBlockedByUser(post.authorUid) || post.participantUids.any(isBlockedByUser))) {
               return false;
             }
             if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {

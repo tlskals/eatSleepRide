@@ -61,7 +61,7 @@ class _RideReviewListViewState extends State<RideReviewListView> {
       // 내 리뷰는 항상 표시
       if (r.isAuthor || (gCurrentUser != null && r.authorUid == gCurrentUser!.id)) return true;
       if (r.authorUid != null && r.authorUid!.isNotEmpty &&
-          (gCurrentUser?.isUserBlocked(r.authorUid!, uid: r.authorUid) ?? false)) {
+          ((gCurrentUser?.isUserBlocked(r.authorUid!, uid: r.authorUid) ?? false) || isBlockedByUser(r.authorUid))) {
         return false;
       }
       if (gCurrentUser?.isUserBlocked(r.authorName) ?? false) return false;

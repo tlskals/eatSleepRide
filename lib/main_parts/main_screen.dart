@@ -28,6 +28,7 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     _currentIndex = widget.initialIndex;
     _hubSubTabIndex = widget.initialHubSubTab;
+    AppFirebaseService.instance.listenBlockedBy();
     // 상단 매칭 띠를 누르면 같이타요 > 4인 파티 매칭 탭으로 이동
     MatchProgressController.instance.onOpen = () {
       if (!mounted) return;

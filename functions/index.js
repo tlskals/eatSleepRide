@@ -795,6 +795,20 @@ async function cleanupOldData() {
     if (summary.gatherings >= 2000) break; // 한 번 실행에 너무 오래 걸리지 않도록
   }
 
+  // 🕯️ 방장이 종료한 모집글: 24시간 열람 유예가 지나면 대화방째 삭제
+  const closedCutoff = Timestamp.fromMillis(Date.now() - 24 * 3600 * 1000);
+  summary.closedGatherings = 0;
+  for (;;) {
+    const snap = await db.collection("gatherings").where("closedAt", "<", closedCutoff).limit(100).get();
+    if (snap.empty) break;
+    for (const doc of snap.docs) {
+      await db.recursiveDelete(doc.ref);
+      await bucket.deleteFiles({ prefix: `chat_media/${doc.id}/` }).catch(() => {});
+      summary.closedGatherings++;
+    }
+    if (summary.closedGatherings >= 2000) break;
+  }
+
   for (;;) {
     const snap = await db.collection("notifications").where("createdAt", "<", cutoff).limit(400).get();
     if (snap.empty) break;

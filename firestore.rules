@@ -89,7 +89,11 @@ service cloud.firestore {
 
       // 대화방 메시지: 참여자만 읽고 쓰기
       match /messages/{messageId} {
-        allow read, create: if isGatheringMember(postId);
+        allow read: if isGatheringMember(postId);
+        // 🕯️ 종료된 방(closedAt)에는 새 메시지 불가 — 단, 종료 안내 시스템 메시지를 보내는 작성자는 허용
+        allow create: if isGatheringMember(postId)
+          && (get(/databases/$(database)/documents/gatherings/$(postId)).data.get('closedAt', null) == null
+              || get(/databases/$(database)/documents/gatherings/$(postId)).data.get('authorUid', '') == me());
         allow update, delete: if false;
       }
 

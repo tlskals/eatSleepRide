@@ -10,6 +10,26 @@ class ChatRoomScreen extends StatefulWidget {
 }
 
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
+  // 🕯️ 최신 모집글 상태 (방장이 방을 종료하면 실시간 목록에서 closedAt 이 반영됨)
+  RidePost get _livePost {
+    if (widget.post.id.isEmpty) return widget.post;
+    for (final p in gRidePosts) {
+      if (p.id == widget.post.id) return p;
+    }
+    return widget.post;
+  }
+
+  String _endedRoomNotice() {
+    final post = _livePost;
+    final until = post.roomReadableUntil;
+    final untilText = until == null
+        ? ''
+        : ' ${until.month}월 ${until.day}일 ${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}까지 대화 내용을 볼 수 있어요.';
+    return post.isClosed
+        ? '방장이 모임을 종료했습니다.$untilText'
+        : '모집 일정이 만료(익일 02:00)되어 대화방이 종료되었습니다.$untilText';
+  }
+
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ImagePicker _mediaPicker = ImagePicker();
@@ -95,7 +115,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _sendMessage() {
-    if (widget.post.isExpired) {
+    if (_livePost.isRoomEnded) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('종료된 대화방에서는 메시지를 전송할 수 없습니다.')),
       );
@@ -146,7 +166,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   bool _ensureCanSend() {
-    if (widget.post.isExpired) {
+    if (_livePost.isRoomEnded) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('종료된 대화방에서는 메시지를 전송할 수 없습니다.')),
       );
@@ -467,6 +487,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                         trailing: ElevatedButton(
                           onPressed: () {
                             final blockTarget = targetUid.isNotEmpty ? targetUid : name;
+                            if (!isBlocked) {
+                              // 🚫 차단은 확인 후 차단 + 대화방 퇴장
+                              Navigator.pop(context);
+                              _confirmBlockAndLeave(name, blockTarget);
+                              return;
+                            }
                             setState(() {
                               if (isBlocked) {
                                 gCurrentUser?.unblockUser(blockTarget);
@@ -504,8 +530,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
+  void _confirmBlockAndLeave(String name, String blockTarget) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Icon(Icons.block_rounded, color: context.pal.danger, size: 22),
+            const SizedBox(width: 8),
+            const Text('차단하기', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          ],
+        ),
+        content: Text(
+          '\'$name\' 님을 차단하시겠습니까?\n\n차단하면 이 대화방에서 나가게 되며, 앞으로 서로의 글과 모임이 보이지 않습니다.',
+          style: const TextStyle(fontSize: 13.5, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              setState(() => gCurrentUser?.blockUser(blockTarget));
+              if (gCurrentUser != null) {
+                AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
+              }
+              final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
+              // 차단으로 인한 퇴장은 4인 매칭 중도 퇴장 페널티를 적용하지 않음
+              _executeLeave(isRandomMatch: isRandomMatch, applyPenalty: false, blockedName: name);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.pal.danger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('차단하고 나가기'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmLeaveChatRoom() {
-    final isRandomMatch = widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭');
+    final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
 
     if (isRandomMatch) {
       showDialog(
@@ -601,7 +671,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     }
   }
 
-  void _executeLeave({required bool isRandomMatch}) {
+  void _executeLeave({required bool isRandomMatch, bool applyPenalty = true, String? blockedName}) {
     final myNickname = gCurrentUser?.nickname ?? '익명의 라이더';
     setState(() {
       widget.post.participantNames.remove(myNickname);
@@ -623,7 +693,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       }
     });
 
-    if (isRandomMatch) {
+    if (isRandomMatch && applyPenalty) {
       gDailyRandomMatchRemaining = 0;
       gPostBanUntil = DateTime.now().add(const Duration(hours: 2));
     }
@@ -631,11 +701,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: isRandomMatch ? context.pal.danger : context.pal.text,
+        backgroundColor: (isRandomMatch && applyPenalty) ? context.pal.danger : context.pal.text,
         content: Text(
-          isRandomMatch
-              ? '대화방에서 퇴장했습니다. (향후 2시간 동안 모집글 작성 및 참여가 제한됩니다)'
-              : '대화방에서 퇴장했습니다.',
+          blockedName != null
+              ? '\'$blockedName\' 님을 차단하고 대화방에서 나왔습니다.'
+              : isRandomMatch
+                  ? '대화방에서 퇴장했습니다. (향후 2시간 동안 모집글 작성 및 참여가 제한됩니다)'
+                  : '대화방에서 퇴장했습니다.',
         ),
       ),
     );
@@ -654,7 +726,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             Text('모집글 삭제 및 방 종료', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
           ],
         ),
-        content: const Text('작성하신 모집글을 삭제하고 대화방을 종료하시겠습니까?\n\n삭제 시 메이트 목록에서 즉시 제거되며 모든 대화가 종료됩니다.'),
+        content: const Text('작성하신 모집글을 삭제하고 대화방을 종료하시겠습니까?\n\n목록에서는 즉시 사라지고, 참여자들은 24시간 동안 대화 내용만 볼 수 있어요. 이후 자동으로 삭제됩니다.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx),
@@ -663,9 +735,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(dialogCtx);
-              if (widget.post.id.isNotEmpty) {
-                await AppFirebaseService.instance.deleteRidePost(widget.post.id);
-              }
+              await endRidePostRoom(widget.post);
               markRidePostDeleted(widget.post);
               if (!mounted) return;
               Navigator.pop(context);
@@ -723,7 +793,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isRandomMatch = widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭');
+    final bool isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
     final bool needsRefill = isRandomMatch && widget.post.currentMembers < 4;
 
     return Scaffold(
@@ -828,7 +898,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     ],
                   ),
                 )
-              else if (widget.post.isExpired)
+              else if (_livePost.isRoomEnded)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -839,7 +909,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '모집 일정이 만료(익일 02:00)되어 대화방이 자동 종료되었습니다.',
+                          _endedRoomNotice(),
                           style: TextStyle(fontSize: 11.5, color: context.pal.text, fontWeight: FontWeight.w500),
                         ),
                       ),
@@ -1166,7 +1236,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   },
                 ),
               ),
-          widget.post.isExpired
+          _livePost.isRoomEnded
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(

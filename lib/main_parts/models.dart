@@ -401,6 +401,9 @@ class RidePost {
   String? lastMessageSender;
   DateTime? lastMessageAt;
 
+  // 🕯️ 방장이 모임을 종료한 시각 (삭제 대신 종료 표시 → 참여자는 24시간 동안 대화 내용 열람 가능)
+  DateTime? closedAt;
+
   RidePost({
     required this.id,
     this.authorUid,
@@ -442,6 +445,7 @@ class RidePost {
     this.lastMessageText,
     this.lastMessageSender,
     this.lastMessageAt,
+    this.closedAt,
   })  : createdAt = createdAt ?? DateTime.now(),
         participantNames = participantNames ?? [authorName],
         participantUids = participantUids ?? (authorUid != null ? [authorUid] : []),
@@ -478,6 +482,16 @@ class RidePost {
   }
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
+
+  // 🕯️ 대화방 종료 후 열람 유예 (방장 종료 또는 일정 만료 → 24시간 동안 읽기 전용)
+  static const Duration kEndedRoomReadWindow = Duration(hours: 24);
+  bool get isClosed => closedAt != null;
+  DateTime? get roomEndedAt => closedAt ?? (isExpired ? expiresAt : null);
+  bool get isRoomEnded => roomEndedAt != null;
+  DateTime? get roomReadableUntil => roomEndedAt?.add(kEndedRoomReadWindow);
+  bool get isRoomReadable => roomReadableUntil != null && DateTime.now().isBefore(roomReadableUntil!);
+  // 신고 누적으로 가려진 글 (종료 처리 시에도 구버전 호환용으로 isBlinded 를 함께 켬)
+  bool get isReportBlinded => (isBlinded && closedAt == null) || reportCount >= 3;
   bool get isFull => currentMembers >= (maxMembers + 1);
 
   // ❄️ 당일 모집글 여부 판별 (00:00~01:59 심야 세션은 전일 세션 유효 인정 및 당일 외 숨김 처리)
@@ -519,13 +533,14 @@ class RidePost {
   bool get canAccessChat =>
       gCurrentUser != null &&
       (isMyPost || isJoined || (gCurrentUser?.nickname != null && participantNames.contains(gCurrentUser!.nickname))) &&
-      !isExpired &&
-      !isBlinded;
+      !isReportBlinded &&
+      (!isRoomEnded || isRoomReadable);
 
   // 🛡️ Apple Guideline 1.2: 로컬 피드 즉시 숨김(Immediate Removal) 및 신고 즉시 숨김
   // ❄️ 일정일(targetDate)이 있는 글은 최대 7일 앞 일정까지 만료(isExpired) 기준으로 노출,
   //    일정일이 없는 구버전 일반 모집글만 기존처럼 당일 외 숨김
   bool get shouldHide =>
+      isClosed ||
       isBlinded ||
       reportCount >= 3 ||
       isExpired ||

@@ -316,7 +316,7 @@ class _FreeBoardTabViewState extends State<FreeBoardTabView> {
     if (post.shouldHide) return false;
     if (post.isMine) return true;
     if (post.authorUid.isNotEmpty &&
-        (gCurrentUser?.isUserBlocked(post.authorUid, uid: post.authorUid) ?? false)) {
+        ((gCurrentUser?.isUserBlocked(post.authorUid, uid: post.authorUid) ?? false) || isBlockedByUser(post.authorUid))) {
       return false;
     }
     if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
@@ -1310,7 +1310,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     if (c.shouldHide) return false;
     if (c.isMine) return true;
     if (c.authorUid.isNotEmpty &&
-        (gCurrentUser?.isUserBlocked(c.authorUid, uid: c.authorUid) ?? false)) {
+        ((gCurrentUser?.isUserBlocked(c.authorUid, uid: c.authorUid) ?? false) || isBlockedByUser(c.authorUid))) {
       return false;
     }
     return true;

@@ -976,6 +976,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
 
     if (!mounted) return;
 
+    // 🚫 내가 차단한 사용자가 파티에 있는지 (표시만 하고, 건너뛰어도 5분 제한 없음)
+    bool isBlockedRider(UserProfile r) =>
+        r.id != currentUser.id &&
+        (currentUser.isUserBlocked(r.id, uid: r.id) || currentUser.isUserBlocked(r.nickname));
+    final hasBlockedRider = participantsList.any(isBlockedRider);
+
     await showDialog(
       context: context,
       barrierDismissible: false,
@@ -1059,6 +1065,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                 // 4인 라이더 프로필 카드 리스트 (소셜 인증 배지 제거)
                 ...participantsList.map((rider) {
                   final isMe = rider.id == currentUser.id;
+                  final isBlockedOne = isBlockedRider(rider);
                   final bool showAgeBadge = post.isCustomMatch &&
                       post.matchFilterAgeGroups.isNotEmpty &&
                       !post.matchFilterAgeGroups.contains('상관없음');
@@ -1067,10 +1074,18 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: isMe ? context.pal.acct.withValues(alpha: 0.05) : context.pal.card2,
+                      color: isMe
+                          ? context.pal.acct.withValues(alpha: 0.05)
+                          : isBlockedOne
+                              ? context.pal.dangerSoft
+                              : context.pal.card2,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: isMe ? context.pal.acct.withValues(alpha: 0.3) : context.pal.line,
+                        color: isMe
+                            ? context.pal.acct.withValues(alpha: 0.3)
+                            : isBlockedOne
+                                ? context.pal.dangerLine
+                                : context.pal.line,
                       ),
                     ),
                     child: Row(
@@ -1110,6 +1125,18 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text('나', style: TextStyle(color: context.pal.on, fontSize: 9, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
+                                  if (isBlockedOne) ...[
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: context.pal.dangerSoft,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: context.pal.dangerLine, width: 0.8),
+                                      ),
+                                      child: Text('내가 차단한 사용자', style: TextStyle(color: context.pal.danger, fontSize: 9, fontWeight: FontWeight.bold)),
                                     ),
                                   ],
                                 ],
@@ -1169,7 +1196,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '프로필 확인 후 [매칭 참여하기]를 눌러야 대화방에 연결됩니다.\n[다음에 하기] 선택 시 악용 방지를 위해 5분간 재매칭이 제한됩니다.',
+                          hasBlockedRider
+                              ? '내가 차단한 사용자가 이 파티에 있어요.\n[다음에 하기]를 누르면 제한 없이 바로 다시 매칭할 수 있어요.'
+                              : '프로필 확인 후 [매칭 참여하기]를 눌러야 대화방에 연결됩니다.\n[다음에 하기] 선택 시 악용 방지를 위해 5분간 재매칭이 제한됩니다.',
                           style: TextStyle(fontSize: 11, color: context.pal.warn, height: 1.35),
                         ),
                       ),
@@ -1190,6 +1219,8 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       await applyPartySkipCooldown(
                         postIdToLeave: post.id,
                         userId: currentUser.id,
+                        // 차단한 사용자가 있어서 건너뛰는 경우는 제한 없음
+                        duration: hasBlockedRider ? Duration.zero : const Duration(minutes: 5),
                       );
                       if (!mounted) return;
                       _syncCooldownTimer();
@@ -1197,7 +1228,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           backgroundColor: context.pal.warn,
-                          content: const Text('매칭 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
+                          content: Text(hasBlockedRider
+                              ? '차단한 사용자가 있는 파티를 건너뛰었습니다. 바로 다시 매칭할 수 있어요.'
+                              : '매칭 참여를 건너뛰어 5분간 매칭이 제한됩니다. (앱 재실행 시에도 유지)'),
                         ),
                       );
                     },
@@ -1207,7 +1240,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    child: const Text('다음에 하기\n(5분 매칭 제한)', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, height: 1.2)),
+                    child: Text(hasBlockedRider ? '다음에 하기\n(제한 없음)' : '다음에 하기\n(5분 매칭 제한)', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, height: 1.2)),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1347,6 +1380,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 🎄 크리스마스 2인 매칭 이벤트 진입 카드 (12/26까지 노출)
           // 상단 안내 (2.0: 큰 제목 + 남은 기회 배지)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,

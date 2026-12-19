@@ -756,6 +756,7 @@ class _LoungeSnowTodayCardState extends State<LoungeSnowTodayCard> {
               final comments = (snapshot.data ?? []).where((c) {
                 if (c.shouldHide) return false;
                 if (gCurrentUser != null && gCurrentUser!.isUserBlocked(c.authorUid ?? c.authorName)) return false;
+                if (isBlockedByUser(c.authorUid)) return false;
                 return true;
               }).toList();
               if (comments.isEmpty) {
@@ -996,6 +997,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
         final comments = rawComments.where((c) {
           if (c.shouldHide) return false;
           if (gCurrentUser != null && gCurrentUser!.isUserBlocked(c.authorUid ?? c.authorName)) return false;
+                if (isBlockedByUser(c.authorUid)) return false;
           return true;
         }).toList();
 

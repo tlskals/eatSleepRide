@@ -51,6 +51,11 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
   }
 
   String _buildPreviewSubtitle(RidePost post) {
+    // 🕯️ 종료된 방: 열람 가능 시간 안내
+    final until = post.isRoomEnded ? post.roomReadableUntil : null;
+    if (until != null) {
+      return '종료된 대화방 · ${until.month}/${until.day} ${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}까지 볼 수 있어요';
+    }
     final lastText = (post.lastMessageText ?? '').trim();
     if (lastText.isNotEmpty) {
       final sender = (post.lastMessageSender ?? '').trim();
@@ -259,7 +264,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: context.pal.text,
+                            color: post.isRoomEnded ? context.pal.sub : context.pal.text,
                             letterSpacing: -0.2,
                           ),
                         ),

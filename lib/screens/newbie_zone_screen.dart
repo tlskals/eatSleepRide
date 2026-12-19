@@ -146,7 +146,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
     }
     if (post.authorUid != null &&
         post.authorUid!.isNotEmpty &&
-        (gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false)) {
+        ((gCurrentUser?.isUserBlocked(post.authorUid!, uid: post.authorUid) ?? false) || isBlockedByUser(post.authorUid) || post.participantUids.any(isBlockedByUser))) {
       return false;
     }
     if (!post.isAnonymous && (gCurrentUser?.isUserBlocked(post.authorName) ?? false)) {
@@ -301,7 +301,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('게시글 삭제', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('작성하신 뉴비존 게시글을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.'),
+        content: const Text('작성하신 뉴비존 게시글을 삭제하시겠습니까?\n삭제 후에는 복구할 수 없습니다.\n참여자가 있으면 대화 내용은 24시간 동안 남았다가 자동으로 삭제됩니다.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -312,9 +312,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
             onPressed: () async {
               Navigator.pop(ctx);
               markRidePostDeleted(post);
-              if (post.id.isNotEmpty) {
-                await AppFirebaseService.instance.deleteRidePost(post.id);
-              }
+              await endRidePostRoom(post);
               if (mounted) {
                 setState(() {});
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -2045,6 +2043,11 @@ Future<bool> showNewbieApplicationSheet({
                               final filterErr = ContentFilterService.validate(msg);
                               if (filterErr != null) {
                                 setModalState(() => errorText = filterErr);
+                                return;
+                              }
+                              // 🚫 작성자가 나를 차단한 경우 신청 불가 (목록에서 이미 숨겨짐. 차단 사실이 드러나지 않도록 마감 문구 사용)
+                              if (isBlockedByUser(post.authorUid) || post.participantUids.any(isBlockedByUser)) {
+                                setModalState(() => errorText = '모집이 마감되었습니다.');
                                 return;
                               }
                               setModalState(() {
