@@ -80,3 +80,6 @@ functions/.env
 functions/.env.local
 functions/.secret.local
 android/build/
+
+# Firebase CLI deploy cache
+.firebase/

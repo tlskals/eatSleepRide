@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>같이타요 — 스키·보드 동행 매칭</title>
+<meta name="description" content="혼자 가던 스키장, 이제 같이 타요. 모집글 · 4인 매칭 · 13개 스키장 정보">
+<meta property="og:type" content="website">
+<meta property="og:title" content="같이타요 — 스키·보드 동행 매칭">
+<meta property="og:description" content="혼자 가던 스키장, 이제 같이 타요. 모집글 · 4인 매칭 · 13개 스키장 정보">
+<meta property="og:image" content="https://eatsleepride-bdd5f.web.app/og.png">
+<meta property="og:url" content="https://eatsleepride-bdd5f.web.app/">
+<meta name="theme-color" content="#111214">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>
+  (function () {
+    var IOS = 'https://apps.apple.com/kr/app/id6808945020';
+    var ANDROID = 'https://play.google.com/store/apps/details?id=com.tlskals.eatsleepride';
+    var ua = navigator.userAgent || '';
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = !isAndroid && (/iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1));
+    if (location.search.indexOf('stay') === -1) {
+      if (isAndroid) location.replace(ANDROID);
+      else if (isIOS) location.replace(IOS);
+    }
+  })();
+</script>
+<style>
+  :root { --bg:#111214; --fg:#fff; --sub:#9a9ca1; --acc:#C6F432; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 48px 24px; text-align: center; }
+  img.icon { width: 104px; height: 104px; border-radius: 24px; }
+  h1 { font-size: 32px; margin: 20px 0 8px; letter-spacing: -0.5px; }
+  p.lead { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  p.lead em { font-style: normal; color: var(--acc); }
+  p.sub { margin: 0 0 32px; color: var(--sub); font-size: 15px; }
+  .btns { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+  a.btn { display: block; padding: 16px; border-radius: 14px; font-size: 17px; font-weight: 700;
+    text-decoration: none; }
+  a.primary { background: var(--acc); color: #111214; }
+  a.secondary { background: #1f2023; color: var(--fg); border: 1px solid #2c2e33; }
+  footer { margin-top: 40px; color: var(--sub); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <img class="icon" src="/icon.png" alt="같이타요 앱 아이콘">
+  <h1>같이타요</h1>
+  <p class="lead">혼자 가던 스키장, <em>이제 같이 타요</em></p>
+  <p class="sub">모집글 · 4인 매칭 · 13개 스키장 정보</p>
+  <div class="btns">
+    <a class="btn primary" href="https://apps.apple.com/kr/app/id6808945020">App Store에서 받기</a>
+    <a class="btn secondary" href="https://play.google.com/store/apps/details?id=com.tlskals.eatsleepride">Google Play에서 받기</a>
+  </div>
+  <footer>스키·보드 동행 매칭 앱</footer>
+</main>
+</body>
+</html>

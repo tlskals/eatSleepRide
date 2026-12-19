@@ -6,6 +6,11 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "hosting": {
+    "public": "hosting",
+    "ignore": ["firebase.json", "**/.*"],
+    "cleanUrls": true
+  },
   "functions": [
     {
       "source": "functions",
