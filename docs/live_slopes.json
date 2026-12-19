@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T13:09:11+09:00",
+  "updatedAt": "2026-12-19T13:39:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -287,7 +287,7 @@
     },
     "phoenix": {
       "status": "error",
-      "error": "phoenix api unreachable: <urlopen error [Errno 111] Connection refused>",
+      "error": "phoenix api unreachable: <urlopen error timed out>",
       "openCount": 0,
       "totalCount": 0,
       "dayOpen": false,
@@ -429,7 +429,7 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 1,
+      "openCount": 2,
       "totalCount": 20,
       "dayOpen": true,
       "nightOpen": false,
@@ -527,9 +527,9 @@
         },
         {
           "name": "B2",
-          "day": false,
+          "day": true,
           "night": false,
-          "late": false
+          "late": true
         },
         {
           "name": "B1",
