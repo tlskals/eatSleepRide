@@ -20,6 +20,7 @@ import 'services/notification_service.dart';
 import 'services/slope_live_service.dart';
 import 'services/webcam_live_service.dart';
 import 'screens/newbie_zone_screen.dart';
+import 'screens/xmas_match_screen.dart';
 import 'screens/free_board_screen.dart';
 import 'screens/chat_room_list_screen.dart';
 import 'widgets/chat_media_widgets.dart';

@@ -1381,6 +1381,7 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 🎄 크리스마스 2인 매칭 이벤트 진입 카드 (12/26까지 노출)
+          const XmasMatchEntryCard(),
           // 상단 안내 (2.0: 큰 제목 + 남은 기회 배지)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
