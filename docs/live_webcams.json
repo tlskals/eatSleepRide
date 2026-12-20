@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T18:39:38+09:00",
+  "updatedAt": "2026-12-20T19:09:32+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -578,9 +578,7 @@
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "<urlopen error timed out>"
+      ]
     }
   }
 }
