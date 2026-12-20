@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T21:09:33+09:00",
+  "updatedAt": "2026-12-20T21:39:26+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -147,14 +147,143 @@
       "nightHours": "19:00~23:00"
     },
     "yongpyong": {
-      "status": "error",
-      "error": "The read operation timed out",
-      "openCount": 0,
-      "totalCount": 0,
-      "dayOpen": false,
-      "nightOpen": false,
+      "status": "ok",
+      "sourceUrl": "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
+      "openCount": 4,
+      "totalCount": 21,
+      "dayOpen": true,
+      "nightOpen": true,
       "lateOpen": false,
-      "slopes": []
+      "slopes": [
+        {
+          "name": "옐로우",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "뉴옐로우",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "메가그린",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "핑크",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "골드파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드골드브릿지",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "실버파라다이스",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "골드환타스틱",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "블루",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "골드밸리",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "뉴레드",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "뉴골드",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레인보우3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "레드",
+          "day": true,
+          "night": true,
+          "late": false
+        },
+        {
+          "name": "실버",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "드래곤파크",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "08:30~16:30",
+      "nightHours": "18:00~22:00"
     },
     "phoenix": {
       "status": "error",
