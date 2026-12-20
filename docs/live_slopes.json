@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T11:09:23+09:00",
+  "updatedAt": "2026-12-20T11:39:25+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -68,83 +68,14 @@
       ]
     },
     "vivaldi": {
-      "status": "ok",
-      "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
-      "openCount": 1,
-      "totalCount": 11,
-      "dayOpen": true,
-      "nightOpen": true,
+      "status": "error",
+      "error": "<urlopen error [Errno -2] Name or service not known>",
+      "openCount": 0,
+      "totalCount": 0,
+      "dayOpen": false,
+      "nightOpen": false,
       "lateOpen": false,
-      "slopes": [
-        {
-          "name": "블루스",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "발라드",
-          "day": true,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "재즈",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "클래식",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "레게",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "힙합Ⅰ",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "힙합Ⅱ",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "펑키",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "테크노Ⅰ",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "테크노Ⅱ",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "락",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ],
-      "dayHours": "09:00~17:30",
-      "nightHours": "19:00~23:00"
+      "slopes": []
     },
     "yongpyong": {
       "status": "ok",
