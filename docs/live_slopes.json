@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-20T21:50:08+09:00",
+  "updatedAt": "2026-12-20T22:09:38+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -287,7 +287,7 @@
     },
     "phoenix": {
       "status": "error",
-      "error": "phoenix api unreachable: <urlopen error [Errno 111] Connection refused>",
+      "error": "phoenix api unreachable: <urlopen error timed out>",
       "openCount": 0,
       "totalCount": 0,
       "dayOpen": false,
@@ -972,54 +972,14 @@
       ]
     },
     "oakvalley": {
-      "status": "ok",
-      "sourceUrl": "https://oakvalley.co.kr/ski/introduction/slope",
+      "status": "error",
+      "error": "<urlopen error timed out>",
       "openCount": 0,
-      "totalCount": 6,
+      "totalCount": 0,
       "dayOpen": false,
       "nightOpen": false,
       "lateOpen": false,
-      "slopes": [
-        {
-          "name": "I",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "G",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "F",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "A",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "D",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "B",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ],
-      "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "note": "오픈 준비중 · 12/24 개장 목표"
+      "slopes": []
     }
   }
 }
