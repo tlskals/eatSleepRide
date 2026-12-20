@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T00:39:42+09:00",
+  "updatedAt": "2026-12-21T01:39:35+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -558,66 +558,14 @@
       ]
     },
     "jisan": {
-      "status": "ok",
-      "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
+      "status": "error",
+      "error": "<urlopen error timed out>",
       "openCount": 0,
-      "totalCount": 8,
+      "totalCount": 0,
       "dayOpen": false,
       "nightOpen": false,
       "lateOpen": false,
-      "slopes": [
-        {
-          "name": "1-1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "뉴 오렌지",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "5",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "6",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "7",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ],
-      "dayHours": "09:00~17:00",
-      "nightHours": "18:30~24:00",
-      "note": "오픈 준비중"
+      "slopes": []
     },
     "o2": {
       "status": "ok",
