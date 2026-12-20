@@ -1380,8 +1380,6 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🎄 크리스마스 2인 매칭 이벤트 진입 카드 (12/26까지 노출)
-          const XmasMatchEntryCard(),
           // 상단 안내 (2.0: 큰 제목 + 남은 기회 배지)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1521,6 +1519,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
             ),
           ),
           const SizedBox(height: 24),
+
+          // 🎉 이벤트 2인 매칭 진입 카드 (서버 설정 기간에만 노출, 숨김 시 자리 차지 안 함)
+          EventMatchEntryCard(resort: _selectedResort),
 
           // 스키장 변경/선택 타이틀
           Row(

@@ -1267,7 +1267,8 @@ class _WebcamFullScreenPlayerState extends State<WebcamFullScreenPlayer> {
         foregroundColor: Colors.white,
         title: Text(
           '${widget.resortName} · ${widget.cam.name}',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         actions: [
           if (_videoController != null)

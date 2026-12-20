@@ -558,7 +558,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               if (gCurrentUser != null) {
                 AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
               }
-              final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
+              final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
               // 차단으로 인한 퇴장은 4인 매칭 중도 퇴장 페널티를 적용하지 않음
               _executeLeave(isRandomMatch: isRandomMatch, applyPenalty: false, blockedName: name);
             },
@@ -575,7 +575,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _confirmLeaveChatRoom() {
-    final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
+    final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
 
     if (isRandomMatch) {
       showDialog(
@@ -793,7 +793,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('크리스마스');
+    final bool isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
     final bool needsRefill = isRandomMatch && widget.post.currentMembers < 4;
 
     return Scaffold(

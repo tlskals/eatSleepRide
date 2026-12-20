@@ -1946,19 +1946,30 @@ class AppFirebaseService {
   }
 
   // -------------------------------------------------------------
-  // 🎄 크리스마스 2인 매칭 (2026-12-24 ~ 12-26 한정)
-  //  - 대기열: random_match_queues/xmas_{resortId}/riders (4인 매칭과 분리)
-  //  - 같은 나이대끼리만, 남-남·여-여는 제외 ('상관없음'은 누구와도)
+  // 🎉 이벤트 2인 매칭 (크리스마스·신년·명절 등 기간 한정)
+  //  - 설정: app_config/match_event (id, title, headline, startAt, endAt, previewDays, enabled)
+  //  - 대기열: random_match_queues/event_{eventId}_{resortId}/riders (4인 매칭과 분리)
+  //  - 같은 나이대끼리만, 서로의 매칭 조건(same 동성 / opposite 이성 / any 누구든)이 맞아야 매칭
   //  - 성별은 대기열에만 잠깐 쓰고 매칭되면 대기열 문서와 함께 삭제 (프로필에 저장하지 않음)
+  //  - 운영 기록: event_match_stats/{eventId}/users/{uid} (앱에는 표시 안 함, 본인 문서 쓰기만 허용)
   // -------------------------------------------------------------
-  static String xmasQueueId(String resortId) => 'xmas_$resortId';
+  static String eventQueueId(String eventId, String resortId) => 'event_${eventId}_$resortId';
 
-  static bool isXmasPairCompatible(Map<String, dynamic> a, Map<String, dynamic> b) {
+  /// 이벤트 설정 읽기. found=false면 문서 없음(앱 기본값 유지)
+  Future<({bool found, Map<String, dynamic>? data})> fetchMatchEventConfig() async {
+    final doc = await _firestore.collection('app_config').doc('match_event').get();
+    if (!doc.exists) return (found: false, data: null);
+    final raw = doc.data() ?? <String, dynamic>{};
+    final data = <String, dynamic>{
+      for (final e in raw.entries) e.key: e.value is Timestamp ? (e.value as Timestamp).toDate() : e.value,
+    };
+    return (found: true, data: data);
+  }
+
+  static bool isEventPairCompatible(Map<String, dynamic> a, Map<String, dynamic> b) {
     if ((a['uid'] ?? '') == (b['uid'] ?? '')) return false;
     if ((a['ageGroup'] ?? '') != (b['ageGroup'] ?? '')) return false;
-    final ga = (a['gender'] as String?) ?? '상관없음';
-    final gb = (b['gender'] as String?) ?? '상관없음';
-    if (ga != '상관없음' && ga == gb) return false;
+    if (!_eventPrefAccepts(a, b) || !_eventPrefAccepts(b, a)) return false;
     // 차단 관계면 묶지 않음 (내 차단 목록 / 나를 차단한 사용자)
     final otherUid = (b['uid'] as String?) ?? '';
     if (gCurrentUser != null && (gCurrentUser!.isUserBlocked(otherUid, uid: otherUid) || isBlockedByUser(otherUid))) {
@@ -1967,21 +1978,52 @@ class AppFirebaseService {
     return true;
   }
 
-  Future<void> joinXmasMatchQueue({
+  /// me의 매칭 조건이 other의 성별을 받아들이는지
+  static bool _eventPrefAccepts(Map<String, dynamic> me, Map<String, dynamic> other) {
+    final pref = (me['pref'] as String?) ?? 'any';
+    if (pref == 'any') return true;
+    final mg = (me['gender'] as String?) ?? '';
+    final og = (other['gender'] as String?) ?? '';
+    if (mg.isEmpty || og.isEmpty) return false;
+    return pref == 'same' ? mg == og : mg != og;
+  }
+
+  DocumentReference<Map<String, dynamic>> _eventStatsRef(String eventId, String uid) =>
+      _firestore.collection('event_match_stats').doc(eventId).collection('users').doc(uid);
+
+  /// 내 이벤트 매칭 기록 +1 (attempts / prefSame / prefOpposite / prefAny / matched / accepted / declined)
+  Future<void> recordEventStat(String eventId, String uid, String nickname, List<String> fields) async {
+    if (uid.isEmpty || fields.isEmpty) return;
+    try {
+      await _eventStatsRef(eventId, uid).set({
+        'uid': uid,
+        'nickname': nickname,
+        for (final f in fields) f: FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('recordEventStat error: $e');
+    }
+  }
+
+  Future<void> joinEventMatchQueue({
+    required String eventId,
+    required String eventTitle,
     required String resortId,
     required String resortName,
     required String shortName,
     required String uid,
     required String nickname,
     required String gender,
+    required String pref,
     required String ageGroup,
   }) async {
-    final queueRef = _firestore.collection('random_match_queues').doc(xmasQueueId(resortId)).collection('riders');
+    final queueRef = _firestore.collection('random_match_queues').doc(eventQueueId(eventId, resortId)).collection('riders');
     try {
       await _firestore.collection('user_match_status').doc(uid).set({
         'status': 'waiting',
-        'mode': 'xmas',
-        'resortId': xmasQueueId(resortId),
+        'mode': 'event',
+        'resortId': eventQueueId(eventId, resortId),
         'matchedPostId': null,
         'joinedAt': FieldValue.serverTimestamp(),
       });
@@ -1990,6 +2032,7 @@ class AppFirebaseService {
         'uid': uid,
         'nickname': nickname,
         'gender': gender,
+        'pref': pref,
         'ageGroup': ageGroup,
       };
       await queueRef.doc(uid).set({...me, 'joinedAt': FieldValue.serverTimestamp()});
@@ -2002,7 +2045,7 @@ class AppFirebaseService {
         final data = d.data();
         final joined = (data['joinedAt'] as Timestamp?)?.toDate();
         if (joined != null && now.difference(joined).inMinutes >= 15) continue; // 방치된 대기자 제외
-        if (isXmasPairCompatible(me, data)) {
+        if (isEventPairCompatible(me, data)) {
           partner = data;
           partnerRef = d.reference;
           break;
@@ -2012,17 +2055,17 @@ class AppFirebaseService {
 
       final partnerUid = partner['uid'] as String;
       final partnerName = (partner['nickname'] as String?) ?? '라이더';
-      final postId = 'xmas_match_${now.millisecondsSinceEpoch}';
+      final postId = 'event_match_${now.millisecondsSinceEpoch}';
       final post = RidePost(
         id: postId,
-        title: '[🎄 크리스마스 2인 매칭] $shortName',
-        content: '$resortName 크리스마스 2인 매칭 대화방입니다. 메리 크리스마스! 슬로프에서 만나요 🎄',
+        title: '[$eventTitle] $shortName',
+        content: '$resortName $eventTitle 대화방입니다. 슬로프에서 만나요!',
         resortName: resortName,
         slopes: ['전체 슬로프 (자유)'],
         discipline: '스키/보드 혼합',
         style: '자유 라이딩',
         skillLevel: '무관',
-        purpose: '크리스마스 랜덤 2인 매칭',
+        purpose: '이벤트 랜덤 2인 매칭',
         dateText: '오늘 실시간',
         timeSlot: '실시간 즉시',
         maxMembers: 1,
@@ -2036,7 +2079,7 @@ class AppFirebaseService {
         chatMessages: [
           ChatMessage(
             sender: '시스템',
-            text: '🎄 [$shortName] 크리스마스 2인 매칭이 성사되었습니다!\n반갑게 인사하고 슬로프 약속을 정해보세요. 만남은 리조트·슬로프 같은 공개된 장소에서 해주세요 ⛷️🏂',
+            text: '[$shortName] $eventTitle이 성사되었습니다!\n반갑게 인사하고 슬로프 약속을 정해보세요. 만남은 리조트·슬로프 같은 공개된 장소에서 해주세요 ⛷️🏂',
             time: now,
             isSystem: true,
           ),
@@ -2050,7 +2093,7 @@ class AppFirebaseService {
       for (final u in [partnerUid, uid]) {
         batch.set(_firestore.collection('user_match_status').doc(u), {
           'status': 'matched',
-          'mode': 'xmas',
+          'mode': 'event',
           'matchedPostId': postId,
           'matchedAt': FieldValue.serverTimestamp(),
         });
@@ -2062,13 +2105,13 @@ class AppFirebaseService {
         targetAuthorName: partnerName,
         targetParticipants: [partnerName, nickname],
         targetUids: [partnerUid, uid],
-        title: '🎄 크리스마스 매칭 완료!',
+        title: '${eventTitle.replaceAll(' 2인 매칭', '')} 매칭 완료!',
         body: '[$shortName] 메이트가 매칭되었어요. 앱에서 확인해 주세요!',
         type: 'random_match_success',
         postId: postId,
       );
     } catch (e) {
-      debugPrint('joinXmasMatchQueue error: $e');
+      debugPrint('joinEventMatchQueue error: $e');
     }
   }
 

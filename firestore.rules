@@ -192,6 +192,19 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ---------- 앱 설정 (이벤트 매칭 일정 등): 누구나 읽기, 쓰기는 콘솔에서만 ----------
+    match /app_config/{configId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ---------- 이벤트 매칭 운영 기록: 본인 문서만 쓰기, 앱에서 읽기 불가 (운영자는 콘솔/관리 도구로 조회) ----------
+    match /event_match_stats/{eventId}/users/{userId} {
+      allow read: if false;
+      allow create, update: if signedIn() && me() == userId;
+      allow delete: if false;
+    }
+
     match /inquiries/{inquiryId} {
       allow create: if request.resource.data.size() <= 20;
       allow read, update, delete: if false;
