@@ -565,10 +565,14 @@ final Set<String> gDeletedRidePostIds = <String>{};
 Future<void> endRidePostRoom(RidePost post) async {
   if (post.id.isEmpty) return;
   final myUid = gCurrentUser?.id ?? '';
-  final hasOthers = post.participantUids.any((u) => u.isNotEmpty && u != myUid);
-  if (!hasOthers) {
-    await AppFirebaseService.instance.deleteRidePost(post.id);
-    return;
+  // 화면을 연 뒤에 들어온 참여자가 있을 수 있으므로, 화면의 post 가 아니라 서버 최신 참여자로 판단
+  // (예전엔 오래된 post 로 '혼자'라고 보고 즉시 삭제해, 나중에 들어온 참여자의 대화방이 사라졌음)
+  try {
+    final deleted = await AppFirebaseService.instance.deleteRidePostIfAlone(post.id, myUid);
+    if (deleted) return;
+  } catch (e) {
+    // 확인 실패 시 지우지 않고 '종료' 처리 (24시간 열람 유예 후 서버가 정리)
+    debugPrint('deleteRidePostIfAlone error: $e');
   }
   try {
     await AppFirebaseService.instance.sendChatMessage(

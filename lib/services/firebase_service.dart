@@ -2326,6 +2326,21 @@ class AppFirebaseService {
     }
   }
 
+  /// 🕯️ 서버의 최신 참여자 기준으로, 방장 혼자일 때만 모집글을 삭제 (트랜잭션)
+  /// 반환: true = 삭제함(혼자였거나 이미 없음), false = 다른 참여자가 있어 삭제하지 않음
+  Future<bool> deleteRidePostIfAlone(String postId, String myUid) async {
+    final docRef = _firestore.collection('gatherings').doc(postId);
+    return _firestore.runTransaction<bool>((tx) async {
+      final snap = await tx.get(docRef);
+      if (!snap.exists) return true;
+      final uids = List<String>.from(snap.data()?['participantUids'] ?? const []);
+      final hasOthers = uids.any((u) => u.isNotEmpty && u != myUid);
+      if (hasOthers) return false;
+      tx.delete(docRef);
+      return true;
+    });
+  }
+
   Future<void> deleteRidePost(String postId) async {
     try {
       final docRef = _firestore.collection('gatherings').doc(postId);
