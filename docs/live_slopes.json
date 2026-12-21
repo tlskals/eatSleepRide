@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T12:09:23+09:00",
+  "updatedAt": "2026-12-21T12:39:33+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -429,7 +429,7 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 3,
+      "openCount": 2,
       "totalCount": 20,
       "dayOpen": true,
       "nightOpen": false,
@@ -473,9 +473,9 @@
         },
         {
           "name": "D+",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "D3",
@@ -972,14 +972,54 @@
       ]
     },
     "oakvalley": {
-      "status": "error",
-      "error": "<urlopen error timed out>",
+      "status": "ok",
+      "sourceUrl": "https://oakvalley.co.kr/ski/introduction/slope",
       "openCount": 0,
-      "totalCount": 0,
+      "totalCount": 6,
       "dayOpen": false,
       "nightOpen": false,
       "lateOpen": false,
-      "slopes": []
+      "slopes": [
+        {
+          "name": "I",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "G",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "F",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~17:00",
+      "nightHours": "18:30~22:00",
+      "note": "오픈 준비중 · 12/24 개장 목표"
     }
   }
 }
