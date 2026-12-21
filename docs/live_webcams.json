@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T07:39:37+09:00",
+  "updatedAt": "2026-12-22T08:09:34+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -306,9 +306,7 @@
           "type": "hls",
           "url": "http://59.30.12.195:1935/live/ch18.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "The read operation timed out"
+      ]
     },
     "wellihilli": {
       "status": "ok",
@@ -580,9 +578,7 @@
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "<urlopen error timed out>"
+      ]
     }
   }
 }
