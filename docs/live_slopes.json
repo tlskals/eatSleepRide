@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T15:39:24+09:00",
+  "updatedAt": "2026-12-21T16:11:02+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -296,135 +296,14 @@
       "slopes": []
     },
     "high1": {
-      "status": "ok",
-      "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-      "openCount": 4,
-      "totalCount": 20,
-      "dayOpen": true,
-      "nightOpen": true,
+      "status": "error",
+      "error": "Remote end closed connection without response",
+      "openCount": 0,
+      "totalCount": 0,
+      "dayOpen": false,
+      "nightOpen": false,
       "lateOpen": false,
-      "slopes": [
-        {
-          "name": "제우스1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "제우스2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "제우스3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "제우스3-1",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "빅토리아1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "빅토리아2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "빅토리아3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "헤라1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "헤라2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "헤라3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로1-1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로4",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로5",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아폴로6",
-          "day": true,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "아테나2",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "아테나3",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "아테나3-1",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ]
+      "slopes": []
     },
     "wellihilli": {
       "status": "ok",
