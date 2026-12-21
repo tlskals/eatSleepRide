@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-21T11:39:30+09:00",
+  "updatedAt": "2026-12-21T12:09:34+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -543,7 +543,9 @@
           "type": "hls",
           "url": "http://118.46.149.144:8080/ramdisk/cam23.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "no stream urls in latest response"
     },
     "oakvalley": {
       "status": "ok",
@@ -578,7 +580,9 @@
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "<urlopen error timed out>"
     }
   }
 }
