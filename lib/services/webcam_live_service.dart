@@ -341,15 +341,121 @@ class WebcamLiveService {
       object-fit: cover !important;
       display: block;
     }
+    #cam-status {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 24px; text-align: center; line-height: 1.5;
+      color: #CBD5E1; background: #0F172A;
+      font: 14px -apple-system, Roboto, sans-serif;
+      pointer-events: none;
+    }
   </style>
+  <script>
+    // 📱 아이폰 WebKit에는 MediaSource가 없고 ManagedMediaSource(iOS 17.1+)만 있어 SDK 영상 재생이 오류로 멈춤 → 이름을 연결
+    var NEEDS_NEWER_IOS = false;
+    if (!window.MediaSource) {
+      if (window.ManagedMediaSource) { window.MediaSource = window.ManagedMediaSource; }
+      else { NEEDS_NEWER_IOS = true; }
+    }
+    // 영상 연결 직전에 전체화면 전환·원격재생을 막아야 웹뷰 안에서 재생됨
+    (function() {
+      var original = URL.createObjectURL;
+      URL.createObjectURL = function(obj) {
+        if (window.MediaSource && obj instanceof window.MediaSource) {
+          var vids = document.querySelectorAll('video');
+          for (var i = 0; i < vids.length; i++) {
+            vids[i].disableRemotePlayback = true;
+            vids[i].muted = true;
+            vids[i].playsInline = true;
+            vids[i].setAttribute('webkit-playsinline', '');
+          }
+        }
+        return original.call(URL, obj);
+      };
+    })();
+  </script>
   <script src="https://www.sonohotelsresorts.com/wespJSSDKEncV4.min.js"></script>
 </head>
 <body>
   <div id="video-viewport"></div>
+  <div id="cam-status">실시간 영상 연결 중...</div>
   <script>
     (function() {
       var ctrl = null;
       var retries = 0;
+      // SDK는 아이폰에서 항상 사진(JPEG) 방식을 고르지만, XU 장비(전경·테크노·정상)는 사진을 보내지 않아
+      // 처음부터 영상 방식으로 연결. 다른 장비도 4초간 화면이 없으면 영상 방식으로 다시 연결
+      // (안드로이드는 SDK가 원래 모든 장비를 영상 방식으로 연결하므로 4초 만에 끊지 않도록 함께 포함)
+      var sdkUsesJpeg = /iphone|ipad|ipod|mac/i.test(navigator.userAgent);
+      var videoMode = !sdkUsesJpeg || $safeSerial.indexOf('XU') === 0;
+      var attempt = 1;
+      var attemptAt = Date.now();
+      var probe = document.createElement('canvas');
+      probe.width = 16;
+      probe.height = 9;
+      // SDK가 먼저 새까만 이미지를 깔아두므로, 크기가 아니라 실제로 밝은 픽셀이 있는지로 판단
+      function isLit(el) {
+        try {
+          var g = probe.getContext('2d', { willReadFrequently: true });
+          g.drawImage(el, 0, 0, 16, 9);
+          var px = g.getImageData(0, 0, 16, 9).data;
+          for (var i = 0; i < px.length; i += 4) {
+            if (px[i] > 12 || px[i + 1] > 12 || px[i + 2] > 12) return true;
+          }
+          return false;
+        } catch (_) { return true; }
+      }
+      function hasFrame() {
+        var els = document.querySelectorAll('#video-viewport img, #video-viewport video');
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          var ready = el.tagName === 'VIDEO' ? el.readyState >= 2 : el.naturalWidth > 0;
+          if (ready && isLit(el)) return true;
+        }
+        return false;
+      }
+      var watch = setInterval(function() {
+        var status = document.getElementById('cam-status');
+        if (hasFrame()) {
+          clearInterval(watch);
+          status.style.display = 'none';
+          return;
+        }
+        if (Date.now() - attemptAt < (videoMode ? 14000 : 4000)) return;
+        if (attempt === 1 && typeof WespJSSDK !== 'undefined') {
+          attempt = 2;
+          attemptAt = Date.now();
+          videoMode = true;
+          try { if (ctrl) ctrl.dispose(); } catch (_) {}
+          ctrl = null;
+          document.getElementById('video-viewport').innerHTML = '';
+          boot();
+          return;
+        }
+        // 늦게라도 화면이 들어오면 안내가 사라지도록 감시는 계속함
+        status.textContent = NEEDS_NEWER_IOS
+            ? '이 카메라는 iOS 17.1 이상에서 볼 수 있어요.'
+            : '지금 영상을 불러오지 못했어요. 잠시 후 다시 재생해 주세요.';
+      }, 300);
+      // 영상 조각이 중간중간 빠져서 오면 플레이어가 기다리며 멈추므로, 빈 구간을 건너뛰고 이어서 재생
+      setInterval(function() {
+        var v = document.querySelector('#video-viewport video');
+        if (!v || v.readyState < 1 || !v.buffered.length) return;
+        var now = v.currentTime;
+        var remaining = 0;
+        var next = -1;
+        for (var i = 0; i < v.buffered.length; i++) {
+          var start = v.buffered.start(i);
+          var end = v.buffered.end(i);
+          if (start <= now + 0.05 && now < end) remaining = end - now;
+          else if (start > now && next < 0) next = start;
+        }
+        if (remaining < 0.15 && next >= 0) v.currentTime = next + 0.01;
+        if (v.paused) {
+          var p = v.play();
+          if (p && p.catch) p.catch(function() {});
+        }
+      }, 250);
       function syncSize() {
         var el = document.getElementById('video-viewport');
         if (!el) return;
@@ -367,17 +473,18 @@ class WebcamLiveService {
           return;
         }
         try {
-          ctrl = new WespJSSDK.MonitorUIController('video-viewport', {
+          var mine = ctrl = new WespJSSDK.MonitorUIController('video-viewport', {
             channel: $chn,
             serial: $safeSerial,
             stream: 'sub',
             text: $safeText
           });
+          if (videoMode) mine.isIos = false;
           // ⚠️ init()은 비동기 연결 — 연결 완료 콜백 이후에 채널을 지정해야 함
           //    (바로 changeLayout을 호출하면 SDK 내부 오류로 영상 요소가 생성되지 않아 검은 화면만 보임)
           var laidOut = false;
           var showChannel = function() {
-            if (laidOut || !ctrl) return;
+            if (laidOut || ctrl !== mine) return;
             laidOut = true;
             try { ctrl.changeLayout(1, ${chn - 1}); } catch (_) { laidOut = false; }
           };

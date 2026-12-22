@@ -349,6 +349,32 @@ class ChatMessage {
   }
 }
 
+// 🛠️ 운영자 문의함에 표시하는 문의 1건
+class OperatorInquiry {
+  final String id, category, title, content, senderUid, senderNickname, appVersion;
+  final DateTime? createdAt;
+  final bool isDone;
+
+  OperatorInquiry.fromMap(this.id, Map<String, dynamic> d)
+      : category = '${d['category'] ?? '기타'}',
+        title = '${d['title'] ?? ''}',
+        content = '${d['content'] ?? ''}',
+        senderUid = '${d['senderUid'] ?? ''}',
+        senderNickname = '${d['senderNickname'] ?? '익명'}',
+        appVersion = '${d['appVersion'] ?? ''}',
+        createdAt = d['createdAt'] is Timestamp ? (d['createdAt'] as Timestamp).toDate() : null,
+        isDone = d['status'] == 'done';
+
+  /// 로그인한 회원이 보낸 문의만 1:1 대화방으로 답장 가능
+  bool get canReply => senderUid.isNotEmpty && senderUid != 'guest_user' && senderUid != kOperatorUid;
+}
+
+// 🛠️ 운영자 1:1 메시지 (운영자 계정에만 메뉴가 보이고, 서버 규칙에서도 이 계정만 방을 만들 수 있음)
+const String kOperatorUid = 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1';
+// '랜덤'·'2인 매칭'은 이미 배포된 구버전 앱에서도 모집글 목록에 안 보이고, 나갈 때 페널티가 없도록 하는 표시
+const String kOperatorRoomPurpose = '운영자 메시지 (랜덤 2인 매칭 아님)';
+bool get isOperatorAccount => gCurrentUser?.id == kOperatorUid;
+
 class RidePost {
   final String id;
   final String? authorUid;
@@ -479,6 +505,15 @@ class RidePost {
       final nextDay = base.add(const Duration(days: 1));
       return DateTime(nextDay.year, nextDay.month, nextDay.day, 2, 0, 0);
     }
+  }
+
+  bool get isOperatorRoom => purpose == kOperatorRoomPurpose;
+
+  /// 화면 표시용 제목: 운영자에게는 상대 닉네임으로 보여 여러 방을 구분할 수 있게 함
+  String get displayTitle {
+    if (!isOperatorRoom || !isOperatorAccount) return title;
+    final others = participantNames.where((n) => n != gCurrentUser?.nickname).toList();
+    return others.isEmpty ? '나간 사용자' : '${others.first}님과 1:1 대화';
   }
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);

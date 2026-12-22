@@ -941,7 +941,11 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('한줄평 등록 실패: $e')));
+        // 서버 로그인 연결이 풀린 경우 (보안 규칙에서 거부) 해결 방법을 안내
+        final message = '$e'.contains('permission-denied')
+            ? '로그인 연결이 만료됐어요. 로그아웃 후 다시 로그인해 주세요.'
+            : '한줄평을 등록하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       if (mounted) {

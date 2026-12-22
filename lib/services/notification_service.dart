@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -647,6 +648,25 @@ class NotificationService {
   final Set<String> _processedNotificationDocIds = {};
   final Map<String, int> _recentShownKeys = {};
   bool _isInitialSnapshot = true;
+  AppLifecycleListener? _lifecycleListener;
+  DateTime? _lastResumedAt;
+
+  /// 🛡️ 앱이 화면에 없을 때 온 알림은 서버 푸시(OS 배너)가 이미 표시하므로 로컬 배너를 띄우지 않음
+  /// - 백그라운드 진입 직후 아직 살아있는 Firestore 구독이 받은 알림
+  /// - 백그라운드 동안 쌓였다가 앱 복귀 순간 한꺼번에 도착한 알림
+  static bool isAlreadyShownByPush({
+    required AppLifecycleState? lifecycle,
+    required DateTime? createdAt,
+    required DateTime? lastResumedAt,
+  }) {
+    if (lifecycle == AppLifecycleState.paused ||
+        lifecycle == AppLifecycleState.hidden ||
+        lifecycle == AppLifecycleState.detached) {
+      return true;
+    }
+    return createdAt != null && lastResumedAt != null && createdAt.isBefore(lastResumedAt);
+  }
+
   StreamSubscription<QuerySnapshot>? _realtimeNotificationSub;
   Timer? _realtimeRetryTimer;
   Function(String postId, String title, String body)? onChatMessageReceived;
@@ -674,6 +694,8 @@ class NotificationService {
 
     debugPrint('🔔 [NotificationListener] 실시간 알림 수신 대기 시작: $myNick ($myUid)');
     _isInitialSnapshot = true;
+    // onRestart: 백그라운드에서 돌아올 때만 호출 (제어센터 등 잠깐 가려진 경우는 제외)
+    _lifecycleListener ??= AppLifecycleListener(onRestart: () => _lastResumedAt = DateTime.now());
 
     // 💸 읽기 절감: 기존에는 모든 사용자의 과거 알림 전체를 매 실행마다 읽은 뒤 '처리됨'으로만 표시했음.
     //    수신 시작 시각(기기 시계 오차 2분 여유) 이후에 생성된 알림만 구독해 같은 동작을 훨씬 적은 읽기로 유지
@@ -769,7 +791,7 @@ class NotificationService {
               if (isChatNotificationEnabled != null && !isChatNotificationEnabled()) {
                 continue;
               }
-            } else if (notifType != 'event' && notifType != 'healthcheck') {
+            } else if (notifType != 'event' && notifType != 'healthcheck' && notifType != 'operator_inquiry') {
               if (isMatchNotificationEnabled != null && !isMatchNotificationEnabled()) {
                 continue;
               }
@@ -781,13 +803,21 @@ class NotificationService {
 
           debugPrint('🔔 [Cross-Device Notification] 수신 알림 트리거: $title - $body');
 
-          final currentBadge = getUnreadBadgeCount?.call();
-          showLocalNotification(
-            title: title,
-            body: body,
-            payload: encodeTapPayload(postId: postId, type: notifType),
-            badgeCount: currentBadge,
+          final createdAt = data['createdAt'];
+          final shownByPush = isAlreadyShownByPush(
+            lifecycle: WidgetsBinding.instance.lifecycleState,
+            createdAt: createdAt is Timestamp ? createdAt.toDate() : null,
+            lastResumedAt: _lastResumedAt,
           );
+          if (!shownByPush) {
+            final currentBadge = getUnreadBadgeCount?.call();
+            showLocalNotification(
+              title: title,
+              body: body,
+              payload: encodeTapPayload(postId: postId, type: notifType),
+              badgeCount: currentBadge,
+            );
+          }
 
           if (postId.isNotEmpty && notifType == 'chat_message') {
             onChatMessageReceived?.call(postId, title, body);

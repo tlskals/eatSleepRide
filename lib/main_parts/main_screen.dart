@@ -66,6 +66,7 @@ class _MainScreenState extends State<MainScreen> {
       NotificationService.instance.registerNotificationTapHandler(_handleNotificationTap);
       _checkFirstLaunchEulaConsent();
       _checkDailyAttendance();
+      unawaited(AppUpdateService.checkAndPrompt(context));
     });
   }
 
@@ -107,6 +108,13 @@ class _MainScreenState extends State<MainScreen> {
       await Future.delayed(const Duration(milliseconds: 150));
       waitRetry++;
       if (!mounted) return;
+    }
+
+    // 0) 새 문의 알림 ➔ 운영자 문의함
+    if (target.type == 'operator_inquiry') {
+      if (!isOperatorAccount) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OperatorInboxScreen()));
+      return;
     }
 
     // 1) 자유게시판 댓글 알림 ➔ 자유게시판 상세 화면 직행

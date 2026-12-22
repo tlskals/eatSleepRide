@@ -1176,6 +1176,99 @@ class AppFirebaseService {
     }
   }
 
+  /// 🛠️ 운영자 전용: 닉네임(앞부분) 또는 사용자 ID로 검색
+  Future<List<({String uid, String nickname, String homeResort})>> searchUsersForOperator(String input) async {
+    final q = input.trim();
+    if (q.isEmpty || !isOperatorAccount) return [];
+    final users = _firestore.collection('users');
+    final results = await Future.wait([
+      users.orderBy('nickname').startAt([q]).endAt(['$q\uf8ff']).limit(20).get().then((s) => s.docs),
+      if (!q.contains('/')) users.doc(q).get().then((d) => [d]),
+      if (RegExp(r'^\d+$').hasMatch(q)) users.doc('kakao_$q').get().then((d) => [d]),
+    ]);
+    final seen = <String>{kOperatorUid};
+    return [
+      for (final d in results.expand((e) => e))
+        if (d.exists && seen.add(d.id))
+          (
+            uid: d.id,
+            nickname: d.data()?['nickname'] as String? ?? '(닉네임 없음)',
+            homeResort: d.data()?['homeResort'] as String? ?? '',
+          ),
+    ];
+  }
+
+  /// 🛠️ 운영자 전용: 최근 문의 100건 (최신순, 실시간)
+  Stream<List<OperatorInquiry>> streamInquiriesForOperator() {
+    return _firestore
+        .collection('inquiries')
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .snapshots()
+        .map((s) => [for (final d in s.docs) OperatorInquiry.fromMap(d.id, d.data())]);
+  }
+
+  Future<void> setInquiryDone(String inquiryId, bool done) {
+    return _firestore.collection('inquiries').doc(inquiryId).update({'status': done ? 'done' : 'pending'});
+  }
+
+  /// 🛠️ 운영자 전용: 상대와 1:1 대화방 생성 (알림은 보내지 않음 — 첫 메시지를 보낼 때 알림이 감)
+  Future<RidePost> createOperatorRoom({required String targetUid, required String targetNickname}) async {
+    final me = gCurrentUser;
+    if (me == null || !isOperatorAccount) throw StateError('운영자 계정이 아닙니다.');
+    final now = DateTime.now();
+    final post = RidePost(
+      id: 'operator_${now.millisecondsSinceEpoch}',
+      authorUid: me.id,
+      title: '같이타요 운영자',
+      content: '같이타요 운영자와의 1:1 대화방입니다.',
+      resortName: '같이타요',
+      slopes: const [],
+      discipline: '무관',
+      style: '무관',
+      skillLevel: '무관',
+      purpose: kOperatorRoomPurpose,
+      dateText: '1:1 대화',
+      timeSlot: '',
+      maxMembers: 1,
+      currentMembers: 2,
+      authorName: me.nickname,
+      participantNames: [me.nickname, targetNickname],
+      participantUids: [me.id, targetUid],
+      isJoined: true,
+      isAnonymous: false,
+      chatMessages: [],
+      createdAt: now,
+      // 만료 = targetDate 다음날 02:00 → 약 7일 동안 대화 가능 (앱은 최근 10일 글만 불러옴)
+      targetDate: DateTime(now.year, now.month, now.day + 6),
+    );
+    await _firestore.collection('gatherings').doc(post.id).set({
+      'title': post.title,
+      'content': post.content,
+      'resortName': post.resortName,
+      'slopes': post.slopes,
+      'discipline': post.discipline,
+      'style': post.style,
+      'skillLevel': post.skillLevel,
+      'purpose': post.purpose,
+      'dateText': post.dateText,
+      'timeSlot': post.timeSlot,
+      'maxMembers': post.maxMembers,
+      'currentMembers': post.currentMembers,
+      'authorName': post.authorName,
+      'authorUid': post.authorUid,
+      'participantNames': post.participantNames,
+      'participantUids': post.participantUids,
+      'isAnonymous': false,
+      'reportCount': 0,
+      'isBlinded': false,
+      'reportedUserIds': [],
+      'createdAt': Timestamp.fromDate(now),
+      'targetDate': Timestamp.fromDate(post.targetDate!),
+    });
+    return post;
+  }
+
   Future<void> createRidePost(RidePost post) async {
     try {
       final authorUid = gCurrentUser?.id ?? currentUid;

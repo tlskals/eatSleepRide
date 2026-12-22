@@ -126,7 +126,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (!ensureUserLoggedIn(context, actionName: '채팅 메시지를 전송')) return;
 
     // 🛡️ 금칙어 & 외부 링크 실시간 필터링
-    final filterError = ContentFilterService.validate(text);
+    // (운영자 안내에는 업데이트 링크 등이 필요하므로 운영자 방의 운영자만 제외)
+    final filterError = widget.post.isOperatorRoom && isOperatorAccount ? null : ContentFilterService.validate(text);
     if (filterError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -802,13 +803,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.post.title,
+              widget.post.displayTitle,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
-              '${widget.post.resortName.split(' ')[0]} • 참여자 전용 (${widget.post.currentMembers}/${widget.post.maxMembers + 1}명)',
+              widget.post.isOperatorRoom
+                  ? '운영자와 1:1 대화'
+                  : '${widget.post.resortName.split(' ')[0]} • 참여자 전용 (${widget.post.currentMembers}/${widget.post.maxMembers + 1}명)',
               style: TextStyle(fontSize: 11.5, color: context.pal.sub),
             ),
           ],
@@ -1083,7 +1086,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '참가 승인된 인원만 입장 가능한 대화방입니다. 만남 위치나 복장을 안전하게 조율하세요!',
+                          widget.post.isOperatorRoom
+                              ? '같이타요 운영자와의 1:1 대화방이에요. 비밀번호나 결제 정보는 묻지 않아요.'
+                              : '참가 승인된 인원만 입장 가능한 대화방입니다. 만남 위치나 복장을 안전하게 조율하세요!',
                           style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                         ),
                       ),
@@ -1303,7 +1308,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             controller: _msgController,
                             onSubmitted: (_) => _sendMessage(),
                             decoration: InputDecoration(
-                              hintText: '메시지를 입력하세요 (예: 검정 자켓/흰 헬멧입니다)',
+                              hintText: widget.post.isOperatorRoom ? '메시지를 입력하세요' : '메시지를 입력하세요 (예: 검정 자켓/흰 헬멧입니다)',
                               hintStyle: TextStyle(fontSize: 13, color: context.pal.sub),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               filled: true,

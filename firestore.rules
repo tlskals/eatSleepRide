@@ -68,14 +68,21 @@ service cloud.firestore {
         && (post.get('authorUid', '') == me() || post.get('participantUids', []).hasAny([me()]));
     }
 
+    // 운영자 1:1 대화방: 운영자 계정만 만들 수 있음 (다른 사람이 운영자를 사칭한 방을 만들지 못하게)
+    function purposeAllowed() {
+      return me() == 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1'
+        || !request.resource.data.get('purpose', '').matches('.*운영자.*');
+    }
+
     match /gatherings/{postId} {
       allow read: if true;
-      allow create: if signedIn()
+      allow create: if signedIn() && purposeAllowed()
         && (request.resource.data.get('authorUid', '') == me()
             || request.resource.data.get('participantUids', []).hasAny([me()]));
       allow update: if signedIn() && (
-        // 작성자는 자유롭게 수정
-        resource.data.get('authorUid', '') == me()
+        // 작성자는 자유롭게 수정 (단, 운영자 방으로 바꾸는 것은 불가)
+        (resource.data.get('authorUid', '') == me()
+          && (purposeAllowed() || !changedKeys().hasAny(['purpose'])))
         // 참여·퇴장·대화방 요약·신청 대기 수: 참여자 목록은 나 자신만 넣고 뺄 수 있음
         || (onlyChanges([
               'participantNames', 'participantUids', 'currentMembers', 'needsRefill',
@@ -207,7 +214,10 @@ service cloud.firestore {
 
     match /inquiries/{inquiryId} {
       allow create: if request.resource.data.size() <= 20;
-      allow read, update, delete: if false;
+      // 운영자 문의함: 운영자 계정만 읽기, 처리 상태만 변경 가능
+      allow read: if signedIn() && me() == 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1';
+      allow update: if signedIn() && me() == 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1' && onlyChanges(['status']);
+      allow delete: if false;
     }
 
     // 그 외 모든 경로는 차단

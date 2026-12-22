@@ -194,6 +194,7 @@ exports.sendPushOnNotification = functions
           type !== "free_comment" &&
           type !== "event" &&
           type !== "base_resort_post" &&
+          type !== "operator_inquiry" &&
           userData?.matchNotification === false
         ) {
           logger.info(`[Push Skip] 매칭·뉴비존 알림 OFF 유저 제외: uid=${uid}, type=${type}`);
@@ -753,12 +754,24 @@ exports.deleteAccount = onRequest(
 /**
  * 📨 1:1 문의 → 운영자 메일 (예전 앱은 앱에서 직접 메일을 보내므로 mailVia == "server" 인 문의만 발송)
  */
+const OPERATOR_UID = "nvh8H0dTi6cCp4pqoVH6K5PqVnh1"; // 앱의 kOperatorUid · firestore.rules 와 같은 계정
+
 exports.onInquiryCreated = functions
   .region("asia-northeast3")
   .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com" })
   .firestore.document("inquiries/{inquiryId}")
   .onCreate(async (snap, context) => {
     const q = snap.data() || {};
+    // 🔔 운영자 폰으로 새 문의 알림 (notifications 문서 → sendPushOnNotification 이 발송). 실패해도 메일은 그대로 보냄
+    await db.collection("notifications").add({
+      type: "operator_inquiry",
+      postId: context.params.inquiryId,
+      senderUid: "",
+      targetUids: [OPERATOR_UID],
+      title: `새 문의: [${q.category || "기타"}] ${String(q.title || "").slice(0, 60)}`,
+      body: `${q.senderNickname || "익명"}: ${String(q.content || "").slice(0, 120)}`,
+      createdAt: FieldValue.serverTimestamp(),
+    }).catch((e) => logger.error("[Inquiry] 운영자 알림 생성 실패", e));
     if (q.mailVia !== "server") return;
     const sent = await sendOperatorMail(`[같이타요 문의] [${q.category || "기타"}] ${q.title || ""}`, {
       "카테고리": q.category || "",

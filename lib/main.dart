@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -19,10 +20,13 @@ import 'services/firebase_service.dart';
 import 'services/notification_service.dart';
 import 'services/slope_live_service.dart';
 import 'services/webcam_live_service.dart';
+import 'services/app_update_service.dart';
 import 'screens/newbie_zone_screen.dart';
 import 'screens/event_match_screen.dart';
 import 'screens/free_board_screen.dart';
 import 'screens/chat_room_list_screen.dart';
+import 'screens/operator_message_screen.dart';
+import 'screens/operator_inbox_screen.dart';
 import 'widgets/chat_media_widgets.dart';
 
 part 'main_parts/models.dart';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import '../core/theme/app_theme.dart';
+import '../services/media_save_service.dart';
 
 /// 📎 대화방 말풍선 안의 사진/동영상 미리보기
 /// - 사진: 탭하면 전체화면(핀치 줌) 뷰어
@@ -122,6 +123,7 @@ class ChatImageViewerScreen extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [ChatMediaSaveButton(mediaUrl: imageUrl, isVideo: false)],
       ),
       body: Center(
         child: InteractiveViewer(
@@ -195,6 +197,7 @@ class _ChatVideoViewerScreenState extends State<ChatVideoViewerScreen> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         elevation: 0,
+        actions: [ChatMediaSaveButton(mediaUrl: widget.videoUrl, isVideo: true)],
       ),
       body: SafeArea(
         child: Column(
@@ -252,6 +255,76 @@ class _ChatVideoViewerScreenState extends State<ChatVideoViewerScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 💾 전체화면 뷰어 오른쪽 위 저장 버튼 (받는 동안 진행률 표시, 중복 탭 방지)
+class ChatMediaSaveButton extends StatefulWidget {
+  final String mediaUrl;
+  final bool isVideo;
+
+  const ChatMediaSaveButton({super.key, required this.mediaUrl, required this.isVideo});
+
+  @override
+  State<ChatMediaSaveButton> createState() => _ChatMediaSaveButtonState();
+}
+
+class _ChatMediaSaveButtonState extends State<ChatMediaSaveButton> {
+  bool _saving = false;
+  double? _progress;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    // 저장 중 화면을 닫아도 결과를 알려줄 수 있도록 미리 보관
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _saving = true;
+      _progress = null;
+    });
+
+    String message;
+    try {
+      await MediaSaveService.save(
+        url: widget.mediaUrl,
+        isVideo: widget.isVideo,
+        onProgress: (p) {
+          // 1% 단위로만 다시 그림
+          if (mounted && (_progress == null || p - _progress! >= 0.01 || p >= 1)) {
+            setState(() => _progress = p);
+          }
+        },
+      );
+      message = widget.isVideo ? '동영상을 사진첩에 저장했어요.' : '사진을 사진첩에 저장했어요.';
+    } on MediaSaveAccessDenied {
+      message = '사진첩 권한이 없어 저장하지 못했어요. 휴대폰 설정에서 같이타요의 사진 권한을 켜 주세요.';
+    } catch (e) {
+      debugPrint('ChatMediaSaveButton error: $e');
+      message = '저장하지 못했어요. 인터넷 연결과 저장 공간을 확인해 주세요.';
+    }
+
+    if (mounted) setState(() => _saving = false);
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_saving) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(value: _progress, strokeWidth: 2.5, color: Colors.white),
+          ),
+        ),
+      );
+    }
+    return IconButton(
+      tooltip: '사진첩에 저장',
+      onPressed: _save,
+      icon: const Icon(Icons.download_rounded),
     );
   }
 }

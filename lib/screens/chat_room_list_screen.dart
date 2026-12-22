@@ -71,6 +71,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
       }
       return last.text;
     }
+    if (post.isOperatorRoom) return '1:1 대화방이 열려 있어요';
     final resortShort = post.resortName.split(' ').first;
     return '$resortShort · ${post.dateText} ${post.timeSlot} 대화방이 열려 있어요';
   }
@@ -196,6 +197,20 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
         alignment: Alignment.center,
         child: Icon(Icons.eco_rounded, color: context.pal.acc2, size: 22),
       );
+    } else if (post.isOperatorRoom) {
+      categoryLabel = '운영자';
+      categoryColor = context.pal.acct;
+      categoryBg = context.pal.soft;
+      avatar = Container(
+        width: 50,
+        height: 50,
+        decoration: BoxDecoration(
+          color: context.pal.soft,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        alignment: Alignment.center,
+        child: Icon(Icons.support_agent_rounded, color: context.pal.acct, size: 25),
+      );
     } else if (isRandom) {
       categoryLabel = '4인 매칭';
       categoryColor = context.pal.acct;
@@ -258,7 +273,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
                     children: [
                       Flexible(
                         child: Text(
-                          post.title,
+                          post.displayTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

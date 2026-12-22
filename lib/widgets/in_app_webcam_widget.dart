@@ -80,7 +80,7 @@ class InAppWebcamSection extends StatefulWidget {
 
 class _InAppWebcamSectionState extends State<InAppWebcamSection> {
   static const int _autoPauseSeconds = 45;
-  static const int _wespAutoPauseSeconds = 25;
+  static const int _wespAutoPauseSeconds = 35; // 영상 방식 채널은 첫 화면까지 6~9초 걸림
 
   int _selectedCamIndex = 0;
 

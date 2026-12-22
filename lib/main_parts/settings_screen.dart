@@ -2105,6 +2105,32 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       ),
       child: Column(
         children: [
+          if (isOperatorAccount) ...[
+            ListTile(
+              key: const ValueKey('operator_inbox_tile'),
+              leading: Icon(Icons.inbox_outlined, color: context.pal.acct),
+              title: const Text('문의함', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              subtitle: Text('운영자 계정에만 보이는 메뉴', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
+              trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const OperatorInboxScreen()),
+              ),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+            ListTile(
+              key: const ValueKey('operator_message_tile'),
+              leading: Icon(Icons.forum_outlined, color: context.pal.acct),
+              title: const Text('사용자에게 메시지 보내기', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+              subtitle: Text('운영자 계정에만 보이는 메뉴', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
+              trailing: Icon(Icons.chevron_right, size: 18, color: context.pal.sub),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const OperatorMessageScreen()),
+              ),
+            ),
+            const Divider(height: 1, indent: 16, endIndent: 16),
+          ],
           ListTile(
             leading: const Icon(Icons.sync_rounded, color: Color(0xFF2563EB)),
             title: const Text('다른 소셜 계정으로 변경', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),

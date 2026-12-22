@@ -317,4 +317,21 @@ void main() {
       expect(find.byTooltip('내 뉴비존 대화방'), findsNothing);
     });
   });
+
+  group('푸시와 로컬 알림 중복 방지', () {
+    final resumed = DateTime(2026, 12, 22, 12);
+    bool shown(AppLifecycleState? state, DateTime? created, [DateTime? last]) =>
+        NotificationService.isAlreadyShownByPush(lifecycle: state, createdAt: created, lastResumedAt: last);
+
+    test('앱이 화면에 없으면 로컬 배너를 생략', () {
+      expect(shown(AppLifecycleState.paused, resumed), isTrue);
+      expect(shown(AppLifecycleState.hidden, resumed), isTrue);
+    });
+
+    test('복귀 전에 온 알림은 생략, 복귀 후 알림은 표시', () {
+      expect(shown(AppLifecycleState.resumed, resumed.subtract(const Duration(minutes: 1)), resumed), isTrue);
+      expect(shown(AppLifecycleState.resumed, resumed.add(const Duration(seconds: 1)), resumed), isFalse);
+      expect(shown(AppLifecycleState.resumed, resumed), isFalse);
+    });
+  });
 }
