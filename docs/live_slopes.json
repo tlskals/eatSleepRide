@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T00:09:26+09:00",
+  "updatedAt": "2026-12-23T00:39:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -429,12 +429,133 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 0,
-      "totalCount": 0,
-      "dayOpen": false,
+      "openCount": 3,
+      "totalCount": 20,
+      "dayOpen": true,
       "nightOpen": false,
-      "lateOpen": false,
-      "slopes": []
+      "lateOpen": true,
+      "slopes": [
+        {
+          "name": "S2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "S1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E+",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D+",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "D3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D1",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "C5",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B2",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "B1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A1",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
     },
     "jisan": {
       "status": "ok",
