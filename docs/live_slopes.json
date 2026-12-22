@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-22T23:36:59+09:00",
+  "updatedAt": "2026-12-23T00:09:26+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -70,11 +70,11 @@
     "vivaldi": {
       "status": "ok",
       "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 11,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "블루스",
@@ -86,13 +86,13 @@
           "name": "발라드",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "재즈",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "클래식",
@@ -128,13 +128,13 @@
           "name": "테크노Ⅰ",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "테크노Ⅱ",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "락",
@@ -429,133 +429,12 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 3,
-      "totalCount": 20,
-      "dayOpen": true,
+      "openCount": 0,
+      "totalCount": 0,
+      "dayOpen": false,
       "nightOpen": false,
-      "lateOpen": true,
-      "slopes": [
-        {
-          "name": "S2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "S1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "E+",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "E3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "E2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "E1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "D+",
-          "day": true,
-          "night": false,
-          "late": true
-        },
-        {
-          "name": "D3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "D2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "D1",
-          "day": true,
-          "night": false,
-          "late": true
-        },
-        {
-          "name": "C5",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "C4",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "C3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "C2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "C1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "B2",
-          "day": true,
-          "night": false,
-          "late": true
-        },
-        {
-          "name": "B1",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "A3",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "A2",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
-          "name": "A1",
-          "day": false,
-          "night": false,
-          "late": false
-        }
-      ]
+      "lateOpen": false,
+      "slopes": []
     },
     "jisan": {
       "status": "ok",
@@ -838,7 +717,7 @@
         },
         {
           "name": "커넥션",
-          "day": false,
+          "day": true,
           "night": true,
           "late": false
         },
@@ -972,14 +851,54 @@
       ]
     },
     "oakvalley": {
-      "status": "error",
-      "error": "<urlopen error timed out>",
+      "status": "ok",
+      "sourceUrl": "https://oakvalley.co.kr/ski/introduction/slope",
       "openCount": 0,
-      "totalCount": 0,
+      "totalCount": 6,
       "dayOpen": false,
       "nightOpen": false,
       "lateOpen": false,
-      "slopes": []
+      "slopes": [
+        {
+          "name": "I",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "G",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "F",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ],
+      "dayHours": "09:00~17:00",
+      "nightHours": "18:30~22:00",
+      "note": "오픈 준비중 · 12/24 개장 목표"
     }
   }
 }
