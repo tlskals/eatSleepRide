@@ -108,6 +108,7 @@ class ResortLiveSlopeData {
         .replaceAll('코스', '')
         .replaceAll('구간', '')
         .replaceAll(RegExp(r'[\s_·•]+'), '')
+        .replaceAll(RegExp(r'슬로프$'), '')
         .trim()
         .toLowerCase();
     return s;

@@ -193,6 +193,7 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '1번 슬로프', section: '초급 구역', difficulty: SlopeDifficulty.beginner, length: '300m', slopeDegree: '7.0°'),
       DetailedSlope(name: '1-1번 슬로프', section: '초급 구역', difficulty: SlopeDifficulty.beginner, length: '300m', slopeDegree: '5.0°'),
       DetailedSlope(name: '2번 슬로프', section: '중급 구역', difficulty: SlopeDifficulty.intermediate, length: '700m', slopeDegree: '9.0°'),
+      DetailedSlope(name: '뉴 오렌지', section: '중급 구역', difficulty: SlopeDifficulty.intermediate),
       DetailedSlope(name: '3번 슬로프', section: '중급 구역', difficulty: SlopeDifficulty.intermediate, length: '720m', slopeDegree: '9.0°'),
       DetailedSlope(name: '5번 슬로프', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '870m', slopeDegree: '21.0°'),
       DetailedSlope(name: '6번 슬로프', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '900m', slopeDegree: '24.0°'),

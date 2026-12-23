@@ -387,6 +387,12 @@ def parse_high1() -> dict:
 # ---------------------------------------------------------------------------
 # 6. 지산포레스트리조트 (jisan)
 # ---------------------------------------------------------------------------
+def jisan_opening_date(html: str) -> datetime.date | None:
+    """'2026년 12월 24일 26/27시즌 개장' 안내에서 개장일을 찾는다. 없으면 None."""
+    m = re.search(r"(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일\s*\d{2}/\d{2}\s*시즌\s*개장", html)
+    return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
 def parse_jisan() -> dict:
     url = "https://www.jisanresort.co.kr/w/ski/slopes/info.asp"
     html = fetch_text(url)
@@ -434,6 +440,9 @@ def parse_jisan() -> dict:
                 clean = re.sub(r"\([^)]*\)", "", sname).strip()
                 if not clean:
                     continue
+                # 앱에 등록된 이름('1번 슬로프')과 맞춤 — 이미 설치된 버전에서도 바로 매칭되도록 수집 단계에서 변환
+                if re.fullmatch(r"\d+(-\d+)?", clean):
+                    clean = f"{clean}번 슬로프"
                 slopes.append(
                     {
                         "name": clean,
@@ -442,8 +451,13 @@ def parse_jisan() -> dict:
                         "late": late_flags[idx] if idx < len(late_flags) else False,
                     }
                 )
-    # 시즌 개장 전에는 공식 페이지에 '오픈 준비중'만 표시되고 운영 칸이 모두 비어 있음
-    note = "오픈 준비중" if "오픈 준비중" in strip_tags(html) else ""
+    # 개장 전에는 공식 표에 '개장일 예정' 상태가 미리 올라오므로, 개장일 전이면 전 슬로프 미운영으로 처리
+    note = ""
+    opening = jisan_opening_date(html)
+    if opening and datetime.datetime.now(KST).date() < opening:
+        note = f"오픈 준비중 · {opening.month}/{opening.day} 개장"
+        for sl in slopes:
+            sl["day"] = sl["night"] = sl["late"] = False
     return build_resort_payload(url, slopes, day_hours=day_hours, night_hours=night_hours, note=note)
 
 
@@ -816,7 +830,27 @@ PARSERS = {
 }
 
 
-def collect_all() -> dict:
+CARRY_MAX = datetime.timedelta(hours=3)
+
+
+def carry_forward(results: dict, prev: dict, now: datetime.datetime) -> None:
+    """이번 수집이 실패했거나 슬로프가 비어 있으면, 3시간 이내의 직전 정상값을 유지한다."""
+    for rid, info in results.items():
+        if info["status"] == "ok" and info["slopes"]:
+            continue
+        old = (prev.get("resorts") or {}).get(rid) or {}
+        if old.get("status") != "ok" or not old.get("slopes"):
+            continue
+        since = old.get("carriedSince") or prev.get("updatedAt")
+        try:
+            fresh = now - datetime.datetime.fromisoformat(since) <= CARRY_MAX
+        except (TypeError, ValueError):
+            continue
+        if fresh:
+            results[rid] = {**old, "carriedSince": since}
+
+
+def collect_all(prev: dict | None = None) -> dict:
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(PARSERS)) as ex:
         future_map = {ex.submit(fn): rid for rid, fn in PARSERS.items()}
@@ -836,6 +870,7 @@ def collect_all() -> dict:
                     "slopes": [],
                 }
 
+    carry_forward(results, prev or {}, datetime.datetime.now(KST))
     ordered = {k: results[k] for k in PARSERS.keys() if k in results}
     return {
         "version": 1,
@@ -849,7 +884,11 @@ def main() -> int:
     out_path = repo_root / "docs" / "live_slopes.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    data = collect_all()
+    try:
+        prev = json.loads(out_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        prev = {}
+    data = collect_all(prev)
     out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(f"[live_slopes] updatedAt={data['updatedAt']} -> {out_path}")

@@ -1481,6 +1481,29 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
 // -------------------------------------------------------------
 // 슬로프 제원 & 코스 정보 위젯
 // -------------------------------------------------------------
+/// 슬로프 목록 한 줄. [slope]는 앱에 등록된 제원이며, 공식 목록에만 있는 슬로프면 null
+class SlopeRowData {
+  final String name;
+  final DetailedSlope? slope;
+  final LiveSlopeStatus? status;
+  const SlopeRowData({required this.name, this.slope, this.status});
+
+  bool get isOpen => status?.isOpen ?? false;
+}
+
+/// 실시간 정보가 있으면 공식 목록을 기준으로 줄을 만들어 '오픈 슬로프' 카드와 항상 같은 수가 되게 함
+List<SlopeRowData> buildSlopeRows(SkiResort resort, ResortLiveSlopeData? live) {
+  if (live == null || !live.hasLiveSlopes) {
+    return [for (final s in resort.detailedSlopes) SlopeRowData(name: s.name, slope: s)];
+  }
+  final matched = <LiveSlopeStatus, DetailedSlope>{};
+  for (final s in resort.detailedSlopes) {
+    final status = live.findSlopeStatus(s.name);
+    if (status != null) matched.putIfAbsent(status, () => s);
+  }
+  return [for (final st in live.slopes) SlopeRowData(name: matched[st]?.name ?? st.name, slope: matched[st], status: st)];
+}
+
 class DetailedSlopeStatusWidget extends StatefulWidget {
   final SkiResort resort;
   const DetailedSlopeStatusWidget({super.key, required this.resort});
@@ -1553,21 +1576,18 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final slopes = widget.resort.detailedSlopes;
-
     return ValueListenableBuilder<SlopeLiveSnapshot?>(
       valueListenable: SlopeLiveService.instance.snapshotNotifier,
       builder: (context, snapshot, _) {
         final live = snapshot?.resorts[widget.resort.id];
         final hasLiveInfo = live != null && live.isOk;
         final hasStatuses = hasLiveInfo && live.hasLiveSlopes;
-        LiveSlopeStatus? statusOf(DetailedSlope s) => hasStatuses ? live.findSlopeStatus(s.name) : null;
-        bool isOpen(DetailedSlope s) => statusOf(s)?.isOpen ?? false;
+        final slopes = buildSlopeRows(widget.resort, live);
 
-        final openCount = slopes.where(isOpen).length;
+        final openCount = slopes.where((s) => s.isOpen).length;
         final diffs = [
           for (final d in SlopeDifficulty.values)
-            if (slopes.any((s) => s.difficulty == d)) d,
+            if (slopes.any((s) => s.slope?.difficulty == d)) d,
         ];
         final filters = [if (hasStatuses) _kOpen, _kAll, ...diffs.map((d) => d.label)];
         var filter = _filter ?? (hasStatuses && openCount > 0 ? _kOpen : _kAll);
@@ -1576,18 +1596,18 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
         int countFor(String f) {
           if (f == _kOpen) return openCount;
           if (f == _kAll) return slopes.length;
-          return slopes.where((s) => s.difficulty.label == f).length;
+          return slopes.where((s) => s.slope?.difficulty.label == f).length;
         }
 
         final shown = filter == _kOpen
-            ? slopes.where(isOpen).toList()
+            ? slopes.where((s) => s.isOpen).toList()
             : filter == _kAll
-            ? List<DetailedSlope>.from(slopes)
-            : slopes.where((s) => s.difficulty.label == filter).toList();
+            ? List<SlopeRowData>.from(slopes)
+            : slopes.where((s) => s.slope?.difficulty.label == filter).toList();
         if (hasStatuses) {
           final idx = {for (var i = 0; i < shown.length; i++) shown[i]: i};
           shown.sort((a, b) {
-            final ao = isOpen(a), bo = isOpen(b);
+            final ao = a.isOpen, bo = b.isOpen;
             if (ao != bo) return ao ? -1 : 1;
             return idx[a]!.compareTo(idx[b]!);
           });
@@ -1687,19 +1707,24 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                 ),
               )
             else
-              for (final slope in shown) ...[_buildSlopeRow(slope, statusOf(slope), hasStatuses), Divider(height: 1, thickness: 1, color: pal.line)],
+              for (final slope in shown) ...[_buildSlopeRow(slope, hasStatuses), Divider(height: 1, thickness: 1, color: pal.line)],
           ],
         );
       },
     );
   }
 
-  Widget _buildSlopeRow(DetailedSlope slope, LiveSlopeStatus? status, bool hasStatuses) {
+  Widget _buildSlopeRow(SlopeRowData row, bool hasStatuses) {
     final pal = context.pal;
-    final open = status?.isOpen ?? false;
+    final slope = row.slope;
+    final status = row.status;
+    final open = row.isOpen;
     final dim = hasStatuses && !open;
-    final color = _diffColor(slope.difficulty);
-    final specs = [if (slope.length.isNotEmpty) slope.length, if (slope.slopeDegree.isNotEmpty) '평균 ${slope.slopeDegree}'].join(' · ');
+    final color = slope == null ? pal.sub : _diffColor(slope.difficulty);
+    final specs = [
+      if (slope != null && slope.length.isNotEmpty) slope.length,
+      if (slope != null && slope.slopeDegree.isNotEmpty) '평균 ${slope.slopeDegree}',
+    ].join(' · ');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1721,10 +1746,10 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      slope.name,
+                      row.name,
                       style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: dim ? pal.sub : pal.text),
                     ),
-                    Text(
+                    if (slope != null) Text(
                       slope.difficulty.label,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: dim ? color.withValues(alpha: 0.6) : color),
                     ),
