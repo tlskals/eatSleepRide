@@ -80,6 +80,7 @@ exports.sendPushOnNotification = functions
           title: title,
           body: body,
         },
+        // clickAction은 넣지 않음: 앱에 같은 이름의 intent-filter가 없으면 알림을 눌러도 앱이 열리지 않음
         android: {
           priority: "high",
           notification: {
@@ -88,7 +89,6 @@ exports.sendPushOnNotification = functions
             defaultSound: true,
             defaultVibrateTimings: true,
             notificationCount: 1,
-            clickAction: "FLUTTER_NOTIFICATION_CLICK",
           },
         },
         apns: {
@@ -195,6 +195,7 @@ exports.sendPushOnNotification = functions
           type !== "event" &&
           type !== "base_resort_post" &&
           type !== "operator_inquiry" &&
+          type !== "operator_report" &&
           userData?.matchNotification === false
         ) {
           logger.info(`[Push Skip] 매칭·뉴비존 알림 OFF 유저 제외: uid=${uid}, type=${type}`);
@@ -230,7 +231,6 @@ exports.sendPushOnNotification = functions
           defaultSound: true,
           defaultVibrateTimings: true,
           notificationCount: 1,
-          clickAction: "FLUTTER_NOTIFICATION_CLICK",
         },
       },
       apns: {
@@ -467,6 +467,45 @@ async function sendOperatorMail(subject, fields) {
   }
 }
 
+const OPERATOR_UID = "nvh8H0dTi6cCp4pqoVH6K5PqVnh1"; // 앱의 kOperatorUid · firestore.rules 와 같은 계정
+
+/** 🔔 운영자 폰으로 푸시 (notifications 문서 → sendPushOnNotification 이 발송). 외부 메일 서비스가 멈춰도 알 수 있게 함 */
+async function notifyOperator(type, postId, title, body) {
+  await db.collection("notifications").add({
+    type,
+    postId,
+    senderUid: "",
+    targetUids: [OPERATOR_UID],
+    title: title.slice(0, 80),
+    body: body.slice(0, 150),
+    createdAt: FieldValue.serverTimestamp(),
+  }).catch((e) => logger.error("[Operator] 운영자 알림 생성 실패", e));
+}
+
+/** 📮 최근 3일 안에 발송 실패한 신고·문의 메일 재발송. 메일 서비스가 아직 멈춰 있으면 첫 실패에서 중단 */
+async function retryOperatorMails() {
+  let sentCount = 0;
+  for (const [col, label] of [["reports", "신고"], ["inquiries", "문의"]]) {
+    const snap = await db.collection(col).where("operatorNotified", "==", false).limit(100).get();
+    for (const doc of snap.docs) {
+      const d = doc.data();
+      if (d.status === "done" || Date.now() - doc.createTime.toMillis() > 3 * 24 * 3600 * 1000) continue;
+      const sent = await sendOperatorMail(`[같이타요 ${label}·재발송] ${d.title || d.categoryName || d.category || "기타"}`, {
+        "종류": d.categoryName || d.category || "",
+        "내용": d.content || d.contentSnippet || "-",
+        "추가 설명": d.additionalDetails || "-",
+        "처리 결과": d.autoResult || "-",
+        "보낸유저": `${d.senderNickname || d.reporterNickname || "익명"} (${d.senderUid || d.reporterUid || "-"})`,
+        "콘솔에서 보기": `${REPORT_CONSOLE_URL}${col}~2F${doc.id}`,
+      });
+      if (!sent) return sentCount;
+      await doc.ref.update({ operatorNotified: true });
+      sentCount++;
+    }
+  }
+  return sentCount;
+}
+
 async function applyReportSanction(report) {
     const targetUid = report.targetUid || "";
     const reporterUid = report.reporterUid || "";
@@ -536,6 +575,13 @@ exports.onReportCreated = functions
 
     // 📮 모든 신고를 운영자에게 메일로 알림 (24시간 내 검토 약속 이행용)
     const reportId = context.params.reportId;
+    // postId를 비워 두면 알림을 눌렀을 때 앱만 열림 (신고 상세는 콘솔에서 확인)
+    await notifyOperator(
+      "operator_report",
+      "",
+      `새 신고: ${report.categoryName || report.category || "기타"} · ${report.targetNickname || "콘텐츠"}`,
+      result.note || report.contentSnippet || "Firebase 콘솔에서 확인해 주세요."
+    );
     const sent = await sendOperatorMail(
       `[같이타요 신고] ${report.categoryName || report.category || "기타"} · ${report.targetNickname || "콘텐츠"}`,
       {
@@ -754,24 +800,18 @@ exports.deleteAccount = onRequest(
 /**
  * 📨 1:1 문의 → 운영자 메일 (예전 앱은 앱에서 직접 메일을 보내므로 mailVia == "server" 인 문의만 발송)
  */
-const OPERATOR_UID = "nvh8H0dTi6cCp4pqoVH6K5PqVnh1"; // 앱의 kOperatorUid · firestore.rules 와 같은 계정
-
 exports.onInquiryCreated = functions
   .region("asia-northeast3")
   .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com" })
   .firestore.document("inquiries/{inquiryId}")
   .onCreate(async (snap, context) => {
     const q = snap.data() || {};
-    // 🔔 운영자 폰으로 새 문의 알림 (notifications 문서 → sendPushOnNotification 이 발송). 실패해도 메일은 그대로 보냄
-    await db.collection("notifications").add({
-      type: "operator_inquiry",
-      postId: context.params.inquiryId,
-      senderUid: "",
-      targetUids: [OPERATOR_UID],
-      title: `새 문의: [${q.category || "기타"}] ${String(q.title || "").slice(0, 60)}`,
-      body: `${q.senderNickname || "익명"}: ${String(q.content || "").slice(0, 120)}`,
-      createdAt: FieldValue.serverTimestamp(),
-    }).catch((e) => logger.error("[Inquiry] 운영자 알림 생성 실패", e));
+    await notifyOperator(
+      "operator_inquiry",
+      context.params.inquiryId,
+      `새 문의: [${q.category || "기타"}] ${q.title || ""}`,
+      `${q.senderNickname || "익명"}: ${q.content || ""}`
+    );
     if (q.mailVia !== "server") return;
     const sent = await sendOperatorMail(`[같이타요 문의] [${q.category || "기타"}] ${q.title || ""}`, {
       "카테고리": q.category || "",
@@ -846,6 +886,8 @@ exports.cleanupOldData = onSchedule(
   async () => {
     const summary = await cleanupOldData();
     logger.info("[cleanupOldData] 오래된 데이터 정리 완료", summary);
+    const resent = await retryOperatorMails();
+    if (resent) logger.info(`[OperatorMail] 실패했던 메일 ${resent}건 재발송`);
   }
 );
 if (process.env.FUNCTIONS_EMULATOR === "true") {
