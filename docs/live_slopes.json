@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T07:39:24+09:00",
+  "updatedAt": "2026-12-24T08:09:22+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -149,7 +149,7 @@
     "yongpyong": {
       "status": "ok",
       "sourceUrl": "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-      "openCount": 6,
+      "openCount": 7,
       "totalCount": 21,
       "dayOpen": true,
       "nightOpen": true,
@@ -163,8 +163,8 @@
         },
         {
           "name": "뉴옐로우",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
