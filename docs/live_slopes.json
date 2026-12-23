@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:39:25+09:00",
+  "updatedAt": "2026-12-23T22:58:13+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -429,66 +429,187 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 0,
-      "totalCount": 0,
-      "dayOpen": false,
+      "openCount": 3,
+      "totalCount": 20,
+      "dayOpen": true,
       "nightOpen": false,
-      "lateOpen": false,
-      "slopes": []
+      "lateOpen": true,
+      "slopes": [
+        {
+          "name": "S2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "S1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E+",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "E1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D+",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "D3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "D1",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "C5",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C4",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "C1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "B2",
+          "day": true,
+          "night": false,
+          "late": true
+        },
+        {
+          "name": "B1",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A3",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A2",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "A1",
+          "day": false,
+          "night": false,
+          "late": false
+        }
+      ]
     },
     "jisan": {
       "status": "ok",
       "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-      "openCount": 3,
+      "openCount": 0,
       "totalCount": 8,
-      "dayOpen": true,
-      "nightOpen": true,
+      "dayOpen": false,
+      "nightOpen": false,
       "lateOpen": false,
       "slopes": [
         {
-          "name": "1-1",
+          "name": "1-1번 슬로프",
           "day": false,
           "night": false,
           "late": false
         },
         {
-          "name": "1",
-          "day": true,
-          "night": true,
+          "name": "1번 슬로프",
+          "day": false,
+          "night": false,
           "late": false
         },
         {
-          "name": "2",
-          "day": true,
-          "night": true,
+          "name": "2번 슬로프",
+          "day": false,
+          "night": false,
           "late": false
         },
         {
           "name": "뉴 오렌지",
-          "day": true,
-          "night": true,
-          "late": false
-        },
-        {
-          "name": "3",
           "day": false,
           "night": false,
           "late": false
         },
         {
-          "name": "5",
+          "name": "3번 슬로프",
           "day": false,
           "night": false,
           "late": false
         },
         {
-          "name": "6",
+          "name": "5번 슬로프",
           "day": false,
           "night": false,
           "late": false
         },
         {
-          "name": "7",
+          "name": "6번 슬로프",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "7번 슬로프",
           "day": false,
           "night": false,
           "late": false
@@ -496,7 +617,7 @@
       ],
       "dayHours": "09:00~17:00",
       "nightHours": "18:30~23:00",
-      "note": "오픈 준비중"
+      "note": "오픈 준비중 · 12/24 개장"
     },
     "o2": {
       "status": "ok",
