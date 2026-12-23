@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:53:17+09:00",
+  "updatedAt": "2026-12-24T00:09:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -424,8 +424,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "carriedSince": "2026-12-23T22:58:13+09:00"
+      ]
     },
     "wellihilli": {
       "status": "ok",
@@ -561,10 +560,10 @@
     "jisan": {
       "status": "ok",
       "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-      "openCount": 0,
+      "openCount": 3,
       "totalCount": 8,
-      "dayOpen": false,
-      "nightOpen": false,
+      "dayOpen": true,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
@@ -575,20 +574,20 @@
         },
         {
           "name": "1번 슬로프",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
           "name": "2번 슬로프",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
           "name": "뉴 오렌지",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -617,8 +616,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~23:00",
-      "note": "오픈 준비중 · 12/24 개장"
+      "nightHours": "18:30~23:00"
     },
     "o2": {
       "status": "ok",
@@ -715,26 +713,26 @@
       "openCount": 3,
       "totalCount": 8,
       "dayOpen": true,
-      "nightOpen": false,
-      "lateOpen": false,
+      "nightOpen": true,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "팬더",
           "day": true,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "래빗",
           "day": true,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "드래곤/래빗",
           "day": true,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "호스/제브라",
@@ -775,7 +773,7 @@
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "이스턴 상단",
@@ -805,7 +803,7 @@
           "name": "스피츠하단",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "웨스턴",
@@ -841,7 +839,7 @@
           "name": "커넥션",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "미뉴에트",
@@ -928,7 +926,7 @@
     "alpensia": {
       "status": "ok",
       "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-      "openCount": 1,
+      "openCount": 2,
       "totalCount": 6,
       "dayOpen": true,
       "nightOpen": true,
@@ -942,8 +940,8 @@
         },
         {
           "name": "브라보",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -975,28 +973,28 @@
     "oakvalley": {
       "status": "ok",
       "sourceUrl": "https://oakvalley.co.kr/ski/introduction/slope",
-      "openCount": 0,
+      "openCount": 3,
       "totalCount": 6,
-      "dayOpen": false,
-      "nightOpen": false,
+      "dayOpen": true,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
           "name": "I",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
           "name": "G",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
           "name": "F",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -1019,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "note": "오픈 준비중 · 12/24 개장 목표"
+      "nightHours": "18:30~22:00"
     }
   }
 }
