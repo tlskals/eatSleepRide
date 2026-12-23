@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T09:09:23+09:00",
+  "updatedAt": "2026-12-23T09:39:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -711,7 +711,7 @@
     "elysian": {
       "status": "ok",
       "sourceUrl": "https://www.elysian.co.kr/about-gangchon/ski",
-      "openCount": 2,
+      "openCount": 3,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": false,
@@ -731,7 +731,7 @@
         },
         {
           "name": "드래곤/래빗",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
