@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T17:09:44+09:00",
+  "updatedAt": "2026-12-24T18:09:35+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -116,36 +116,48 @@
         },
         {
           "id": "yp_2",
+          "name": "골드 슬로프 전경",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam09/index.m3u8"
+        },
+        {
+          "id": "yp_3",
           "name": "핑크 슬로프",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam10/index.m3u8"
         },
         {
-          "id": "yp_3",
+          "id": "yp_4",
           "name": "옐로우 슬로프",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam11/index.m3u8"
         },
         {
-          "id": "yp_4",
+          "id": "yp_5",
           "name": "메가그린 슬로프",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam04/index.m3u8"
         },
         {
-          "id": "yp_5",
+          "id": "yp_6",
+          "name": "골드 슬로프 정상",
+          "type": "hls",
+          "url": "https://live.yongpyong.co.kr/cam03/index.m3u8"
+        },
+        {
+          "id": "yp_7",
           "name": "발왕산 氣 스카이워크",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam01/index.m3u8"
         },
         {
-          "id": "yp_6",
+          "id": "yp_8",
           "name": "발왕산 천년주목숲길",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam02/index.m3u8"
         },
         {
-          "id": "yp_7",
+          "id": "yp_9",
           "name": "모나용평 진입로",
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam05/index.m3u8"
