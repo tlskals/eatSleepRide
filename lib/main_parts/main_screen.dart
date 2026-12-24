@@ -58,6 +58,8 @@ class _MainScreenState extends State<MainScreen> {
     // 🔔 기기 간 실시간 푸시 알림 리스너 시작 (상대방 알림만 수신)
     _startOrUpdateNotificationListener();
     NotificationService.instance.onChatMessageReceived = _handleIncomingChatUnread;
+    NotificationService.instance.startBadgeSync(_unreadChatCount);
+    gUnreadChatCountNotifier.addListener(_syncAppIconBadge);
     gCurrentUserNotifier.addListener(_startOrUpdateNotificationListener);
 
     // 🛡️ Apple Guideline 1.2: 앱 최초 실행 시 EULA 및 커뮤니티 클린 가이드라인 명시적 동의 모달
@@ -69,6 +71,11 @@ class _MainScreenState extends State<MainScreen> {
       unawaited(AppUpdateService.checkAndPrompt(context));
     });
   }
+
+  int _unreadChatCount() =>
+      gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount);
+
+  void _syncAppIconBadge() => unawaited(NotificationService.instance.syncAppIconBadge());
 
   void _handleIncomingChatUnread(String postId, String title, String body) {
     if (postId.isEmpty || gActiveChatPostId == postId) return;
@@ -319,7 +326,7 @@ class _MainScreenState extends State<MainScreen> {
       currentNickname: gCurrentUser?.nickname ?? '',
       currentUid: gCurrentUser?.id ?? '',
       getJoinedPostIds: () => gRidePosts.where((p) => p.canAccessChat).map((p) => p.id).toList(),
-      getBadgeCount: () => gRidePosts.where((p) => p.canAccessChat).fold<int>(0, (acc, p) => acc + p.unreadCount),
+      getBadgeCount: _unreadChatCount,
       isMatchNotificationEnabled: () => gCurrentUser?.matchNotification ?? true,
       isChatNotificationEnabled: () => gCurrentUser?.chatNotification ?? true,
       isBaseResortNotificationEnabled: () => gCurrentUser?.baseResortNotification ?? false,
@@ -338,6 +345,7 @@ class _MainScreenState extends State<MainScreen> {
     if (NotificationService.instance.onChatMessageReceived == _handleIncomingChatUnread) {
       NotificationService.instance.onChatMessageReceived = null;
     }
+    gUnreadChatCountNotifier.removeListener(_syncAppIconBadge);
     gCurrentUserNotifier.removeListener(_startOrUpdateNotificationListener);
     _postsSubscription?.cancel();
     _reviewsSubscription?.cancel();

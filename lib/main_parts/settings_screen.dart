@@ -994,6 +994,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ElevatedButton(
               onPressed: () async {
                 Navigator.pop(context);
+                await EventMatchSession.instance.cancel();
                 await AppFirebaseService.instance.signOut();
                 for (final p in gRidePosts) {
                   p.isJoined = false;
@@ -1096,6 +1097,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     ),
                   ),
                 );
+                await EventMatchSession.instance.cancel();
                 final error = await AppFirebaseService.instance.deleteUserAccount(currentUser.id);
                 if (!mounted) return;
                 Navigator.of(this.context, rootNavigator: true).pop();

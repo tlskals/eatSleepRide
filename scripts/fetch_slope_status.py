@@ -124,6 +124,18 @@ def build_resort_payload(
 # ---------------------------------------------------------------------------
 # 1. 곤지암리조트 (gonjiam)
 # ---------------------------------------------------------------------------
+def gonjiam_opening_date(notice_html: str) -> datetime.date | None:
+    """공지 목록의 '26/27 시즌 개장 안내 (12/26)' 제목에서 개장일을 찾는다. 없으면 None."""
+    m = re.search(r"(\d{2})/(\d{2})\s*시즌\s*(?:스키장\s*)?개장\s*안내\s*\((\d{1,2})/(\d{1,2})\)", notice_html)
+    if not m:
+        return None
+    month, day = int(m.group(3)), int(m.group(4))
+    try:
+        return datetime.date(2000 + int(m.group(1) if month >= 7 else m.group(2)), month, day)
+    except ValueError:
+        return None
+
+
 def parse_gonjiam() -> dict:
     url = "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev"
     html = fetch_text(url)
@@ -147,7 +159,17 @@ def parse_gonjiam() -> dict:
             night = is_open_text(cells[3])
             late = is_open_text(cells[4]) if len(cells) >= 5 else False
             slopes.append({"name": raw_name, "day": day, "night": night, "late": late})
-    return build_resort_payload(url, slopes)
+
+    # 열린 슬로프가 하나도 없으면 공지에서 개장일을 확인해 '개장 전'임을 알린다 (공지 조회 실패는 무시)
+    note = ""
+    if slopes and not any(s["day"] or s["night"] or s["late"] for s in slopes):
+        try:
+            opening = gonjiam_opening_date(fetch_text("https://www.konjiamresort.co.kr/contact/notice.dev"))
+        except Exception:
+            opening = None
+        if opening and datetime.datetime.now(KST).date() < opening:
+            note = f"오픈 준비중 · {opening.month}/{opening.day} 개장"
+    return build_resort_payload(url, slopes, note=note)
 
 
 # ---------------------------------------------------------------------------

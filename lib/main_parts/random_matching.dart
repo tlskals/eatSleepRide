@@ -310,6 +310,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
   void _onMatchingButtonPressed() {
     if (!ensureUserLoggedIn(context, actionName: '4인 매칭')) return;
     if (checkUserSanctionAndAlert(context)) return;
+    if (EventMatchSession.instance.isWaiting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('이벤트 매칭을 찾는 중이에요. 취소한 뒤 4인 매칭을 시작해 주세요.')),
+      );
+      return;
+    }
 
     // 0. 🌙 새벽 03:00 ~ 06:00 슬로프 정설/휴장 시간 체크
     final now = DateTime.now();
@@ -820,6 +826,12 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
   }) {
     if (!ensureUserLoggedIn(context, actionName: '4인 매칭')) return;
     if (checkUserSanctionAndAlert(context)) return;
+    if (EventMatchSession.instance.isWaiting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('이벤트 매칭을 찾는 중이에요. 취소한 뒤 4인 매칭을 시작해 주세요.')),
+      );
+      return;
+    }
 
     // 0. 🌙 새벽 03:00 ~ 06:00 슬로프 정설/휴장 시간 체크
     final now = DateTime.now();

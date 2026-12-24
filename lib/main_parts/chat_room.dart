@@ -32,6 +32,96 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  /// 💬 메시지 구독은 한 번만 (화면이 다시 그려질 때마다 재구독하지 않도록)
+  late final Stream<List<ChatMessage>> _messageStream = widget.post.id.isNotEmpty
+      ? AppFirebaseService.instance.streamChatMessages(widget.post.id)
+      : const Stream.empty();
+
+  /// 📌 위쪽 대화를 보는 동안 고정해 둔 목록 (null = 맨 아래에서 최신 대화를 보는 중)
+  /// 새 메시지를 목록에 바로 넣지 않아 보던 위치가 움직이지 않고, 맨 아래로 돌아오면 한꺼번에 반영
+  List<ChatMessage>? _heldMessages;
+  List<ChatMessage> _latestMessages = const [];
+  DateTime? _newestMessageTime;
+
+  void _onChatScroll() {
+    final offset = _scrollController.offset;
+    if (_heldMessages == null && offset > 60) {
+      _heldMessages = List.of(_latestMessages);
+    } else if (_heldMessages != null && offset <= 1) {
+      setState(() => _heldMessages = null);
+    }
+  }
+
+  void _scrollToLatest() {
+    if (_heldMessages != null) setState(() => _heldMessages = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        0, // 목록이 아래쪽 기준(reverse)이라 0이 항상 정확한 맨 아래
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  /// 고정된 동안 도착한 상대방의 가장 최근 메시지 (차단한 사용자 제외)
+  ChatMessage? _newestUnseenMessage() {
+    final held = _heldMessages;
+    if (held == null || held.isEmpty) return null;
+    final seenUntil = held.lastWhere((m) => !m.isMe, orElse: () => held.last).time;
+    for (final m in _latestMessages.reversed) {
+      if (!m.time.isAfter(seenUntil)) return null;
+      if (!m.isMe && !_isMessageFromBlockedUser(m)) return m;
+    }
+    return null;
+  }
+
+  Widget _buildNewMessageBanner(ChatMessage msg) {
+    return Material(
+      key: const ValueKey('chat_new_message_banner'),
+      color: context.pal.card,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: context.pal.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _scrollToLatest,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              if (!msg.isSystem) ...[
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(
+                    msg.sender,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.sub),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  msg.previewText.replaceAll('\n', ' '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: context.pal.text),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: context.pal.sub),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   final ImagePicker _mediaPicker = ImagePicker();
 
   /// 📎 사진/동영상 업로드 진행 상태 (null = 업로드 중 아님)
@@ -46,6 +136,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onChatScroll);
     gActiveChatPostId = widget.post.id;
     gUnreadCountByPostId[widget.post.id] = 0;
     widget.post.unreadCount = 0;
@@ -336,15 +427,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       );
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    _scrollToLatest();
   }
 
   bool _isMessageFromBlockedUser(ChatMessage msg) {
@@ -865,13 +948,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         ],
       ),
       body: StreamBuilder<List<ChatMessage>>(
-        stream: widget.post.id.isNotEmpty
-            ? AppFirebaseService.instance.streamChatMessages(widget.post.id)
-            : const Stream.empty(),
+        stream: _messageStream,
         builder: (context, snapshot) {
-          final displayMessages = (snapshot.hasData && snapshot.data!.isNotEmpty)
+          final previousNewest = _newestMessageTime;
+          _latestMessages = (snapshot.hasData && snapshot.data!.isNotEmpty)
               ? snapshot.data!
               : widget.post.chatMessages;
+          _newestMessageTime = _latestMessages.isEmpty ? null : _latestMessages.last.time;
+          final displayMessages = _heldMessages ?? _latestMessages;
+          final unseenMessage = _newestUnseenMessage();
+          // 맨 아래 근처에서 새 메시지를 받으면 끝까지 따라 내려감
+          if (_heldMessages == null &&
+              _newestMessageTime != previousNewest &&
+              _scrollController.hasClients &&
+              _scrollController.offset > 0) {
+            _scrollToLatest();
+          }
 
           final myUid = gCurrentUser?.id ?? '';
           final bool hasBlockedUserInRoom = displayMessages.any((m) => _isMessageFromBlockedUser(m)) ||
@@ -1096,12 +1188,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   ),
                 ),
               Expanded(
-                child: ListView.builder(
+                // 아래쪽 기준 목록: 입장하면 바로 최신 메시지가 보이고, 사진이 늦게 떠도 맨 아래가 유지됨
+                // (메시지가 적을 때는 shrinkWrap + topCenter로 위에서부터 채움)
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: ListView.builder(
+                  key: const ValueKey('chat_message_list'),
+                  reverse: true,
+                  shrinkWrap: true,
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
                   itemCount: displayMessages.length,
                   itemBuilder: (context, index) {
-                    final msg = displayMessages[index];
+                    final msg = displayMessages[displayMessages.length - 1 - index];
 
                     if (msg.isSystem) {
                       return Center(
@@ -1239,6 +1341,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       ),
                     );
                   },
+                  ),
+                ),
+                    if (unseenMessage != null)
+                      Positioned(
+                        left: 12,
+                        right: 12,
+                        bottom: 10,
+                        child: _buildNewMessageBanner(unseenMessage),
+                      ),
+                  ],
                 ),
               ),
           _livePost.isRoomEnded

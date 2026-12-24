@@ -68,6 +68,9 @@ class ResortLiveSlopeData {
   /// 시즌 개장 전 (공식 페이지에 '오픈 준비중' 표기 + 운영 슬로프 0개)
   bool get isPreSeason => isOk && openCount == 0 && note.contains('준비');
 
+  /// 개장 전 표시 문구: 공식 안내에 날짜가 있으면 '12/26 개장', 없으면 '오픈 준비중'
+  String get preSeasonLabel => RegExp(r'\d{1,2}/\d{1,2} 개장').firstMatch(note)?.group(0) ?? '오픈 준비중';
+
   factory ResortLiveSlopeData.fromJson(String resortId, Map<String, dynamic> json) {
     final rawSlopes = (json['slopes'] as List<dynamic>?) ?? const [];
     final parsedSlopes = rawSlopes

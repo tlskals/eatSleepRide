@@ -1712,6 +1712,16 @@ class AppFirebaseService {
     });
   }
 
+  /// 내 매칭 상태를 서버에서 한 번 읽기 (기기 캐시 사용 안 함)
+  Future<Map<String, dynamic>?> fetchUserMatchStatus(String uid) async {
+    final doc = await _firestore
+        .collection('user_match_status')
+        .doc(uid)
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 10));
+    return doc.data();
+  }
+
   Stream<Map<String, dynamic>?> streamUserMatchStatus(String uid) {
     return _firestore
         .collection('user_match_status')

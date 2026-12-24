@@ -619,30 +619,40 @@ class NotificationService {
     );
   }
 
+  /// 🔴 iOS 앱 아이콘 숫자를 직접 바꾸는 채널 (ios/Runner/AppDelegate.swift)
+  static const MethodChannel _badgeChannel = MethodChannel('eatsleepride/badge');
+  AppLifecycleListener? _badgeLifecycleListener;
+
+  /// 앱 아이콘 숫자를 '안 읽은 대화 수'로 맞춤
+  /// - 서버 푸시는 종류와 상관없이 숫자 1을 붙이므로, 대화방이 없는 알림(스키장 새 글 등)은 앱이 직접 지워야 함
+  /// - 안드로이드는 알림창에 남은 알림을 기준으로 시스템이 표시하므로 대상 아님
+  Future<void> syncAppIconBadge([int? count]) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      await _badgeChannel.invokeMethod<void>('set', count ?? getUnreadBadgeCount?.call() ?? 0);
+    } catch (e) {
+      debugPrint('🔔 [Badge Error]: $e');
+    }
+  }
+
+  /// 앱을 켤 때·돌아올 때·나갈 때 아이콘 숫자를 맞춤 (앱을 보는 중에 온 푸시가 붙인 숫자는 나갈 때 정리)
+  void startBadgeSync(int Function() getUnreadCount) {
+    getUnreadBadgeCount = getUnreadCount;
+    _badgeLifecycleListener ??= AppLifecycleListener(
+      onResume: () => unawaited(syncAppIconBadge()),
+      onHide: () => unawaited(syncAppIconBadge()),
+    );
+    unawaited(syncAppIconBadge());
+  }
+
   /// 🧹 모든 알림 내역 제거 및 앱 아이콘 빨간 배지 숫자 0으로 초기화
   Future<void> clearAllNotificationsAndBadge() async {
     try {
       await _localNotifications.cancelAll();
-      const darwinDetails = DarwinNotificationDetails(
-        presentAlert: false,
-        presentBadge: true,
-        presentSound: false,
-        badgeNumber: 0,
-      );
-      const notificationDetails = NotificationDetails(
-        iOS: darwinDetails,
-      );
-      await _localNotifications.show(
-        999999,
-        '',
-        '',
-        notificationDetails,
-      );
-      await _localNotifications.cancel(999999);
-      debugPrint('🔔 [Badge] 알림 센터 정리 및 앱 배지 0 초기화 완료');
     } catch (e) {
       debugPrint('🔔 [Badge Error]: $e');
     }
+    await syncAppIconBadge(0);
   }
 
   final Set<String> _processedNotificationDocIds = {};

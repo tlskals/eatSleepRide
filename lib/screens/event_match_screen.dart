@@ -223,7 +223,10 @@ class _EventMatchEntryCardState extends State<EventMatchEntryCard> {
         if (event == null || !event.isVisible) return const SizedBox.shrink();
         return ValueListenableBuilder<EventProfile?>(
           valueListenable: gEventProfileNotifier,
-          builder: (context, profile, _) => _buildCard(context, event, profile),
+          builder: (context, profile, _) => ListenableBuilder(
+            listenable: EventMatchSession.instance,
+            builder: (context, _) => _buildCard(context, event, profile),
+          ),
         );
       },
     );
@@ -238,6 +241,11 @@ class _EventMatchEntryCardState extends State<EventMatchEntryCard> {
 
   Future<void> _onFind(MatchEvent event, EventProfile profile) async {
     if (!ensureUserLoggedIn(context, actionName: '이벤트 매칭')) return;
+    final session = EventMatchSession.instance;
+    if (session.isWaiting) {
+      session.openWaitingScreen();
+      return;
+    }
     final cd = await _eventCooldownRemaining();
     if (!mounted) return;
     if (cd > Duration.zero) {
@@ -255,16 +263,15 @@ class _EventMatchEntryCardState extends State<EventMatchEntryCard> {
       builder: (_) => _EventPrefSheet(event: event),
     );
     if (pref == null || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => EventMatchWaitingScreen(
-          event: event,
-          resort: widget.resort,
-          profile: profile,
-          pref: pref,
-        ),
+    unawaited(
+      session.start(
+        event: event,
+        resort: widget.resort,
+        profile: profile,
+        pref: pref,
       ),
     );
+    session.openWaitingScreen();
   }
 
   Widget _buildCard(
@@ -289,6 +296,9 @@ class _EventMatchEntryCardState extends State<EventMatchEntryCard> {
     if (profile == null) {
       buttonText = '이벤트 프로필 만들기';
       onPressed = () => _openProfile(null);
+    } else if (EventMatchSession.instance.isWaiting) {
+      buttonText = '${event.shortTitle} 매칭 중 · 화면 열기';
+      onPressed = EventMatchSession.instance.openWaitingScreen;
     } else if (!open) {
       buttonText = '${_mdKo(event.startAt)} 오픈 예정';
       onPressed = null;
@@ -808,152 +818,258 @@ class _EventPrefSheetState extends State<_EventPrefSheet> {
 }
 
 // -------------------------------------------------------------
-// 매칭 대기 → 매칭되면 상대 이벤트 닉네임만 보고 수락·거절
+// 이벤트 매칭 진행 (화면과 별개로 유지 → 다른 화면을 보거나 대기 화면을 닫아도 계속 찾음)
 //  * 시도/조건/성사/수락/거절 횟수는 event_match_stats 에만 기록 (앱에 표시 안 함)
 // -------------------------------------------------------------
-class EventMatchWaitingScreen extends StatefulWidget {
-  final MatchEvent event;
-  final SkiResort resort;
-  final EventProfile profile;
-  final EventPref pref;
-  const EventMatchWaitingScreen({
-    super.key,
-    required this.event,
-    required this.resort,
-    required this.profile,
-    required this.pref,
-  });
+/// 서버 호출 모음 (테스트에서 바꿔 끼울 수 있게 분리)
+class EventMatchBackend {
+  const EventMatchBackend();
 
-  @override
-  State<EventMatchWaitingScreen> createState() =>
-      _EventMatchWaitingScreenState();
+  DateTime now() => DateTime.now();
+
+  Stream<Map<String, dynamic>?> statusStream(String uid) =>
+      AppFirebaseService.instance.streamUserMatchStatus(uid);
+
+  Future<Map<String, dynamic>?> fetchStatus(String uid) =>
+      AppFirebaseService.instance.fetchUserMatchStatus(uid);
+
+  Future<void> join(EventMatchSession s) =>
+      AppFirebaseService.instance.joinEventMatchQueue(
+        eventId: s.event!.id,
+        eventTitle: s.event!.title,
+        resortId: s.resort!.id,
+        resortName: s.resort!.name,
+        shortName: s.resort!.shortName,
+        uid: s.uid,
+        nickname: s.profile!.displayNickname,
+        gender: s.profile!.gender,
+        pref: s.pref!.key,
+        ageGroup: s.profile!.ageGroup,
+      );
+
+  Future<void> leave(String queueId, String uid) =>
+      AppFirebaseService.instance.leaveMatchQueue(queueId, uid);
+
+  Future<void> stat(EventMatchSession s, List<String> fields) =>
+      AppFirebaseService.instance.recordEventStat(
+        s.event!.id,
+        s.uid,
+        s.profile!.displayNickname,
+        fields,
+      );
+
+  Future<RidePost?> loadPost(String postId) async =>
+      gRidePosts.where((p) => p.id == postId).firstOrNull ??
+      await AppFirebaseService.instance.getRidePostById(postId);
 }
 
-class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulseController =
-      AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
-  late final Animation<double> _pulse = Tween<double>(begin: 0.95, end: 1.08)
-      .animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
+class EventMatchSession extends ChangeNotifier {
+  EventMatchSession._();
+  static final EventMatchSession instance = EventMatchSession._();
 
   static const String _kLastHandledPostKey = 'event_last_handled_match_post';
 
-  MatchEvent get _event => widget.event;
-  bool _waiting = true;
-  String _queueResortId = '';
+  @visibleForTesting
+  EventMatchBackend backend = const EventMatchBackend();
+
+  MatchEvent? event;
+  SkiResort? resort;
+  EventProfile? profile;
+  EventPref? pref;
+  String uid = '';
+
+  /// 열려 있는 대기 화면 (없으면 null)
+  Route<dynamic>? waitingRoute;
+
+  bool _waiting = false;
+  bool get isWaiting => _waiting;
+
+  DateTime _startedAt = DateTime.now();
+  int get elapsedSeconds {
+    final s = backend.now().difference(_startedAt).inSeconds;
+    return s < 0 ? 0 : s;
+  }
+
+  int _run = 0;
+  bool _checkingTimeout = false;
   StreamSubscription<Map<String, dynamic>?>? _statusSub;
   Timer? _tick;
-  int _elapsed = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || !_waiting) return;
-      _elapsed++;
-      if (_elapsed >= _kEventQueueTimeout.inSeconds) {
-        final messenger = ScaffoldMessenger.of(context);
-        _cancel();
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text('15분 동안 메이트를 찾지 못해 대기를 종료했어요. 다시 시도해 주세요.'),
-          ),
-        );
-        return;
-      }
-      setState(() {});
-    });
-    _start();
-  }
+  String get _queueId =>
+      AppFirebaseService.eventQueueId(event!.id, resort!.id);
 
-  @override
-  void dispose() {
-    _pulseController.dispose();
-    _tick?.cancel();
-    _statusSub?.cancel();
-    if (_waiting) _leaveQueue();
-    super.dispose();
-  }
-
-  void _stat(List<String> fields) {
-    final uid = gCurrentUser?.id ?? '';
-    AppFirebaseService.instance.recordEventStat(
-      _event.id,
-      uid,
-      widget.profile.displayNickname,
-      fields,
-    );
-  }
-
-  void _leaveQueue() {
-    final uid = gCurrentUser?.id ?? '';
-    if (uid.isNotEmpty && _queueResortId.isNotEmpty) {
-      AppFirebaseService.instance.leaveMatchQueue(_queueResortId, uid);
-    }
-  }
-
-  Future<void> _start() async {
+  Future<void> start({
+    required MatchEvent event,
+    required SkiResort resort,
+    required EventProfile profile,
+    required EventPref pref,
+  }) async {
     final user = gCurrentUser;
-    if (user == null) {
-      if (mounted) Navigator.of(context).pop();
-      return;
-    }
-    _queueResortId = AppFirebaseService.eventQueueId(
-      _event.id,
-      widget.resort.id,
-    );
-    _stat(['attempts', widget.pref.stat]);
+    if (user == null || _waiting) return;
+    this.event = event;
+    this.resort = resort;
+    this.profile = profile;
+    this.pref = pref;
+    uid = user.id;
+    _startedAt = backend.now();
+    _waiting = true;
+    _cancelled = false;
+    _checkingTimeout = false;
+    final run = ++_run;
+    MatchProgressController.instance
+      ..onEventOpen = openWaitingScreen
+      ..onEventCancel = cancel;
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
+    notifyListeners();
+    unawaited(backend.stat(this, ['attempts', pref.stat]));
 
     final prefs = await SharedPreferences.getInstance();
-    _statusSub = AppFirebaseService.instance
-        .streamUserMatchStatus(user.id)
-        .listen((data) async {
-          if (!mounted || !_waiting || data == null) return;
-          if (data['mode'] == 'event' &&
-              data['status'] == 'matched' &&
-              data['matchedPostId'] != null) {
-            final postId = data['matchedPostId'] as String;
-            // 이전 매칭 결과가 다시 들어오는 경우 무시
-            if (prefs.getString(_kLastHandledPostKey) == postId) return;
-            await prefs.setString(_kLastHandledPostKey, postId);
-            _statusSub?.cancel();
-            setState(() => _waiting = false);
-            _stat(['matched']);
-            RidePost? post = gRidePosts
-                .where((p) => p.id == postId)
-                .firstOrNull;
-            post ??= await AppFirebaseService.instance.getRidePostById(postId);
-            if (!mounted) return;
-            if (post == null) {
-              Navigator.of(context).pop();
-              return;
-            }
-            await _showAcceptDialog(post);
-          }
-        });
+    if (!_waiting || run != _run) return;
+    _statusSub = backend
+        .statusStream(uid)
+        .listen(
+          (data) => _onStatus(data, prefs),
+          onError: (Object e) => debugPrint('event match status error: $e'),
+        );
+    await backend.join(this);
+    // 등록하는 사이에 취소했다면 대기열에 남지 않게 다시 정리
+    if (run == _run && _cancelled) await backend.leave(_queueId, uid);
+  }
 
-    await AppFirebaseService.instance.joinEventMatchQueue(
-      eventId: _event.id,
-      eventTitle: _event.title,
-      resortId: widget.resort.id,
-      resortName: widget.resort.name,
-      shortName: widget.resort.shortName,
-      uid: user.id,
-      nickname: widget.profile.displayNickname,
-      gender: widget.profile.gender,
-      pref: widget.pref.key,
-      ageGroup: widget.profile.ageGroup,
+  bool _cancelled = false;
+
+  void _onTick() {
+    if (!_waiting) return;
+    // 로그아웃·계정 전환 시 중단
+    if (gCurrentUser?.id != uid) {
+      cancel();
+      return;
+    }
+    if (elapsedSeconds >= _kEventQueueTimeout.inSeconds) {
+      unawaited(_onTimeout());
+      return;
+    }
+    _publish();
+    notifyListeners();
+  }
+
+  void _publish() {
+    MatchProgressController.instance.eventProgress.value = EventMatchProgress(
+      label: '${resort!.shortName} ${event!.shortTitle} 매칭 중',
+      elapsedSeconds: elapsedSeconds,
     );
   }
 
-  void _cancel() {
-    _statusSub?.cancel();
-    _leaveQueue();
+  /// 15분 경과. 앱을 내려 둔 사이 이미 매칭됐을 수 있어 서버 상태를 먼저 확인
+  Future<void> _onTimeout() async {
+    if (_checkingTimeout) return;
+    _checkingTimeout = true;
+    final run = _run;
+    try {
+      final data = await backend.fetchStatus(uid);
+      final prefs = await SharedPreferences.getInstance();
+      if (run != _run || !_waiting) return;
+      if (_onStatus(data, prefs)) return;
+    } catch (e) {
+      debugPrint('event match timeout check error: $e');
+    }
+    if (run != _run || !_waiting) return;
+    cancel();
+    _snack('15분 동안 메이트를 찾지 못해 대기를 종료했어요. 다시 시도해 주세요.');
+  }
+
+  /// 매칭 성사로 처리했으면 true
+  bool _onStatus(Map<String, dynamic>? data, SharedPreferences prefs) {
+    if (!_waiting || data == null) return false;
+    final postId = data['matchedPostId'];
+    if (data['mode'] != 'event' ||
+        data['status'] != 'matched' ||
+        postId is! String) {
+      return false;
+    }
+    // 이전 매칭 결과가 다시 들어오는 경우 무시
+    if (prefs.getString(_kLastHandledPostKey) == postId) return false;
+    _stop();
+    unawaited(_onMatched(postId, prefs));
+    return true;
+  }
+
+  Future<void> _onMatched(String postId, SharedPreferences prefs) async {
+    await prefs.setString(_kLastHandledPostKey, postId);
+    unawaited(backend.stat(this, ['matched']));
+    RidePost? post;
+    try {
+      post = await backend.loadPost(postId);
+    } catch (e) {
+      debugPrint('event match post error: $e');
+    }
+    if (post == null) {
+      _closeWaitingScreen();
+      _snack('매칭됐지만 대화방을 불러오지 못했어요. 대화방 목록에서 확인해 주세요.');
+      return;
+    }
+    await _showAcceptDialog(post);
+  }
+
+  void _stop() {
     _waiting = false;
-    if (mounted) Navigator.of(context).pop();
+    _cancelled = false;
+    _tick?.cancel();
+    _tick = null;
+    _statusSub?.cancel();
+    _statusSub = null;
+    MatchProgressController.instance.eventProgress.value = null;
+    notifyListeners();
+  }
+
+  /// 매칭 취소: 대기열에서 나가고 대기 화면이 열려 있으면 닫음
+  Future<void> cancel() async {
+    if (!_waiting) return;
+    _stop();
+    _cancelled = true;
+    _closeWaitingScreen();
+    // 네트워크가 끊겨도 로그아웃 등 다음 동작이 막히지 않게 3초만 기다림
+    await backend
+        .leave(_queueId, uid)
+        .timeout(const Duration(seconds: 3), onTimeout: () {});
+  }
+
+  /// 대기 화면으로 이동 (이미 쌓여 있으면 그 화면까지 돌아감)
+  void openWaitingScreen() {
+    final nav = gRootNavigatorKey.currentState;
+    if (nav == null || !_waiting) return;
+    final route = waitingRoute;
+    if (route != null && route.isActive) {
+      nav.popUntil((r) => r == route || r.isFirst);
+      return;
+    }
+    nav.push(
+      MaterialPageRoute(builder: (_) => const EventMatchWaitingScreen()),
+    );
+  }
+
+  void _closeWaitingScreen() {
+    final route = waitingRoute;
+    final nav = gRootNavigatorKey.currentState;
+    if (route == null || nav == null || !route.isActive) return;
+    if (route.isCurrent) {
+      nav.pop();
+    } else {
+      nav.removeRoute(route);
+    }
+  }
+
+  void _snack(String text) {
+    final ctx = gRootNavigatorKey.currentContext;
+    if (ctx == null) return;
+    ScaffoldMessenger.maybeOf(ctx)?.showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _showAcceptDialog(RidePost post) async {
-    final myUid = gCurrentUser?.id ?? '';
+    final context = gRootNavigatorKey.currentContext;
+    if (context == null) return;
+    final myUid = uid;
     final others = <String>[];
     for (int i = 0; i < post.participantUids.length; i++) {
       if (post.participantUids[i] == myUid) continue;
@@ -973,7 +1089,7 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
             borderRadius: BorderRadius.circular(24),
           ),
           title: Text(
-            '${_event.shortTitle} 매칭 완료!',
+            '${event!.shortTitle} 매칭 완료!',
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
           ),
           content: Column(
@@ -1061,19 +1177,26 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
         );
       },
     );
-    if (!mounted) return;
 
     if (accepted == true) {
-      _stat(['accepted']);
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => ChatRoomScreen(post: post)),
+      unawaited(backend.stat(this, ['accepted']));
+      final nav = gRootNavigatorKey.currentState;
+      if (nav == null) return;
+      final chat = MaterialPageRoute<void>(
+        builder: (_) => ChatRoomScreen(post: post),
       );
+      final route = waitingRoute;
+      if (route != null && route.isCurrent) {
+        unawaited(nav.pushReplacement(chat));
+      } else {
+        _closeWaitingScreen();
+        unawaited(nav.push(chat));
+      }
       return;
     }
 
-    _stat(['declined']);
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).pop();
+    unawaited(backend.stat(this, ['declined']));
+    _closeWaitingScreen();
     if (myUid.isNotEmpty) {
       await AppFirebaseService.instance.leaveRidePost(post.id, myUid);
     }
@@ -1082,18 +1205,63 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
       _kEventSkipCooldownKey,
       DateTime.now().add(_kEventSkipCooldown).millisecondsSinceEpoch,
     );
-    messenger.showSnackBar(
-      const SnackBar(content: Text('매칭을 건너뛰어 10분간 이벤트 매칭이 제한됩니다.')),
-    );
+    _snack('매칭을 건너뛰어 10분간 이벤트 매칭이 제한됩니다.');
+  }
+}
+
+// -------------------------------------------------------------
+// 매칭 대기 화면 (EventMatchSession 상태를 보여주기만 함, 닫아도 매칭은 계속됨)
+// -------------------------------------------------------------
+class EventMatchWaitingScreen extends StatefulWidget {
+  const EventMatchWaitingScreen({super.key});
+
+  @override
+  State<EventMatchWaitingScreen> createState() =>
+      _EventMatchWaitingScreenState();
+}
+
+class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController =
+      AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
+  late final Animation<double> _pulse = Tween<double>(begin: 0.95, end: 1.08)
+      .animate(CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut));
+
+  final EventMatchSession _session = EventMatchSession.instance;
+  Route<dynamic>? _route;
+
+  @override
+  void initState() {
+    super.initState();
+    _session.addListener(_onSessionChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _session.waitingRoute = _route;
+  }
+
+  void _onSessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _session.removeListener(_onSessionChanged);
+    if (_session.waitingRoute == _route) _session.waitingRoute = null;
+    _pulseController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final pal = context.pal;
-    final resort = widget.resort;
-    final mm = (_elapsed ~/ 60).toString().padLeft(2, '0');
-    final ss = (_elapsed % 60).toString().padLeft(2, '0');
-    final slots = <String?>[widget.profile.displayNickname, null];
+    final resort = _session.resort!;
+    final elapsed = _session.elapsedSeconds;
+    final mm = (elapsed ~/ 60).toString().padLeft(2, '0');
+    final ss = (elapsed % 60).toString().padLeft(2, '0');
+    final slots = <String?>[_session.profile!.displayNickname, null];
 
     return Scaffold(
       backgroundColor: pal.bg,
@@ -1102,7 +1270,7 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
         foregroundColor: pal.text,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: Text(_event.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+        title: Text(_session.event!.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -1130,7 +1298,7 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
                   border: Border.all(color: pal.line, width: 0.8),
                 ),
                 child: Text(
-                  '매칭 조건: ${widget.pref.label}',
+                  '매칭 조건: ${_session.pref!.label}',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: pal.acct),
                 ),
               ),
@@ -1167,6 +1335,11 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
               Text(
                 '${resort.shortName}에서 함께 탈 메이트를 찾는 중...',
                 style: TextStyle(fontSize: 14, color: pal.sub),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '다른 화면을 봐도 매칭은 계속돼요',
+                style: TextStyle(fontSize: 12.5, color: pal.sub),
               ),
               const SizedBox(height: 28),
 
@@ -1232,7 +1405,7 @@ class _EventMatchWaitingScreenState extends State<EventMatchWaitingScreen> with 
                 width: double.infinity,
                 height: 50,
                 child: OutlinedButton(
-                  onPressed: _waiting ? _cancel : null,
+                  onPressed: _session.isWaiting ? _session.cancel : null,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: pal.danger,
                     side: BorderSide(color: pal.danger),

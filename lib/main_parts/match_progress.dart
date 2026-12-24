@@ -27,6 +27,19 @@ class MatchProgress {
   }
 }
 
+/// 이벤트 2인 매칭 진행 상태
+class EventMatchProgress {
+  final String label;
+  final int elapsedSeconds;
+  const EventMatchProgress({required this.label, required this.elapsedSeconds});
+
+  String get elapsedLabel {
+    final m = (elapsedSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (elapsedSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+}
+
 class MatchProgressController {
   MatchProgressController._();
   static final MatchProgressController instance = MatchProgressController._();
@@ -42,6 +55,11 @@ class MatchProgressController {
 
   /// 메인 화면이 등록하는 '매칭 화면으로 이동' 동작
   VoidCallback? onOpen;
+
+  /// 이벤트 2인 매칭 중이면 값이 있고, 아니면 null (4인 매칭과 동시에 진행되지 않음)
+  final ValueNotifier<EventMatchProgress?> eventProgress = ValueNotifier<EventMatchProgress?>(null);
+  VoidCallback? onEventCancel;
+  VoidCallback? onEventOpen;
 }
 
 /// 화면 위에 다른 화면(상세, 대화방 등)이 쌓였는지 알기 위한 관찰자
@@ -73,12 +91,18 @@ class MatchProgressOverlay extends StatelessWidget {
   const MatchProgressOverlay({super.key, required this.child});
 
   void _open() {
+    if (MatchProgressController.instance.eventProgress.value != null) {
+      MatchProgressController.instance.onEventOpen?.call();
+      return;
+    }
     final nav = gRootNavigatorKey.currentState;
     nav?.popUntil((route) => route.isFirst);
     MatchProgressController.instance.onOpen?.call();
   }
 
   Future<void> _confirmCancel() async {
+    final c = MatchProgressController.instance;
+    final isEvent = c.eventProgress.value != null;
     final ctx = gRootNavigatorKey.currentContext;
     if (ctx == null) return;
     final ok = await showDialog<bool>(
@@ -92,19 +116,27 @@ class MatchProgressOverlay extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) MatchProgressController.instance.onCancel?.call();
+    if (ok == true) (isEvent ? c.onEventCancel : c.onCancel)?.call();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = MatchProgressController.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([c.progress, c.matchTabActive, gRouteDepthObserver.depth]),
+      listenable: Listenable.merge([c.progress, c.eventProgress, c.matchTabActive, gRouteDepthObserver.depth]),
       child: child,
       builder: (context, child) {
         final p = c.progress.value;
         final onMatchScreen = c.matchTabActive.value && gRouteDepthObserver.depth.value <= 1;
-        final show = p != null && !onMatchScreen;
+        final ev = c.eventProgress.value;
+        // 이벤트 대기 화면을 보고 있을 때만 숨김
+        final onEventScreen = EventMatchSession.instance.waitingRoute?.isCurrent ?? false;
+        final show = ev != null ? !onEventScreen : (p != null && !onMatchScreen);
+        final label = ev != null
+            ? '${ev.label} · ${ev.elapsedLabel}'
+            : p != null
+                ? '${p.resortName} ${p.isCustom ? '조건 ' : ''}매칭 중 · ${p.count}/4명 · ${p.elapsedLabel}'
+                : '';
 
         final pal = context.pal;
         // 띠가 생기고 없어져도 아래 화면(내비게이터)이 다시 만들어지지 않도록 구조는 항상 같게 유지
@@ -130,7 +162,7 @@ class MatchProgressOverlay extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '${p.resortName} ${p.isCustom ? '조건 ' : ''}매칭 중 · ${p.count}/4명 · ${p.elapsedLabel}',
+                            label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: pal.on),

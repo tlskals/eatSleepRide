@@ -43,6 +43,20 @@ void main() {
     }
   });
 
+  test('개장 전이면 공식 안내의 개장일을 보여준다', () {
+    ResortLiveSlopeData make(String note, {bool open = false}) => ResortLiveSlopeData.fromJson('gonjiam', {
+          'status': 'ok',
+          'note': note,
+          'slopes': [
+            {'name': '익시오', 'day': open},
+          ],
+        });
+    expect(make('오픈 준비중 · 12/26 개장').isPreSeason, isTrue);
+    expect(make('오픈 준비중 · 12/26 개장').preSeasonLabel, '12/26 개장');
+    expect(make('오픈 준비중').preSeasonLabel, '오픈 준비중');
+    expect(make('오픈 준비중 · 12/26 개장', open: true).isPreSeason, isFalse);
+  });
+
   testWidgets('지산 상세 화면: 운영 중 3, 전체 8 / 375px 오버플로우 없음', (tester) async {
     tester.view.physicalSize = const Size(375, 667);
     tester.view.devicePixelRatio = 1;

@@ -520,10 +520,10 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
     final hasLive = live != null && live.hasLiveSlopes && live.totalCount > 0;
     final ratio = hasLive ? (live.openCount / live.totalCount).clamp(0.0, 1.0) : 0.0;
     final String statusLabel;
-    if (hasLive) {
+    if (live != null && live.isPreSeason) {
+      statusLabel = live.preSeasonLabel;
+    } else if (hasLive) {
       statusLabel = '오픈 슬로프';
-    } else if (live != null && live.isPreSeason) {
-      statusLabel = '오픈 준비중';
     } else {
       statusLabel = '오픈 미제공';
     }
@@ -1665,7 +1665,9 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
             if (live != null && live.isPreSeason) ...[
               const SizedBox(height: 6),
               Text(
-                '시즌 오픈 준비중이라 아직 운영하는 슬로프가 없어요.',
+                live.preSeasonLabel == '오픈 준비중'
+                    ? '시즌 오픈 준비중이라 아직 운영하는 슬로프가 없어요.'
+                    : '${live.preSeasonLabel} 예정이라 아직 운영하는 슬로프가 없어요.',
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: pal.warn),
               ),
             ],

@@ -16,5 +16,23 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+    // 앱 아이콘 숫자 설정 (Dart: NotificationService.syncAppIconBadge)
+    let badgeChannel = FlutterMethodChannel(
+      name: "eatsleepride/badge",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    badgeChannel.setMethodCallHandler { call, result in
+      guard call.method == "set", let count = call.arguments as? Int else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      if #available(iOS 16.0, *) {
+        UNUserNotificationCenter.current().setBadgeCount(count)
+      } else {
+        UIApplication.shared.applicationIconBadgeNumber = count
+      }
+      result(nil)
+    }
   }
 }

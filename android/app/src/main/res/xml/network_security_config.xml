@@ -8,4 +8,12 @@
         <domain includeSubdomains="false">59.30.12.195</domain>
         <domain includeSubdomains="false">118.46.149.144</domain>
     </domain-config>
+    <!-- 비발디 영상 서버가 중간 인증서(Thawte TLS RSA CA G1, 2027-11-02 만료)를 빠뜨리고 보내 안드로이드에서 연결이 거부됨 → 이 서버에만 보충 -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">skirds.daemyung.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/thawte_tls_rsa_ca_g1" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
