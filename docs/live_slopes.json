@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T08:09:24+09:00",
+  "updatedAt": "2026-12-25T08:39:40+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -299,7 +299,7 @@
     "high1": {
       "status": "ok",
       "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 20,
       "dayOpen": true,
       "nightOpen": true,
@@ -319,8 +319,8 @@
         },
         {
           "name": "제우스3",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -556,8 +556,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "carriedSince": "2026-12-25T06:39:23+09:00"
+      ]
     },
     "jisan": {
       "status": "ok",
