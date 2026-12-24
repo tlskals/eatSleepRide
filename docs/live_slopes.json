@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T00:06:51+09:00",
+  "updatedAt": "2026-12-25T00:39:22+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -1018,8 +1018,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-24T23:39:24+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
