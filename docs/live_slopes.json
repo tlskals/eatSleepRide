@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T14:09:22+09:00",
+  "updatedAt": "2026-12-24T14:39:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -812,12 +812,6 @@
           "late": false
         },
         {
-          "name": "썬다운",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
           "name": "실크로드상단",
           "day": false,
           "night": false,
@@ -878,12 +872,6 @@
           "late": false
         },
         {
-          "name": "모차르트",
-          "day": false,
-          "night": false,
-          "late": false
-        },
-        {
           "name": "왈츠",
           "day": false,
           "night": false,
@@ -891,6 +879,12 @@
         },
         {
           "name": "알레그로",
+          "day": false,
+          "night": false,
+          "late": false
+        },
+        {
+          "name": "썬다운",
           "day": false,
           "night": false,
           "late": false
@@ -918,10 +912,16 @@
           "day": false,
           "night": false,
           "late": false
+        },
+        {
+          "name": "모차르트",
+          "day": false,
+          "night": false,
+          "late": false
         }
       ],
-      "dayHours": "09:00~16:30",
-      "nightHours": "18:30~22:00"
+      "dayHours": "09:00~16:00",
+      "nightHours": "18:00~22:00"
     },
     "alpensia": {
       "status": "ok",
