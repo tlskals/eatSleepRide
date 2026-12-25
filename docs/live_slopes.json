@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T00:12:30+09:00",
+  "updatedAt": "2026-12-26T00:39:20+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -527,7 +527,7 @@
         },
         {
           "name": "B2",
-          "day": true,
+          "day": false,
           "night": false,
           "late": true
         },
