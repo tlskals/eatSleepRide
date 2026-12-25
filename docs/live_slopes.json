@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:39:34+09:00",
+  "updatedAt": "2026-12-26T00:09:35+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -65,8 +65,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "note": "오픈 준비중 · 12/26 개장"
+      ]
     },
     "vivaldi": {
       "status": "ok",
@@ -770,7 +769,7 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 2,
+      "openCount": 3,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
@@ -779,8 +778,8 @@
         {
           "name": "이스턴 하단",
           "day": false,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "서역기행상단",
