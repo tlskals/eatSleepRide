@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T08:09:38+09:00",
+  "updatedAt": "2026-12-27T08:39:43+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -359,9 +359,7 @@
           "type": "hls",
           "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "HTTP Error 500: RuntimeError"
+      ]
     },
     "jisan": {
       "status": "ok",
@@ -592,7 +590,9 @@
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "<urlopen error timed out>"
     }
   }
 }
