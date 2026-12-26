@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T17:39:20+09:00",
+  "updatedAt": "2026-12-26T19:09:21+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
       "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-      "openCount": 2,
+      "openCount": 3,
       "totalCount": 9,
       "dayOpen": true,
       "nightOpen": true,
@@ -14,7 +14,7 @@
         {
           "name": "그램",
           "day": false,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
