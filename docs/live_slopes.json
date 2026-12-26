@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T21:09:25+09:00",
+  "updatedAt": "2026-12-26T21:39:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -555,8 +555,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "carriedSince": "2026-12-26T20:39:22+09:00"
+      ]
     },
     "jisan": {
       "status": "ok",
@@ -625,13 +624,13 @@
       "openCount": 3,
       "totalCount": 13,
       "dayOpen": true,
-      "nightOpen": true,
+      "nightOpen": false,
       "lateOpen": false,
       "slopes": [
         {
           "name": "드림1",
           "day": true,
-          "night": true,
+          "night": false,
           "late": false
         },
         {
@@ -649,7 +648,7 @@
         {
           "name": "해피",
           "day": true,
-          "night": true,
+          "night": false,
           "late": false
         },
         {
@@ -661,7 +660,7 @@
         {
           "name": "글로리2",
           "day": true,
-          "night": true,
+          "night": false,
           "late": false
         },
         {
