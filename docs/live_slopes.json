@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T23:39:33+09:00",
+  "updatedAt": "2026-12-27T00:09:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -769,7 +769,7 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 3,
+      "openCount": 4,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
@@ -777,7 +777,7 @@
       "slopes": [
         {
           "name": "이스턴 하단",
-          "day": false,
+          "day": true,
           "night": true,
           "late": true
         },
@@ -801,9 +801,9 @@
         },
         {
           "name": "이스턴 상단",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "웨스턴",
@@ -1017,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-26T23:27:31+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
