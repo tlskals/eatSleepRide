@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T08:09:22+09:00",
+  "updatedAt": "2026-12-26T09:18:32+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
       "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-      "openCount": 0,
+      "openCount": 2,
       "totalCount": 9,
-      "dayOpen": false,
-      "nightOpen": false,
+      "dayOpen": true,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
@@ -19,8 +19,8 @@
         },
         {
           "name": "익시오",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -31,8 +31,8 @@
         },
         {
           "name": "씽큐 2",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -1017,7 +1017,8 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00"
+      "nightHours": "18:30~22:00",
+      "carriedSince": "2026-12-26T08:09:22+09:00"
     }
   }
 }
