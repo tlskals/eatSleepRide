@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T09:09:22+09:00",
+  "updatedAt": "2026-12-27T09:48:15+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -621,7 +621,7 @@
     "o2": {
       "status": "ok",
       "sourceUrl": "https://www.o2resort.com/SKI/slopeOpen.jsp",
-      "openCount": 3,
+      "openCount": 2,
       "totalCount": 13,
       "dayOpen": true,
       "nightOpen": false,
@@ -647,7 +647,7 @@
         },
         {
           "name": "해피",
-          "day": true,
+          "day": false,
           "night": false,
           "late": false
         },
