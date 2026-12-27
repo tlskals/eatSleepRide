@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T08:09:24+09:00",
+  "updatedAt": "2026-12-28T08:39:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -429,7 +429,7 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 4,
+      "openCount": 3,
       "totalCount": 20,
       "dayOpen": true,
       "nightOpen": false,
@@ -497,9 +497,9 @@
         },
         {
           "name": "C5",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "C4",
