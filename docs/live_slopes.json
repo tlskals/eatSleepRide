@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T07:39:38+09:00",
+  "updatedAt": "2026-12-28T08:09:24+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -153,7 +153,7 @@
       "totalCount": 21,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": true,
+      "lateOpen": false,
       "slopes": [
         {
           "name": "옐로우",
@@ -201,7 +201,7 @@
           "name": "레드골드브릿지",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "실버파라다이스",
@@ -225,7 +225,7 @@
           "name": "골드밸리",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "레인보우4",
@@ -1017,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-28T06:09:23+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
