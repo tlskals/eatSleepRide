@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T22:39:39+09:00",
+  "updatedAt": "2026-12-27T23:09:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -560,7 +560,7 @@
     "jisan": {
       "status": "ok",
       "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-      "openCount": 3,
+      "openCount": 4,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": true,
@@ -568,8 +568,8 @@
       "slopes": [
         {
           "name": "1-1번 슬로프",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -1017,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-27T22:09:20+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
