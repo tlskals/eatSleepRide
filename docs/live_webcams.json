@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T09:48:25+09:00",
+  "updatedAt": "2026-12-27T10:09:33+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -103,9 +103,7 @@
           "wespText": ";b64707e34a200ee658255a03b96b6fb175ab8122aaed3462f8bb9f162ceab445e2ea8e66c0a0e7035c03354d7df4ff4b0a25a4519cbd8a11a5851fd6f71fef597d786574210744785c5bced6b51b7295da116039f706d42e87001761f1ba197ba91707dfb5f8ef49643e10ca4510cdcdbbfe7dbca96af5961b7265c27533c0fde1bbb7d09fe329b921da6b36a37ded7851cd4e1c7ed48db6e7a08f693331782c",
           "url": "https://www.sonohotelsresorts.com/skiboard/status"
         }
-      ],
-      "carriedOver": true,
-      "reason": "The read operation timed out"
+      ]
     },
     "yongpyong": {
       "status": "ok",
