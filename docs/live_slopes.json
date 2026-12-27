@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T23:09:23+09:00",
+  "updatedAt": "2026-12-28T00:09:22+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -70,11 +70,11 @@
     "vivaldi": {
       "status": "ok",
       "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
-      "openCount": 5,
+      "openCount": 6,
       "totalCount": 11,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": true,
+      "lateOpen": false,
       "slopes": [
         {
           "name": "블루스",
@@ -86,13 +86,13 @@
           "name": "발라드",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "재즈",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "클래식",
@@ -120,21 +120,21 @@
         },
         {
           "name": "펑키",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
           "name": "테크노Ⅰ",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "테크노Ⅱ",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "락",
@@ -773,13 +773,13 @@
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": true,
+      "lateOpen": false,
       "slopes": [
         {
           "name": "이스턴 하단",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "서역기행상단",
@@ -797,13 +797,13 @@
           "name": "스피츠하단",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "이스턴 상단",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "웨스턴",
@@ -839,7 +839,7 @@
           "name": "커넥션",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "미뉴에트",
