@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T06:00:44+09:00",
+  "updatedAt": "2026-12-28T06:09:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -424,8 +424,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "carriedSince": "2026-12-28T05:09:25+09:00"
+      ]
     },
     "wellihilli": {
       "status": "ok",
@@ -1018,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-28T05:09:25+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
