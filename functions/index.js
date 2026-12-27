@@ -970,3 +970,23 @@ exports.onMatchApplyWritten = functions
     if (change.before.exists === change.after.exists) return;
     await matchApply.updateCount(context.params.eventId);
   });
+
+/**
+ * 🆕 30분마다 두 스토어에 나온 버전을 확인해 새 버전 안내를 자동으로 켬 (store_version.js)
+ */
+const storeVersion = require("./store_version");
+
+exports.checkStoreVersions = onSchedule(
+  {
+    schedule: "every 30 minutes",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 60,
+    memory: "256MiB",
+    maxInstances: 1,
+  },
+  async () => {
+    await storeVersion.checkStores({ db, FieldValue, logger });
+  }
+);

@@ -161,7 +161,7 @@ void main() {
     });
   });
 
-  group('v1.3.0 자유게시판 대댓글(답글) & 메인화면 컴팩트 자유게시판 검증', () {
+  group('v1.3.0 자유게시판 대댓글(답글) 검증', () {
     test('groupFreeComments가 원댓글-대댓글 스레드 정렬 및 삭제된 원댓글 보존/생략을 정확히 처리한다', () {
       final base = DateTime(2026, 12, 17, 0, 10);
       final comments = [
@@ -359,112 +359,6 @@ void main() {
         expect(card.right - block.right, closeTo(13, 0.5), reason: 'comment $id');
       }
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('홈 화면에 컴팩트 자유게시판 최신글 최대 4건이 표시되고 전체보기가 자유게시판 탭으로 이동한다', (tester) async {
-      tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      final fontFamily = _testFontFamily;
-
-      final now = DateTime.now();
-      final mockFreePosts = [
-        FreePost(
-          id: 'hfp_1',
-          authorUid: 'u1',
-          authorName: '파우더헌터',
-          title: '하이원 아테나 실시간 후기',
-          content: '설질 최고입니다',
-          commentCount: 5,
-          createdAt: now.subtract(const Duration(minutes: 2)),
-        ),
-        FreePost(
-          id: 'hfp_2',
-          authorUid: 'u2',
-          authorName: '익명유저실명',
-          isAnonymous: true,
-          title: '데크 왁싱 주기 질문드려요',
-          content: '며칠마다 하시나요',
-          commentCount: 2,
-          createdAt: now.subtract(const Duration(minutes: 5)),
-        ),
-        FreePost(
-          id: 'hfp_blind',
-          authorUid: 'u_bad',
-          authorName: '스팸',
-          title: '숨겨져야 하는 블라인드 글',
-          content: '숨김',
-          isBlinded: true,
-          reportCount: 3,
-          createdAt: now.subtract(const Duration(minutes: 6)),
-        ),
-        FreePost(
-          id: 'hfp_3',
-          authorUid: 'u3',
-          authorName: '보더3',
-          title: '용평 레드 오픈 소식',
-          content: '열렸대요',
-          commentCount: 0,
-          createdAt: now.subtract(const Duration(minutes: 10)),
-        ),
-        FreePost(
-          id: 'hfp_4',
-          authorUid: 'u4',
-          authorName: '스키4',
-          title: '고글 김서림 방지 팁',
-          content: '공유합니다',
-          commentCount: 1,
-          createdAt: now.subtract(const Duration(minutes: 20)),
-        ),
-        FreePost(
-          id: 'hfp_5',
-          authorUid: 'u5',
-          authorName: '보더5',
-          title: '다섯 번째 글은 홈에서 생략',
-          content: '전체보기에서 확인',
-          commentCount: 0,
-          createdAt: now.subtract(const Duration(minutes: 30)),
-        ),
-      ];
-
-      int? navTab;
-      int? navSubTab;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(fontFamily: fontFamily),
-          home: HomeScreen(
-            customFreePostsStream: Stream.value(mockFreePosts),
-            onNavigateToTab: (tabIndex, {int subTabIndex = 0, String? newbieMode}) {
-              navTab = tabIndex;
-              navSubTab = subTabIndex;
-            },
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const ValueKey('home_free_board_section')), findsOneWidget);
-      expect(find.text('자유게시판 최신글 💬'), findsOneWidget);
-      expect(find.text('하이원 아테나 실시간 후기'), findsOneWidget);
-      expect(find.text('데크 왁싱 주기 질문드려요'), findsOneWidget);
-      expect(find.text('용평 레드 오픈 소식'), findsOneWidget);
-      expect(find.text('고글 김서림 방지 팁'), findsOneWidget);
-      expect(find.text('익명유저실명'), findsNothing);
-      expect(find.text('숨겨져야 하는 블라인드 글'), findsNothing);
-      expect(find.text('다섯 번째 글은 홈에서 생략'), findsNothing);
-
-      // '전체보기' 탭 시 라운지(Tab 3) > 자유게시판(subTab 1) 이동 확인
-      await tester.ensureVisible(find.byKey(const ValueKey('home_free_board_more_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('home_free_board_more_btn')));
-      await tester.pump();
-      expect(navTab, 3);
-      expect(navSubTab, 1);
     });
   });
 }

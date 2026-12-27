@@ -2050,8 +2050,8 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                     ],
                   ),
                 ),
-                const Spacer(),
-                InkWell(
+                const SizedBox(width: 8),
+                Expanded(child: Align(alignment: Alignment.centerRight, child: InkWell(
                   onTap: hasLiveInfo ? _refreshLiveSlopes : null,
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
@@ -2063,11 +2063,18 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                           SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 1.6, color: pal.sub)),
                           const SizedBox(width: 6),
                         ],
-                        Text(caption, style: TextStyle(fontSize: 12.5, color: pal.sub)),
+                        Flexible(
+                          child: Text(
+                            caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, color: pal.sub),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
+                ))),
               ],
             ),
             if (live != null && live.isPreSeason) ...[

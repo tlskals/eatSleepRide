@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 3건 모두 노출 & 내 글에 신청 대기 뱃지 노출 확인
-    expect(find.text('📩 신청 2건'), findsOneWidget);
+    expect(find.text('신청 2건'), findsOneWidget);
     expect(find.text('비발디 보드 낙엽 탈출 도와주실 일일스승님 구해요'), findsOneWidget);
     expect(find.text('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
 
@@ -184,8 +184,8 @@ void main() {
     // 일일스승 모드로 전환 시 라벨 변경 확인
     await tester.tap(find.text('일일스승'));
     await tester.pumpAndSettle();
-    expect(find.text('4. 종목 & 스승 경력/실력'), findsOneWidget);
-    expect(find.text('5. 함께 타며 조언 가능한 포인트 (복수 선택)'), findsOneWidget);
+    expect(find.textContaining('종목 · 스승 경력'), findsOneWidget);
+    expect(find.textContaining('조언 가능한 포인트'), findsOneWidget);
 
     // 조언 포인트 1개 선택 (스크롤 후 탭)
     final goalChip = find.text('낙엽(힐·토) 마스터 돕기');

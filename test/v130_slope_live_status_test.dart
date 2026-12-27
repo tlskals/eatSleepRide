@@ -147,21 +147,22 @@ void main() {
       );
       await tester.pump();
 
-      // 실시간 헤더 & 운영시간 확인
-      expect(find.text('오픈 2/20'), findsOneWidget);
-      expect(find.textContaining('08:30~16:30'), findsOneWidget);
-      expect(find.text('운영중만 (2)'), findsOneWidget);
-      expect(find.text('주간'), findsWidgets);
-      expect(find.text('야간'), findsWidgets);
-      expect(find.text('미운영'), findsWidgets);
-
-      // '운영중만' 칩 토글 시 미운영 슬로프(뉴옐로우) 필터링 확인
-      await tester.tap(find.byKey(const ValueKey('slope_only_open_chip')));
-      await tester.pumpAndSettle();
-
+      // 처음에는 운영 중인 슬로프만 주간/야간 표시와 함께 보임
+      expect(tester.takeException(), isNull);
+      expect(find.text('운영 중 2'), findsOneWidget);
       expect(find.text('옐로우'), findsOneWidget);
       expect(find.text('핑크'), findsOneWidget);
+      expect(find.text('주간'), findsNWidgets(2));
+      expect(find.text('야간'), findsOneWidget);
+      expect(find.text('미운영'), findsNothing);
       expect(find.text('뉴옐로우'), findsNothing);
+
+      // '전체'를 누르면 미운영 슬로프도 보임
+      await tester.tap(find.textContaining('전체 '));
+      await tester.pumpAndSettle();
+      expect(find.text('뉴옐로우'), findsOneWidget);
+      expect(find.text('미운영'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 }
