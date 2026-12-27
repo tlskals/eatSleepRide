@@ -96,6 +96,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
     warn: Color(0xFFF59E0B),
   );
 
+  /// 대화방 내 말풍선: 두 모드 모두 밝은 바탕에 어두운 글자 (라이트: 라임+블랙, 다크: 하늘색+남색)
+  Color get myBubble => _accIsBright ? acc : on;
+  Color get onMyBubble => _accIsBright ? on : acc;
+  bool get _accIsBright => acc.computeLuminance() > on.computeLuminance();
+
   /// 경고·오류 박스 배경과 테두리
   Color get dangerSoft => danger.withValues(alpha: 0.10);
   Color get dangerLine => danger.withValues(alpha: 0.35);
