@@ -1004,6 +1004,11 @@ class _RidePostListViewState extends State<RidePostListView> {
                         await Future.delayed(const Duration(milliseconds: 300));
                       },
                     ),
+                    // 🎉 신청형 이벤트 카드 ('전체' 목록 맨 위, 이벤트 기간에만)
+                    if (widget.includeNewbie)
+                      const SliverToBoxAdapter(
+                        child: MatchApplyCard(padding: EdgeInsets.fromLTRB(14, 12, 14, 0)),
+                      ),
                     if (visiblePosts.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,

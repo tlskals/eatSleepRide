@@ -212,6 +212,36 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- 신청형 이벤트 매칭: 신청서는 본인만 읽고 쓰기 (성별·조건이 있어 다른 사람에게 공개하지 않음) ----------
+    // 날짜별 매칭 결과(results)는 서버만 기록
+    function validMatchApplication() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'nickname', 'gender', 'ageGroup', 'days', 'resorts',
+                               'timeSlot', 'pref', 'flexible', 'rematch', 'createdAt', 'updatedAt'])
+        && d.uid == me()
+        && d.updatedAt == request.time
+        && d.nickname is string && d.nickname.size() > 0 && d.nickname.size() <= 30
+        && d.gender in ['남자', '여자']
+        && d.ageGroup in ['20대', '30대', '40대']
+        && d.pref in ['same', 'opposite', 'any']
+        && d.timeSlot in ['morning', 'afternoon', 'night', 'any']
+        && d.flexible is bool
+        && d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+        && d.get('rematch', []) is list && d.get('rematch', []).size() <= 7
+        && d.resorts is list && d.resorts.size() >= 1 && d.resorts.size() <= 3;
+    }
+
+    match /match_applications/{eventId}/users/{userId} {
+      allow read: if signedIn() && me() == userId;
+      allow create, update: if signedIn() && me() == userId && validMatchApplication();
+      allow delete: if signedIn() && me() == userId;
+
+      match /results/{day} {
+        allow read: if signedIn() && me() == userId;
+        allow write: if false;
+      }
+    }
+
     match /inquiries/{inquiryId} {
       allow create: if request.resource.data.size() <= 20;
       // 운영자 문의함: 운영자 계정만 읽기, 처리 상태만 변경 가능

@@ -737,6 +737,8 @@ async function deleteUserData(uid) {
   const queueDocs = await db.collectionGroup("riders").where("uid", "==", uid).get();
   await deleteInChunks(queueDocs.docs, (b, d) => b.delete(d.ref));
   await db.collection("user_match_status").doc(uid).delete().catch(() => {});
+  const applyEvents = await db.collection("match_applications").listDocuments();
+  for (const ev of applyEvents) await db.recursiveDelete(ev.collection("users").doc(uid)).catch(() => {});
 
   // 11) 신고 기록은 보존하되 내 닉네임은 지움 (운영·분쟁 대응)
   const myReports = await db.collection("reports").where("reporterUid", "==", uid).get();
@@ -933,3 +935,38 @@ if (process.env.FUNCTIONS_EMULATOR === "true") {
     res.json({ total: await flushMatchQueues() });
   });
 }
+
+/**
+ * 🎉 신청형 이벤트 매칭: 매일 21:00, 23:00(재매칭)에 깨어나 설정된 회차일 때만 한 번에 매칭 (match_apply.js)
+ */
+const matchApplyLib = require("./match_apply");
+const matchApply = matchApplyLib.create({ db, FieldValue, Timestamp, logger });
+
+exports.runMatchApply = onSchedule(
+  {
+    schedule: "0 21,23 * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 540,
+    memory: "512MiB",
+    retryCount: 3,
+    maxInstances: 1,
+  },
+  async () => {
+    const event = await matchApply.loadEvent();
+    const round = event ? matchApplyLib.dueRound(event, Date.now()) : -1;
+    if (round < 0) return;
+    await matchApply.runRound(event, round);
+  }
+);
+
+// 신청·취소 때 공개용 인원 수 갱신 (수정은 인원이 그대로라 건너뜀)
+exports.onMatchApplyWritten = functions
+  .region("asia-northeast3")
+  .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com" })
+  .firestore.document("match_applications/{eventId}/users/{uid}")
+  .onWrite(async (change, context) => {
+    if (change.before.exists === change.after.exists) return;
+    await matchApply.updateCount(context.params.eventId);
+  });

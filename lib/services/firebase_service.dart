@@ -1389,6 +1389,7 @@ class AppFirebaseService {
           ability: data['ability'] as String? ?? '',
           message: data['message'] as String? ?? '',
           status: data['status'] as String? ?? 'pending',
+          rejectMessage: data['rejectMessage'] as String? ?? '',
           createdAt: createdAt,
         );
       }).toList();
@@ -1559,9 +1560,12 @@ class AppFirebaseService {
     }
   }
 
+  /// 신청 거절. [message]가 있으면 신청서에 남기고 신청자에게 푸시로 알림
+  /// (신고·차단으로 거절할 때는 message 없이 호출 → 알림을 보내지 않음)
   Future<void> rejectNewbieApplication({
     required String postId,
     required String applicantUid,
+    String message = '',
   }) async {
     await _firestore
         .collection('gatherings')
@@ -1571,8 +1575,30 @@ class AppFirebaseService {
         .update({
       'status': 'rejected',
       'rejectedAt': FieldValue.serverTimestamp(),
+      if (message.isNotEmpty) 'rejectMessage': message,
     });
     await _syncPendingApplicationCount(postId);
+
+    if (message.isEmpty) return;
+    // 🔔 신청자에게 거절 메시지 푸시 알림
+    try {
+      final data = (await _firestore.collection('gatherings').doc(postId).get()).data();
+      final authorUid = data?['authorUid'] as String? ?? '';
+      final postTitle = data?['title'] as String? ?? '뉴비존 모집글';
+      if (applicantUid.isNotEmpty && applicantUid != authorUid) {
+        await _firestore.collection('notifications').add({
+          'type': 'newbie_rejected',
+          'postId': postId,
+          'senderUid': authorUid,
+          'targetUids': [applicantUid],
+          'title': '이번 동행은 함께하지 못하게 됐어요',
+          'body': '[$postTitle] $message',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e) {
+      debugPrint('Firebase rejectNewbieApplication notification error: $e');
+    }
   }
 
   Future<void> toggleJoinRidePost(String postId, String userName) async {
@@ -2218,6 +2244,46 @@ class AppFirebaseService {
     }
   }
 
+  // -------------------------------------------------------------
+  // 🎉 신청형 이벤트 매칭: 신청서 match_applications/{eventId}/users/{uid}
+  //  - 매칭·결과 기록은 서버(functions/match_apply.js)만 수행
+  // -------------------------------------------------------------
+  DocumentReference<Map<String, dynamic>> _matchApplicationRef(String eventId, String uid) =>
+      _firestore.collection('match_applications').doc(eventId).collection('users').doc(uid);
+
+  Future<({Map<String, dynamic>? config, String countEventId, int count})> fetchMatchApplyConfig() async {
+    final col = _firestore.collection('app_config');
+    final docs = await Future.wait([col.doc('match_apply').get(), col.doc('match_apply_count').get()]);
+    Object? plain(Object? v) => v is Timestamp ? v.toDate() : (v is List ? v.map(plain).toList() : v);
+    final config = docs[0].data()?.map((k, v) => MapEntry<String, dynamic>(k, plain(v)));
+    final c = docs[1].data();
+    return (
+      config: config,
+      countEventId: (c?['eventId'] as String?) ?? '',
+      count: (c?['count'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Stream<Map<String, dynamic>?> streamMatchApplication(String eventId, String uid) =>
+      _matchApplicationRef(eventId, uid).snapshots().map((d) => d.data());
+
+  /// 날짜(예: 2026-12-31) → 매칭 결과
+  Stream<Map<String, Map<String, dynamic>>> streamMatchResults(String eventId, String uid) =>
+      _matchApplicationRef(eventId, uid)
+          .collection('results')
+          .snapshots()
+          .map((s) => {for (final d in s.docs) d.id: d.data()});
+
+  Future<void> saveMatchApplication(String eventId, String uid, Map<String, dynamic> data) =>
+      _matchApplicationRef(eventId, uid).set({
+        ...data,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> deleteMatchApplication(String eventId, String uid) =>
+      _matchApplicationRef(eventId, uid).delete();
+
   Future<void> leaveMatchQueue(String resortId, String uid) async {
     try {
       await _firestore
@@ -2714,9 +2780,13 @@ class AppFirebaseService {
     return !(hour >= 3 && hour < 8);
   }
 
-  Stream<List<LiveSnowComment>> streamLiveSnowComments({String? resortId}) {
+  /// 기본은 오늘(새벽 3시 이후) 글만. includePast=true면 최근 7일치 (지난 소식 표시용)
+  Stream<List<LiveSnowComment>> streamLiveSnowComments({String? resortId, bool includePast = false}) {
+    // 오래된 글까지 매번 내려받지 않도록 최근 7일만 조회
+    final from = getDailySnowCommentCutoffTime().subtract(const Duration(days: 7));
     return _firestore
         .collection('live_snow_comments')
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
         .snapshots()
         .map((snapshot) {
       final cutoffTime = getDailySnowCommentCutoffTime();
@@ -2741,7 +2811,7 @@ class AppFirebaseService {
         );
       }).where((comment) {
         // ❄️ 새벽 03:00 이전의 이전 날짜 한줄평은 목록에서 제외 (새벽 03:00 정각 자동 초기화)
-        if (comment.createdAt.isBefore(cutoffTime)) {
+        if (!includePast && comment.createdAt.isBefore(cutoffTime)) {
           return false;
         }
 
@@ -2812,6 +2882,17 @@ class AppFirebaseService {
     }
   }
 
+  /// 내가 남긴 설질 바꾸기 (설질을 바꾸면 시각도 지금으로, 글만 고치면 시각은 그대로)
+  Future<void> updateLiveSnowComment(String id, {String? condition, String? emoji, String? content}) =>
+      _firestore.collection('live_snow_comments').doc(id).update({
+        if (condition != null) ...{
+          'snowCondition': condition,
+          'snowConditionEmoji': emoji ?? '',
+          'createdAt': FieldValue.serverTimestamp(),
+        },
+        if (content != null) 'content': content,
+      });
+
   Future<void> toggleLikeLiveSnowComment(String commentId, String userName) async {
     try {
       final docRef = _firestore.collection('live_snow_comments').doc(commentId);
@@ -2847,6 +2928,15 @@ class AppFirebaseService {
     } catch (e) {
       debugPrint('Firebase deleteRideReview error: $e');
     }
+  }
+
+  /// 오늘 설질 취소: 내가 남긴 것을 한꺼번에 삭제 (하나라도 실패하면 전부 그대로)
+  Future<void> deleteMyLiveSnowComments(List<String> ids) {
+    final batch = _firestore.batch();
+    for (final id in ids) {
+      batch.delete(_firestore.collection('live_snow_comments').doc(id));
+    }
+    return batch.commit();
   }
 
   Future<void> deleteLiveSnowComment(String commentId) async {

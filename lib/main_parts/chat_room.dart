@@ -245,6 +245,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   /// 대화방 내 내 표시 이름 (익명방이면 익명 배정명)
   String _myChatNickname() {
+    // 🎉 이벤트 매칭 방: 이벤트 닉네임(참여자 목록의 내 이름)으로 표시
+    if (widget.post.id.startsWith('event_match_')) {
+      final i = widget.post.participantUids.indexOf(gCurrentUser?.id ?? '');
+      if (i != -1 && i < widget.post.participantNames.length) return widget.post.participantNames[i];
+    }
     if (widget.post.isAnonymous) {
       if (widget.post.isAuthor) {
         return '익명의라이더 A (방장)';

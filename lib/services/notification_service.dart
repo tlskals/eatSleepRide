@@ -119,6 +119,7 @@ class NotificationService {
       case 'free_comment':
         return 'free_detail';
       case 'newbie_application':
+      case 'newbie_rejected':
       case 'base_resort_post':
         return 'post_detail';
       case 'chat_message':

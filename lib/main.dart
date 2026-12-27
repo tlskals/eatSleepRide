@@ -23,6 +23,7 @@ import 'services/webcam_live_service.dart';
 import 'services/app_update_service.dart';
 import 'screens/newbie_zone_screen.dart';
 import 'screens/event_match_screen.dart';
+import 'screens/match_apply_screen.dart';
 import 'screens/free_board_screen.dart';
 import 'screens/chat_room_list_screen.dart';
 import 'screens/operator_message_screen.dart';

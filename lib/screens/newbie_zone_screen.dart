@@ -2098,6 +2098,184 @@ Future<bool> showNewbieApplicationSheet({
 }
 
 // -------------------------------------------------------------
+// 🙏 거절 메시지 선택 시트 (이유 4개 + 직접 입력)
+// -------------------------------------------------------------
+const List<String> kNewbieRejectReasons = [
+  '일정이 바뀌어서 이번에는 같이 타기 어려워졌어요. 죄송해요!',
+  '오늘은 일찍 마무리하고 들어가게 됐어요. 다음에 같이 타요!',
+  '같이 탈 분이 먼저 정해졌어요. 신청해 주셔서 감사해요!',
+  '이번 모집과는 실력이나 스타일이 조금 다른 것 같아요. 다음에 함께해요!',
+];
+
+/// 고른 거절 메시지를 돌려줌 (닫으면 null = 거절하지 않음)
+Future<String?> showNewbieRejectSheet(BuildContext context) {
+  return showModalBottomSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: context.pal.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const _NewbieRejectSheet(),
+  );
+}
+
+class _NewbieRejectSheet extends StatefulWidget {
+  const _NewbieRejectSheet();
+
+  @override
+  State<_NewbieRejectSheet> createState() => _NewbieRejectSheetState();
+}
+
+class _NewbieRejectSheetState extends State<_NewbieRejectSheet> {
+  static final int _customIndex = kNewbieRejectReasons.length;
+
+  final TextEditingController _controller = TextEditingController();
+  int? _selected; // 실수로 보내지 않도록 처음에는 아무것도 고르지 않음
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final selected = _selected;
+    if (selected == null) return;
+    if (selected != _customIndex) {
+      Navigator.pop(context, kNewbieRejectReasons[selected]);
+      return;
+    }
+    final text = _controller.text.trim();
+    final error = text.isEmpty ? '전할 말을 적어주세요.' : ContentFilterService.validate(text);
+    if (error != null) {
+      setState(() => _errorText = error);
+      return;
+    }
+    Navigator.pop(context, text);
+  }
+
+  Widget _buildOption(int index, String label) {
+    final sel = _selected == index;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: sel,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            if (index != _customIndex) FocusScope.of(context).unfocus();
+            setState(() {
+              _selected = index;
+              _errorText = null;
+            });
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: sel ? context.pal.soft2 : context.pal.bg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: sel ? context.pal.acc2 : context.pal.line),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  sel ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  size: 20,
+                  color: sel ? context.pal.acc2 : context.pal.sub,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      height: 1.4,
+                      fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                      color: context.pal.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.of(context).viewInsets.bottom + 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '어떤 말과 함께 거절할까요?',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.pal.text),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '고른 메시지가 신청자에게 알림으로 전달돼요.',
+            style: TextStyle(fontSize: 12, color: context.pal.sub),
+          ),
+          const SizedBox(height: 14),
+          for (var i = 0; i < kNewbieRejectReasons.length; i++) _buildOption(i, kNewbieRejectReasons[i]),
+          _buildOption(_customIndex, '직접 입력하기'),
+          if (_selected == _customIndex)
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 3,
+              maxLength: 100,
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
+              decoration: InputDecoration(
+                hintText: '예: 야간에 너무 추워서 먼저 들어왔어요. 죄송해요!',
+                hintStyle: TextStyle(fontSize: 12.5, color: context.pal.sub),
+                errorText: _errorText,
+                errorMaxLines: 3,
+                filled: true,
+                fillColor: context.pal.bg,
+                contentPadding: const EdgeInsets.all(12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: context.pal.line),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: context.pal.line),
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: context.pal.acc2,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: _selected == null ? null : _submit,
+              child: const Text('거절 메시지 보내기', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------
 // 📋 상세 화면 내 신청서 검토 섹션 (작성자: 수락/거절, 신청자: 내 신청 상태)
 // -------------------------------------------------------------
 class NewbieApplicationsSection extends StatelessWidget {
@@ -2263,6 +2441,32 @@ class NewbieApplicationsSection extends StatelessWidget {
                 '• 내 신청 정보: ${myApp.discipline} · ${myApp.ability}\n• 보낸 메시지: "${myApp.message}"',
                 style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.4),
               ),
+              if (myApp.status == 'rejected' && myApp.rejectMessage.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: context.pal.card,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: context.pal.line),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '작성자가 남긴 말',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.sub),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        myApp.rejectMessage,
+                        style: TextStyle(fontSize: 13, color: context.pal.text, height: 1.4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (isPending) ...[
                 const SizedBox(height: 10),
                 Align(
@@ -2423,6 +2627,13 @@ class NewbieApplicationsSection extends StatelessWidget {
               style: TextStyle(fontSize: 12.5, color: context.pal.text, height: 1.4),
             ),
           ),
+          if (app.status == 'rejected' && app.rejectMessage.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '보낸 거절 메시지: ${app.rejectMessage}',
+              style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.4),
+            ),
+          ],
           if (isPending) ...[
             const SizedBox(height: 10),
             Row(
@@ -2437,16 +2648,26 @@ class NewbieApplicationsSection extends StatelessWidget {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () async {
-                      await AppFirebaseService.instance.rejectNewbieApplication(
-                        postId: post.id,
-                        applicantUid: app.applicantUid,
-                      );
-                      onStateChanged();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('신청을 정중히 거절했습니다.')),
+                      final messenger = ScaffoldMessenger.of(context);
+                      final message = await showNewbieRejectSheet(context);
+                      if (message == null) return;
+                      try {
+                        await AppFirebaseService.instance.rejectNewbieApplication(
+                          postId: post.id,
+                          applicantUid: app.applicantUid,
+                          message: message,
                         );
+                      } catch (e) {
+                        debugPrint('reject application error: $e');
+                        messenger.showSnackBar(
+                          const SnackBar(content: Text('거절하지 못했어요. 신청이 취소됐거나 연결이 불안정할 수 있어요.')),
+                        );
+                        return;
                       }
+                      onStateChanged();
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('거절 메시지를 보냈어요.')),
+                      );
                     },
                     child: const Text('정중히 거절', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                   ),

@@ -593,6 +593,7 @@ class NewbieApplication {
   final String ability;
   final String message;
   final String status; // 'pending' | 'accepted' | 'rejected'
+  final String rejectMessage; // 거절할 때 작성자가 보낸 메시지 (없으면 빈 문자열)
   final DateTime createdAt;
 
   const NewbieApplication({
@@ -603,6 +604,7 @@ class NewbieApplication {
     required this.ability,
     required this.message,
     required this.status,
+    this.rejectMessage = '',
     required this.createdAt,
   });
 }

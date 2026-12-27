@@ -1535,6 +1535,9 @@ class _RandomMatchingViewState extends State<RandomMatchingView>
           // 🎉 이벤트 2인 매칭 진입 카드 (서버 설정 기간에만 노출, 숨김 시 자리 차지 안 함)
           EventMatchEntryCard(resort: _selectedResort),
 
+          // 🎉 신청형 이벤트 매칭 (미리 신청 → 정해진 시각에 한 번에 매칭)
+          const MatchApplyCard(padding: EdgeInsets.only(bottom: 24)),
+
           // 스키장 변경/선택 타이틀
           Row(
             children: [

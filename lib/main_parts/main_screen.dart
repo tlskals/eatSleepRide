@@ -124,6 +124,12 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
 
+    // 0-1) 신청형 매칭 결과(짝을 찾지 못함) ➔ 내 신청 화면
+    if (target.type == 'match_apply_result') {
+      openMatchApplyScreen(context);
+      return;
+    }
+
     // 1) 자유게시판 댓글 알림 ➔ 자유게시판 상세 화면 직행
     if (target.type == 'free_comment') {
       final freePost = await AppFirebaseService.instance.getFreePostById(target.postId);
