@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T14:09:20+09:00",
+  "updatedAt": "2026-12-28T14:39:25+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -149,11 +149,11 @@
     "yongpyong": {
       "status": "ok",
       "sourceUrl": "https://www.yongpyong.co.kr/kor/skiNboard/slope/openStatusBoard.do",
-      "openCount": 9,
+      "openCount": 10,
       "totalCount": 21,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "옐로우",
@@ -181,9 +181,9 @@
         },
         {
           "name": "골드파라다이스",
-          "day": false,
+          "day": true,
           "night": false,
-          "late": false
+          "late": true
         },
         {
           "name": "레인보우파라다이스",
