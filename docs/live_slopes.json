@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T17:00:36+09:00",
+  "updatedAt": "2026-12-28T17:09:44+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -921,7 +921,8 @@
         }
       ],
       "dayHours": "09:00~16:00",
-      "nightHours": "18:00~22:00"
+      "nightHours": "18:00~22:00",
+      "carriedSince": "2026-12-28T17:00:36+09:00"
     },
     "alpensia": {
       "status": "ok",
