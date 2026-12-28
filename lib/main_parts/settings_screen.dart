@@ -393,7 +393,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 Text('포인트 적립 방법', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.pal.text)),
                 const SizedBox(height: 10),
                 _buildPointEarnRow(emoji: '📅', title: '매일 첫 앱 접속 (출석체크)', points: '+10P', desc: '하루 1회 앱 접속 시 자동 적립'),
-                _buildPointEarnRow(emoji: '⚡️', title: '4인 매칭 성공 & 동행', points: '+50P', desc: '초고속 4인 매칭 완료 시 적립'),
                 _buildPointEarnRow(emoji: '🏂', title: '같이타요 모집글 동행 성사', points: '+50P', desc: '모집글 작성 또는 참가 완료 시'),
                 _buildPointEarnRow(emoji: '👤', title: '홈 스키장/프로필 설정', points: '+100P', desc: '최초 가입 및 라이딩 성향 등록 (1회)'),
                 const SizedBox(height: 18),
@@ -994,7 +993,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ElevatedButton(
               onPressed: () async {
                 Navigator.pop(context);
-                await EventMatchSession.instance.cancel();
                 await AppFirebaseService.instance.signOut();
                 for (final p in gRidePosts) {
                   p.isJoined = false;
@@ -1097,7 +1095,6 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     ),
                   ),
                 );
-                await EventMatchSession.instance.cancel();
                 final error = await AppFirebaseService.instance.deleteUserAccount(currentUser.id);
                 if (!mounted) return;
                 Navigator.of(this.context, rootNavigator: true).pop();
@@ -1620,40 +1617,36 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         children: [
           Row(
             children: [
-              // 프로필 아바타 (주종목에 따라 스키/보드 펭귄 자동 반영) + OAuth 뱃지
+              // 프로필 사진 (없으면 주종목에 따라 스키/보드 펭귄)
               Stack(
                 alignment: Alignment.bottomRight,
                 children: [
-                  CircleAvatar(
-                    radius: 30,
-                    backgroundColor: context.pal.acct.withValues(alpha: 0.08),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4.0),
-                      child: Image.asset(
-                        user.disciplineAvatarAsset,
-                        fit: BoxFit.contain,
+                  Semantics(
+                    button: true,
+                    label: '프로필 사진 바꾸기',
+                    child: GestureDetector(
+                      key: const ValueKey('profile_photo_btn'),
+                      onTap: _isPhotoSaving ? null : _showProfilePhotoSheet,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          ProfileAvatar(photoUrl: user.photoUrl, discipline: user.preferredDiscipline, size: 64),
+                          if (_isPhotoSaving) const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                        ],
                       ),
                     ),
                   ),
-                  Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: user.providerColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                    ),
-                    child: Center(
-                      child: Text(
-                        user.provider == SocialAuthProvider.kakao
-                            ? 'K'
-                            : (user.provider == SocialAuthProvider.google ? 'G' : ''),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: user.providerTextColor,
-                        ),
+                  // 눌러서 사진을 바꿀 수 있다는 표시 (로그인 방식은 오른쪽 글자로 나옴)
+                  IgnorePointer(
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: context.pal.acc,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: context.pal.card, width: 2),
                       ),
+                      child: Icon(Icons.photo_camera_rounded, size: 12, color: context.pal.on),
                     ),
                   ),
                 ],
@@ -1712,11 +1705,126 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               _buildMiniInfo('홈 스키장', user.homeResort),
               _buildMiniInfo('주 종목', user.preferredDiscipline),
               _buildMiniInfo('라이딩 레벨', user.level),
+              _buildMiniInfo('연령대', user.ageGroup),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Divider(height: 1),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('라이딩 정보 공개', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.pal.text)),
+                    const SizedBox(height: 2),
+                    Text(
+                      user.profilePublic
+                          ? '대화방에서 내 사진을 누르면 위 정보가 보여요'
+                          : '대화방에서 내 정보가 비공개로 보여요 (사진은 보여요)',
+                      style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const ValueKey('profile_public_switch'),
+                value: user.profilePublic,
+                onChanged: (v) async {
+                  // 저장 함수가 값을 바로 바꾸고, 실패하면 되돌림
+                  final saving = AppFirebaseService.instance.updateProfileCard(isPublic: v);
+                  setState(() {});
+                  final ok = await saving;
+                  if (!mounted) return;
+                  setState(() {});
+                  if (!ok) _showProfileSaveError();
+                },
+              ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  bool _isPhotoSaving = false;
+
+  void _showProfileSaveError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('저장하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.')),
+    );
+  }
+
+  Future<void> _showProfilePhotoSheet() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: context.pal.card,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('앨범에서 고르기'),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('사진 찍기'),
+              onTap: () => Navigator.pop(ctx, 'camera'),
+            ),
+            if (gCurrentUser?.photoUrl != null)
+              ListTile(
+                leading: Icon(Icons.delete_outline_rounded, color: ctx.pal.danger),
+                title: Text('기본 이미지로 바꾸기', style: TextStyle(color: ctx.pal.danger)),
+                onTap: () => Navigator.pop(ctx, 'remove'),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Text(
+                '닉네임으로 대화하는 방에서만 보이고, 익명방·매칭방에서는 보이지 않아요.',
+                style: TextStyle(fontSize: 12, color: ctx.pal.sub),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+
+    Uint8List? bytes;
+    if (choice != 'remove') {
+      try {
+        final picked = await ImagePicker().pickImage(
+          source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 800,
+          maxHeight: 800,
+          imageQuality: 85,
+        );
+        bytes = await picked?.readAsBytes();
+      } catch (e) {
+        debugPrint('프로필 사진 선택 실패: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('사진을 불러오지 못했어요. 사진·카메라 권한을 확인해 주세요.')),
+          );
+        }
+        return;
+      }
+      if (bytes == null || !mounted) return;
+    }
+
+    setState(() => _isPhotoSaving = true);
+    final service = AppFirebaseService.instance;
+    final url = bytes == null ? null : await service.uploadProfilePhoto(bytes);
+    final ok = bytes == null
+        ? await service.updateProfileCard(clearPhoto: true)
+        : (url != null && await service.updateProfileCard(photoUrl: url));
+    if (!mounted) return;
+    setState(() => _isPhotoSaving = false);
+    if (!ok) _showProfileSaveError();
   }
 
   Widget _buildMiniInfo(String label, String value) {
@@ -2003,7 +2111,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           SwitchListTile(
             secondary: const Icon(Icons.eco_rounded, color: Color(0xFF059669)),
             title: const Text('뉴비존 · 동행 매칭 알림', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-            subtitle: Text('뉴비존 신청·수락, 동행 참가 및 4인 매칭 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
+            subtitle: Text('뉴비존 신청·수락, 동행 참가 및 매칭 알림', style: TextStyle(fontSize: 11.5, color: context.pal.sub)),
             value: _matchNotification,
             onChanged: (val) => _persistNotificationSetting(
               label: '뉴비존 · 동행 매칭 알림',
@@ -2282,7 +2390,8 @@ void showAppPrivacyDialog(BuildContext context) {
           child: Text(
             '같이타요(Eat Sleep Ride)는 이용자의 소중한 개인정보를 보호하며, 관련 법령 및 Apple 개인정보 보호 가이드라인을 철저히 준수합니다.\n\n'
             '1. 수집 항목 및 방법\n'
-            '• 소셜 인증(카카오, Apple, Google)을 통한 고유 식별자(UID), 이메일, 닉네임만 수집하며 주민번호, 실명, 전화번호는 수집하지 않습니다.\n\n'
+            '• 소셜 인증(카카오, Apple, Google)을 통한 고유 식별자(UID), 이메일, 닉네임을 수집하며 주민번호, 실명, 전화번호는 수집하지 않습니다.\n'
+            '• 이용자가 직접 등록한 프로필 사진(선택), 홈 스키장, 주 종목, 라이딩 레벨, 연령대. 대화방 상대에게 보이며, 설정에서 라이딩 정보를 비공개로 바꿀 수 있습니다.\n\n'
             '2. 이용 목적\n'
             '• 회원 식별, 스키장 동행 매칭 및 실시간 단체 채팅 서비스 제공, 푸시 알림 발송.\n\n'
             '3. 인앱 회원탈퇴 및 즉시 영구 파기 (가이드라인 5.1.1(v))\n'

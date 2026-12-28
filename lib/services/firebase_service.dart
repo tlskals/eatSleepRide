@@ -389,8 +389,10 @@ class AppFirebaseService {
   Future<UserProfile?> fetchUserProfile(String uid) async {
     try {
       final docSnapshot = await _firestore.collection('users').doc(uid).get().timeout(const Duration(seconds: 4));
+      if (!docSnapshot.exists) _profileSyncedUid = uid; // 새 회원: 서버에 확인할 옛 설정이 없음
       if (docSnapshot.exists && docSnapshot.data() != null) {
         final data = docSnapshot.data()!;
+        _profileSyncedUid = uid;
         return UserProfile(
           id: uid,
           provider: SocialAuthProvider.values.firstWhere(
@@ -403,6 +405,8 @@ class AppFirebaseService {
           homeResort: data['homeResort'] ?? '비발디파크',
           level: data['level'] ?? '초중급',
           ageGroup: data['ageGroup'] ?? '20대',
+          photoUrl: data['photoUrl'] as String?,
+          profilePublic: data['profilePublic'] != false,
           joinedAt: (data['joinedAt'] is Timestamp)
               ? (data['joinedAt'] as Timestamp).toDate()
               : DateTime.now(),
@@ -438,34 +442,6 @@ class AppFirebaseService {
       debugPrint('Error fetching user profile for $uid: $e');
     }
     return null;
-  }
-
-  Future<void> _syncSkipCooldownFromUserDoc(Map<String, dynamic> data, String uid) async {
-    try {
-      if (data['partySkipCooldownUntil'] is Timestamp) {
-        final serverUntil = (data['partySkipCooldownUntil'] as Timestamp).toDate();
-        if (serverUntil.isAfter(DateTime.now())) {
-          if (gPartySkipCooldownUntil == null || serverUntil.isAfter(gPartySkipCooldownUntil!)) {
-            gPartySkipCooldownUntil = serverUntil;
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setInt('party_skip_cooldown_until_ms', serverUntil.millisecondsSinceEpoch);
-            await prefs.setInt('party_skip_cooldown_until_$uid', serverUntil.millisecondsSinceEpoch);
-          }
-        }
-      }
-    } catch (_) {}
-  }
-
-  Future<void> savePartySkipCooldown(String uid, DateTime until) async {
-    if (uid.isEmpty) return;
-    try {
-      await _firestore.collection('users').doc(uid).set(
-        {'partySkipCooldownUntil': Timestamp.fromDate(until)},
-        SetOptions(merge: true),
-      );
-    } catch (e) {
-      debugPrint('savePartySkipCooldown error: $e');
-    }
   }
 
   // -------------------------------------------------------------
@@ -542,6 +518,9 @@ class AppFirebaseService {
           gCurrentUser!.preferredDiscipline = data['preferredDiscipline'] ?? gCurrentUser!.preferredDiscipline;
           gCurrentUser!.level = data['level'] ?? gCurrentUser!.level;
           gCurrentUser!.ageGroup = data['ageGroup'] ?? gCurrentUser!.ageGroup;
+          gCurrentUser!.photoUrl = data['photoUrl'] as String?;
+          gCurrentUser!.profilePublic = data['profilePublic'] != false;
+          _profileSyncedUid = uid;
           gCurrentUser!.sanctionCount = data['sanctionCount'] ?? gCurrentUser!.sanctionCount;
           gCurrentUser!.sanctionUntil = (data['sanctionUntil'] is Timestamp)
               ? (data['sanctionUntil'] as Timestamp).toDate()
@@ -573,10 +552,10 @@ class AppFirebaseService {
             gCurrentUser!.eventNotification = data['eventNotification'] != false;
           }
           // 로컬 캐시도 갱신
-          await _syncSkipCooldownFromUserDoc(data, uid);
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('saved_user_profile_json', jsonEncode(gCurrentUser!.toJson()));
           notifyCurrentUserChanged();
+          unawaited(_publishProfileCardIfChanged(gCurrentUser!));
         }
       }
     } catch (_) {}
@@ -594,6 +573,9 @@ class AppFirebaseService {
           gCurrentUser!.preferredDiscipline = data['preferredDiscipline'] ?? gCurrentUser!.preferredDiscipline;
           gCurrentUser!.level = data['level'] ?? gCurrentUser!.level;
           gCurrentUser!.ageGroup = data['ageGroup'] ?? gCurrentUser!.ageGroup;
+          gCurrentUser!.photoUrl = data['photoUrl'] as String?;
+          gCurrentUser!.profilePublic = data['profilePublic'] != false;
+          _profileSyncedUid = uid;
           gCurrentUser!.sanctionCount = data['sanctionCount'] ?? gCurrentUser!.sanctionCount;
           gCurrentUser!.sanctionUntil = (data['sanctionUntil'] is Timestamp)
               ? (data['sanctionUntil'] as Timestamp).toDate()
@@ -625,7 +607,6 @@ class AppFirebaseService {
             gCurrentUser!.eventNotification = data['eventNotification'] != false;
           }
 
-          await _syncSkipCooldownFromUserDoc(data, uid);
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('saved_user_profile_json', jsonEncode(gCurrentUser!.toJson()));
           notifyCurrentUserChanged();
@@ -703,8 +684,96 @@ class AppFirebaseService {
 
       await _firestore.collection('users').doc(uid).set(data, SetOptions(merge: true));
       notifyCurrentUserChanged();
+      unawaited(_publishProfileCardIfChanged(profile));
     } catch (e) {
       debugPrint('Firebase saveUserProfile error: $e');
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 👤 대화방에 보이는 프로필 (public_profiles/{uid})
+  // -------------------------------------------------------------
+  /// 서버의 공개 설정을 확인한 회원. 확인 전에는 올리지 않음
+  /// (다른 기기에서 비공개로 바꿨는데 이 기기의 옛 값으로 다시 공개되는 일을 막음)
+  String? _profileSyncedUid;
+  String? _publishedProfileCard;
+
+  Future<void> _publishProfileCard(UserProfile profile) async {
+    final map = PublicProfile.of(profile).toMap();
+    await _firestore
+        .collection('public_profiles')
+        .doc(profile.id)
+        .set({...map, 'updatedAt': FieldValue.serverTimestamp()})
+        .timeout(const Duration(seconds: 12));
+    _publishedProfileCard = '${profile.id}${jsonEncode(map)}';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('published_profile_card', _publishedProfileCard!);
+  }
+
+  Future<void> _publishProfileCardIfChanged(UserProfile profile) async {
+    if (profile.id.isEmpty || _profileSyncedUid != profile.id) return;
+    try {
+      _publishedProfileCard ??= (await SharedPreferences.getInstance()).getString('published_profile_card');
+      if (_publishedProfileCard == '${profile.id}${jsonEncode(PublicProfile.of(profile).toMap())}') return;
+      await _publishProfileCard(profile);
+    } catch (e) {
+      debugPrint('공개 프로필 저장 실패: $e');
+    }
+  }
+
+  /// 사진·공개 여부 변경. 대화방에 보이는 정보까지 서버에 저장된 뒤에만 true
+  Future<bool> updateProfileCard({String? photoUrl, bool clearPhoto = false, bool? isPublic}) async {
+    final user = gCurrentUser;
+    if (user == null || user.id.isEmpty) return false;
+    final oldPhoto = user.photoUrl, oldPublic = user.profilePublic;
+    user.photoUrl = clearPhoto ? null : (photoUrl ?? oldPhoto);
+    user.profilePublic = isPublic ?? oldPublic;
+    try {
+      await _publishProfileCard(user);
+      await _firestore.collection('users').doc(user.id).set(
+        {'photoUrl': user.photoUrl, 'profilePublic': user.profilePublic},
+        SetOptions(merge: true),
+      ).timeout(const Duration(seconds: 12));
+      _profileSyncedUid = user.id;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('saved_user_profile_json', jsonEncode(user.toJson()));
+      notifyCurrentUserChanged();
+      if (oldPhoto != null && oldPhoto != user.photoUrl) {
+        unawaited(_storage.refFromURL(oldPhoto).delete().catchError((Object e) => debugPrint('이전 프로필 사진 삭제 실패: $e')));
+      }
+      return true;
+    } catch (e) {
+      debugPrint('프로필 저장 실패: $e');
+      user.photoUrl = oldPhoto;
+      user.profilePublic = oldPublic;
+      return false;
+    }
+  }
+
+  Future<String?> uploadProfilePhoto(Uint8List bytes) async {
+    final uid = gCurrentUser?.id ?? '';
+    if (uid.isEmpty) return null;
+    try {
+      final task = await _storage
+          .ref()
+          .child('profile_photos/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg')
+          .putData(bytes, SettableMetadata(contentType: 'image/jpeg'))
+          .timeout(const Duration(seconds: 40));
+      return await task.ref.getDownloadURL();
+    } catch (e) {
+      debugPrint('프로필 사진 업로드 실패: $e');
+      return null;
+    }
+  }
+
+  /// 대화 상대의 공개 프로필 (등록된 것이 없거나 읽지 못하면 null)
+  Future<PublicProfile?> fetchPublicProfile(String uid) async {
+    try {
+      final data = (await _firestore.collection('public_profiles').doc(uid).get()).data();
+      return data == null ? null : PublicProfile.fromMap(data);
+    } catch (e) {
+      debugPrint('공개 프로필 조회 실패: $e');
+      return null;
     }
   }
 
@@ -1002,6 +1071,7 @@ class AppFirebaseService {
           growthGoal: data['growthGoal'] as String? ?? '',
           targetDate: targetDate,
           pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+          requiresApproval: gatheringRequiresApproval(data),
           lastMessageText: data['lastMessageText'] as String?,
           lastMessageSender: data['lastMessageSender'] as String?,
           lastMessageAt: lastMessageAt,
@@ -1083,6 +1153,7 @@ class AppFirebaseService {
           growthGoal: data['growthGoal'] as String? ?? '',
           targetDate: targetDate,
           pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+          requiresApproval: gatheringRequiresApproval(data),
           lastMessageText: data['lastMessageText'] as String?,
           lastMessageSender: data['lastMessageSender'] as String?,
           lastMessageAt: lastMessageAt,
@@ -1165,6 +1236,7 @@ class AppFirebaseService {
         growthGoal: data['growthGoal'] as String? ?? '',
         targetDate: targetDate,
         pendingApplicationCount: (data['pendingApplicationCount'] as num?)?.toInt() ?? 0,
+        requiresApproval: gatheringRequiresApproval(data),
         lastMessageText: data['lastMessageText'] as String?,
         lastMessageSender: data['lastMessageSender'] as String?,
         lastMessageAt: lastMessageAt,
@@ -1305,6 +1377,7 @@ class AppFirebaseService {
         'growthGoal': post.growthGoal,
         'targetDate': post.targetDate != null ? Timestamp.fromDate(post.targetDate!) : null,
         'pendingApplicationCount': 0,
+        'requiresApproval': post.requiresApproval,
       };
 
       DocumentReference docRef;
@@ -1390,6 +1463,7 @@ class AppFirebaseService {
           message: data['message'] as String? ?? '',
           status: data['status'] as String? ?? 'pending',
           rejectMessage: data['rejectMessage'] as String? ?? '',
+          reapplied: data['reapplied'] == true,
           createdAt: createdAt,
         );
       }).toList();
@@ -1414,7 +1488,8 @@ class AppFirebaseService {
     }
   }
 
-  Future<void> submitNewbieApplication({
+  /// 신청서 보내기. 거절된 뒤에는 한 번만 다시 보낼 수 있고, 이미 썼으면 false
+  Future<bool> submitNewbieApplication({
     required String postId,
     required String applicantUid,
     required String applicantName,
@@ -1428,6 +1503,9 @@ class AppFirebaseService {
         .collection('applications')
         .doc(applicantUid);
 
+    final reapplied = NewbieApplication.nextReapplied((await appRef.get()).data());
+    if (reapplied == null) return false;
+
     await appRef.set({
       'applicantUid': applicantUid,
       'applicantName': applicantName,
@@ -1435,6 +1513,7 @@ class AppFirebaseService {
       'ability': ability,
       'message': message,
       'status': 'pending',
+      if (reapplied) 'reapplied': true,
       'createdAt': FieldValue.serverTimestamp(),
     });
 
@@ -1445,14 +1524,14 @@ class AppFirebaseService {
       final postDoc = await _firestore.collection('gatherings').doc(postId).get();
       final postData = postDoc.data();
       final authorUid = postData?['authorUid'] as String? ?? '';
-      final postTitle = postData?['title'] as String? ?? '뉴비존 모집글';
+      final postTitle = postData?['title'] as String? ?? '모집글';
       if (authorUid.isNotEmpty && authorUid != applicantUid) {
         await _firestore.collection('notifications').add({
           'type': 'newbie_application',
           'postId': postId,
           'senderUid': applicantUid,
           'targetUids': [authorUid],
-          'title': '🌱 새 뉴비존 참여 신청서가 도착했어요!',
+          'title': reapplied ? '🌱 참여 신청서가 다시 도착했어요!' : '🌱 새 참여 신청서가 도착했어요!',
           'body': '[$postTitle] $discipline · $ability — 신청서를 확인하고 수락 여부를 선택해 주세요.',
           'createdAt': FieldValue.serverTimestamp(),
         });
@@ -1460,18 +1539,24 @@ class AppFirebaseService {
     } catch (e) {
       debugPrint('Firebase submitNewbieApplication notification error: $e');
     }
+    return true;
   }
 
   Future<void> cancelNewbieApplication({
     required String postId,
     required String applicantUid,
   }) async {
-    await _firestore
+    final appRef = _firestore
         .collection('gatherings')
         .doc(postId)
         .collection('applications')
-        .doc(applicantUid)
-        .delete();
+        .doc(applicantUid);
+    // 재신청을 쓴 신청서는 지우지 않고 취소로만 표시 (지우면 재신청 횟수가 처음으로 돌아감)
+    if ((await appRef.get()).data()?['reapplied'] == true) {
+      await appRef.update({'status': 'canceled'});
+    } else {
+      await appRef.delete();
+    }
     await _syncPendingApplicationCount(postId);
   }
 
@@ -1537,14 +1622,14 @@ class AppFirebaseService {
       // 🔔 수락된 신청자에게 실시간 FCM 푸시 알림 발송
       try {
         final authorUid = data['authorUid'] as String? ?? '';
-        final postTitle = data['title'] as String? ?? '뉴비존 동행';
+        final postTitle = data['title'] as String? ?? '모집글';
         if (app.applicantUid.isNotEmpty && app.applicantUid != authorUid) {
           await _firestore.collection('notifications').add({
             'type': 'newbie_accepted',
             'postId': postId,
             'senderUid': authorUid,
             'targetUids': [app.applicantUid],
-            'title': '🎉 뉴비존 참여 신청이 수락되었습니다!',
+            'title': '🎉 참여 신청이 수락되었습니다!',
             'body': '[$postTitle] 전용 대화방이 열렸어요. 만남 위치와 착장을 조율해보세요!',
             'createdAt': FieldValue.serverTimestamp(),
           });
@@ -1584,7 +1669,7 @@ class AppFirebaseService {
     try {
       final data = (await _firestore.collection('gatherings').doc(postId).get()).data();
       final authorUid = data?['authorUid'] as String? ?? '';
-      final postTitle = data?['title'] as String? ?? '뉴비존 모집글';
+      final postTitle = data?['title'] as String? ?? '모집글';
       if (applicantUid.isNotEmpty && applicantUid != authorUid) {
         await _firestore.collection('notifications').add({
           'type': 'newbie_rejected',
@@ -1645,8 +1730,8 @@ class AppFirebaseService {
           'isSystem': true,
         });
         await docRef.update(updateData);
-        // 🌱 뉴비존 승인제 글에서 퇴장한 경우 신청서 상태도 'left'로 정리
-        if ((data['isNewbiePost'] as bool? ?? false) && myUid.isNotEmpty) {
+        // 🌱 신청서로 들어온 방에서 퇴장한 경우 신청서 상태도 'left'로 정리
+        if (!isRandom && myUid.isNotEmpty) {
           try {
             final appDoc = await docRef.collection('applications').doc(myUid).get();
             if (appDoc.exists) {
@@ -1659,588 +1744,40 @@ class AppFirebaseService {
         }
       } else {
         // 새로 참여
-        if (participants.length < maxMembers + 1) {
-          participants.add(userName);
-          if (myUid.isNotEmpty && !participantUids.contains(myUid)) {
-            participantUids.add(myUid);
+        final appRef = myUid.isEmpty ? null : docRef.collection('applications').doc(myUid);
+        final appStatus = (await appRef?.get())?.data()?['status'] as String?;
+        final blocked = directJoinBlockReason(data, appStatus);
+        if (blocked != null) throw RideJoinException(blocked);
+        if (participants.length >= maxMembers + 1) throw const RideJoinException('모집 정원이 마감되었습니다.');
+        participants.add(userName);
+        if (myUid.isNotEmpty && !participantUids.contains(myUid)) {
+          participantUids.add(myUid);
+        }
+        await docRef.update({
+          'participantNames': participants,
+          'participantUids': participantUids,
+          'currentMembers': participants.length,
+        });
+        await docRef.collection('messages').add({
+          'sender': '시스템',
+          'text': '🏂 [$userName]님이 슬로프 동행에 참여했습니다! 반갑게 인사해주세요.',
+          'time': FieldValue.serverTimestamp(),
+          'isMe': false,
+          'isSystem': true,
+        });
+        // 승인제일 때 보낸 신청서가 대기 중이었다면 정리 (방장에게 대기로 남지 않게)
+        if (appStatus == 'pending') {
+          try {
+            await appRef!.update({'status': 'accepted', 'acceptedAt': FieldValue.serverTimestamp()});
+            await _syncPendingApplicationCount(postId);
+          } catch (e) {
+            debugPrint('Firebase toggleJoinRidePost application cleanup error: $e');
           }
-          await docRef.update({
-            'participantNames': participants,
-            'participantUids': participantUids,
-            'currentMembers': participants.length,
-          });
-          await docRef.collection('messages').add({
-            'sender': '시스템',
-            'text': '🏂 [$userName]님이 슬로프 동행에 참여했습니다! 반갑게 인사해주세요.',
-            'time': FieldValue.serverTimestamp(),
-            'isMe': false,
-            'isSystem': true,
-          });
         }
       }
     } catch (e) {
       debugPrint('Firebase toggleJoinRidePost error: $e');
       rethrow;
-    }
-  }
-
-  Future<void> leaveRidePost(String postId, String userId) async {
-    try {
-      final docRef = _firestore.collection('gatherings').doc(postId);
-      final doc = await docRef.get();
-      if (!doc.exists) return;
-      final data = doc.data()!;
-      List<String> participants = List<String>.from(data['participantNames'] ?? []);
-      List<String> participantUids = List<String>.from(data['participantUids'] ?? []);
-      final uidIdx = participantUids.indexOf(userId);
-      if (uidIdx != -1) {
-        participantUids.removeAt(uidIdx);
-        if (uidIdx < participants.length) {
-          participants.removeAt(uidIdx);
-        }
-      }
-      final updateData = <String, dynamic>{
-        'participantNames': participants,
-        'participantUids': participantUids,
-        'currentMembers': participants.length,
-      };
-      if (data['authorUid'] == userId && participantUids.isNotEmpty) {
-        updateData['authorUid'] = participantUids.first;
-        updateData['authorName'] = participants.isNotEmpty ? participants.first : '익명';
-      }
-      await docRef.update(updateData);
-    } catch (e) {
-      debugPrint('leaveRidePost error: $e');
-    }
-  }
-
-  // -------------------------------------------------------------
-  // ⚡ 4인 실시간 랜덤 매칭 큐 (`random_match_queues/{resortId}/riders`)
-  // -------------------------------------------------------------
-  Stream<List<Map<String, dynamic>>> streamMatchQueue(String resortId) {
-    return _firestore
-        .collection('random_match_queues')
-        .doc(resortId)
-        .collection('riders')
-        .orderBy('joinedAt', descending: false)
-        .snapshots()
-        .map((snapshot) {
-      final now = DateTime.now();
-      return snapshot.docs
-          .map((d) => {'id': d.id, ...d.data()})
-          .where((r) {
-            final joinedAt = (r['joinedAt'] as Timestamp?)?.toDate();
-            if (joinedAt == null) return true;
-            // 15분 이상 지난 방치 세션은 대기열에서 자동 제외
-            return now.difference(joinedAt).inMinutes < 15;
-          })
-          .toList();
-    });
-  }
-
-  /// 내 매칭 상태를 서버에서 한 번 읽기 (기기 캐시 사용 안 함)
-  Future<Map<String, dynamic>?> fetchUserMatchStatus(String uid) async {
-    final doc = await _firestore
-        .collection('user_match_status')
-        .doc(uid)
-        .get(const GetOptions(source: Source.server))
-        .timeout(const Duration(seconds: 10));
-    return doc.data();
-  }
-
-  Stream<Map<String, dynamic>?> streamUserMatchStatus(String uid) {
-    return _firestore
-        .collection('user_match_status')
-        .doc(uid)
-        .snapshots()
-        .map((doc) => doc.data());
-  }
-
-  Future<void> requestRandomMatchRefill(String postId, bool enabled) async {
-    try {
-      await _firestore.collection('gatherings').doc(postId).update({
-        'needsRefill': enabled,
-      });
-      if (enabled) {
-        await _firestore.collection('gatherings').doc(postId).collection('messages').add({
-          'sender': '시스템',
-          'text': '⚡ [실시간 충원 요청] 빈자리 충원 대기열에 등록되었습니다. 새로운 라이더가 매칭을 시작하면 자동으로 방에 합류합니다.',
-          'time': FieldValue.serverTimestamp(),
-          'isMe': false,
-          'isSystem': true,
-        });
-      }
-    } catch (e) {
-      debugPrint('requestRandomMatchRefill error: $e');
-    }
-  }
-
-  bool _areRidersCompatible(Map<String, dynamic> a, Map<String, dynamic> b) {
-    // 1. a의 필터 조건이 b에게 부합하는가?
-    final aFilterDisc = (a['filterDiscipline'] as String?) ?? '상관없음';
-    final bDisc = (b['discipline'] as String?) ?? '';
-    if (aFilterDisc != '상관없음') {
-      if (aFilterDisc == '스키' && !bDisc.contains('스키')) return false;
-      if (aFilterDisc == '보드' && !bDisc.contains('보드')) return false;
-    }
-
-    final aFilterLevels = List<String>.from(a['filterLevels'] ?? ['상관없음']);
-    final bLevel = (b['level'] as String?) ?? '중급';
-    if (!aFilterLevels.contains('상관없음') && !aFilterLevels.contains(bLevel)) {
-      return false;
-    }
-
-    final aFilterStyles = List<String>.from(a['filterStyles'] ?? ['상관없음']);
-    final bStyle = (b['style'] as String?) ?? '';
-    if (!aFilterStyles.contains('상관없음') && bStyle.isNotEmpty && !aFilterStyles.contains(bStyle)) {
-      return false;
-    }
-
-    final aFilterAges = List<String>.from(a['filterAgeGroups'] ?? ['상관없음']);
-    final bAge = (b['ageGroup'] as String?) ?? '20대';
-    if (!aFilterAges.contains('상관없음') && !aFilterAges.contains(bAge)) {
-      return false;
-    }
-
-    // 2. b의 필터 조건이 a에게 부합하는가?
-    final bFilterDisc = (b['filterDiscipline'] as String?) ?? '상관없음';
-    final aDisc = (a['discipline'] as String?) ?? '';
-    if (bFilterDisc != '상관없음') {
-      if (bFilterDisc == '스키' && !aDisc.contains('스키')) return false;
-      if (bFilterDisc == '보드' && !aDisc.contains('보드')) return false;
-    }
-
-    final bFilterLevels = List<String>.from(b['filterLevels'] ?? ['상관없음']);
-    final aLevel = (a['level'] as String?) ?? '중급';
-    if (!bFilterLevels.contains('상관없음') && !bFilterLevels.contains(aLevel)) {
-      return false;
-    }
-
-    final bFilterStyles = List<String>.from(b['filterStyles'] ?? ['상관없음']);
-    final aStyle = (a['style'] as String?) ?? '';
-    if (!bFilterStyles.contains('상관없음') && aStyle.isNotEmpty && !bFilterStyles.contains(aStyle)) {
-      return false;
-    }
-
-    final bFilterAges = List<String>.from(b['filterAgeGroups'] ?? ['상관없음']);
-    final aAge = (a['ageGroup'] as String?) ?? '20대';
-    if (!bFilterAges.contains('상관없음') && !bFilterAges.contains(aAge)) {
-      return false;
-    }
-
-    return true;
-  }
-
-  Future<void> joinMatchQueue({
-    required String resortId,
-    required String resortName,
-    required String shortName,
-    required String uid,
-    required String nickname,
-    String discipline = '스노보드',
-    String style = '자유 라이딩',
-    String level = '중급',
-    String ageGroup = '20대',
-    bool isCustomMatch = false,
-    String filterDiscipline = '상관없음',
-    List<String> filterStyles = const ['상관없음'],
-    List<String> filterLevels = const ['상관없음'],
-    List<String> filterAgeGroups = const ['상관없음'],
-  }) async {
-    try {
-      // 0-0. ⚡️ 15분 이상 경과한 유령 대기자(비정상 종료 등) 자동 정리
-      try {
-        final existingQueue = await _firestore
-            .collection('random_match_queues')
-            .doc(resortId)
-            .collection('riders')
-            .get();
-        final now = DateTime.now();
-        for (final doc in existingQueue.docs) {
-          final joined = (doc.data()['joinedAt'] as Timestamp?)?.toDate();
-          if (joined != null && now.difference(joined).inMinutes >= 15) {
-            await doc.reference.delete();
-          }
-        }
-      } catch (e) {
-        debugPrint('stale queue cleanup error: $e');
-      }
-      // 0. ⚡️ 충원을 기다리는 기존 4인 매칭 방이 있는지 먼저 확인 (빈자리 우선 배정)
-      final refillSnap = await _firestore
-          .collection('gatherings')
-          .where('resortName', isEqualTo: resortName)
-          .where('needsRefill', isEqualTo: true)
-          .where('isBlinded', isEqualTo: false)
-          .limit(1)
-          .get();
-
-      if (refillSnap.docs.isNotEmpty) {
-        final targetDoc = refillSnap.docs.first;
-        final targetData = targetDoc.data();
-        final currentParticipants = List<String>.from(targetData['participantNames'] ?? []);
-        final currentUids = List<String>.from(targetData['participantUids'] ?? []);
-        final isRoomCustom = targetData['isCustomMatch'] as bool? ?? false;
-        final roomAgeFilters = List<String>.from(targetData['matchFilterAgeGroups'] ?? []);
-
-        bool canRefill = true;
-        if (isRoomCustom && roomAgeFilters.isNotEmpty && !roomAgeFilters.contains('상관없음')) {
-          if (!roomAgeFilters.contains(ageGroup)) {
-            canRefill = false;
-          }
-        }
-        if (isCustomMatch && filterAgeGroups.isNotEmpty && !filterAgeGroups.contains('상관없음')) {
-          if (!isRoomCustom) canRefill = false;
-        }
-
-        if (canRefill && !currentUids.contains(uid)) {
-          currentParticipants.add(nickname);
-          currentUids.add(uid);
-          final newCount = currentParticipants.length;
-          final isFullNow = newCount >= 4;
-
-          await targetDoc.reference.update({
-            'participantNames': currentParticipants,
-            'participantUids': currentUids,
-            'currentMembers': newCount,
-            'needsRefill': !isFullNow,
-          });
-
-          await targetDoc.reference.collection('messages').add({
-            'sender': '시스템',
-            'text': '🎉 [실시간 충원 완료] 새로운 슬로프 메이트 [$nickname]님이 합류하셨습니다! 다시 4인이 완성되었습니다 ⛷️🏂',
-            'time': FieldValue.serverTimestamp(),
-            'isMe': false,
-            'isSystem': true,
-          });
-
-          await _firestore.collection('user_match_status').doc(uid).set({
-            'status': 'matched',
-            'matchedPostId': targetDoc.id,
-            'matchedAt': FieldValue.serverTimestamp(),
-          });
-
-          NotificationService.instance.notifyRider(
-            senderNickname: '시스템',
-            targetAuthorName: targetData['authorName'] ?? '익명',
-            targetParticipants: currentParticipants,
-            targetUids: currentUids,
-            title: '⚡️ 슬로프 메이트 충원 완료!',
-            body: '[$shortName] 새로운 메이트가 합류하여 4인이 완성되었습니다!',
-            type: 'random_match_refill',
-            postId: targetDoc.id,
-          );
-          return;
-        }
-      }
-
-      // 1. 유저 매칭 상태 초기화
-      await _firestore.collection('user_match_status').doc(uid).set({
-        'status': 'waiting',
-        'resortId': resortId,
-        'matchedPostId': null,
-        'joinedAt': FieldValue.serverTimestamp(),
-      });
-
-      // 2. 해당 스키장 큐에 등록
-      final riderRef = _firestore
-          .collection('random_match_queues')
-          .doc(resortId)
-          .collection('riders')
-          .doc(uid);
-
-      await riderRef.set({
-        'uid': uid,
-        'nickname': nickname,
-        'discipline': discipline,
-        'style': style,
-        'level': level,
-        'ageGroup': ageGroup,
-        'isCustomMatch': isCustomMatch,
-        'filterDiscipline': filterDiscipline,
-        'filterStyles': filterStyles,
-        'filterLevels': filterLevels,
-        'filterAgeGroups': filterAgeGroups,
-        'joinedAt': FieldValue.serverTimestamp(),
-      });
-
-      // 3. 큐에 모인 인원 확인 (상호 호환되는 4인이 모이면 매칭 성사 처리)
-      final queueSnap = await _firestore
-          .collection('random_match_queues')
-          .doc(resortId)
-          .collection('riders')
-          .orderBy('joinedAt', descending: false)
-          .get();
-
-      final allRiders = queueSnap.docs.map((d) => {...d.data(), '_ref': d.reference}).toList();
-
-      List<Map<String, dynamic>>? matchedParty;
-
-      // 4인 상호 호환 그룹 탐색 (FIFO 우선순위)
-      for (int i = 0; i < allRiders.length; i++) {
-        final group = [allRiders[i]];
-        for (int j = i + 1; j < allRiders.length; j++) {
-          final candidate = allRiders[j];
-          final compatibleWithAll = group.every((member) => _areRidersCompatible(member, candidate));
-          if (compatibleWithAll) {
-            group.add(candidate);
-            if (group.length == 4) {
-              matchedParty = group;
-              break;
-            }
-          }
-        }
-        if (matchedParty != null) break;
-      }
-
-      if (matchedParty != null && matchedParty.length == 4) {
-        final participantUids = matchedParty.map((d) => d['uid'] as String).toList();
-        final participantNames = matchedParty.map((d) => d['nickname'] as String).toList();
-        final hasCustom = matchedParty.any((d) => d['isCustomMatch'] == true);
-        final ageFilters = <String>{};
-        for (final d in matchedParty) {
-          final ages = List<String>.from(d['filterAgeGroups'] ?? []);
-          if (!ages.contains('상관없음')) ageFilters.addAll(ages);
-        }
-
-        if (participantUids.contains(uid)) {
-          final now = DateTime.now();
-          final postId = 'random_match_${now.millisecondsSinceEpoch}';
-          final newPost = RidePost(
-            id: postId,
-            title: hasCustom
-                ? '[🎯 맞춤 4인 매칭] $shortName 실시간 번개'
-                : '[⚡️ 4인 매칭] $shortName 실시간 번개',
-            content: '$resortName 실시간 4인 슬로프 메이트 대화방입니다. 슬로프에서 만나요!',
-            resortName: resortName,
-            slopes: ['전체 슬로프 (자유)'],
-            discipline: '스키/보드 혼합',
-            style: '자유 라이딩',
-            skillLevel: '무관',
-            purpose: '슬로프 파티 매칭',
-            dateText: '오늘 실시간',
-            timeSlot: '실시간 즉시',
-            maxMembers: 3,
-            currentMembers: 4,
-            authorName: participantNames.first,
-            authorUid: participantUids.first,
-            participantNames: participantNames,
-            participantUids: participantUids,
-            isJoined: true,
-            isAuthor: participantUids.first == uid,
-            isCustomMatch: hasCustom,
-            matchFilterAgeGroups: ageFilters.toList(),
-            chatMessages: [
-              ChatMessage(
-                sender: '시스템',
-                text: '🎉 [$shortName] 4인 실시간 매칭이 성사되었습니다!\n함께할 메이트들과 반갑게 인사하고 슬로프 약속을 정해보세요 ⛷️🏂',
-                time: now,
-                isSystem: true,
-              ),
-            ],
-          );
-
-          // 1) 모집글 생성
-          await createRidePost(newPost);
-
-          // 2) 4명 유저의 매칭 상태를 'matched'로 변경 및 큐에서 제거
-          final batch = _firestore.batch();
-          for (final d in matchedParty) {
-            final riderUid = d['uid'] as String;
-            final ref = d['_ref'] as DocumentReference;
-            batch.delete(ref);
-            batch.set(_firestore.collection('user_match_status').doc(riderUid), {
-              'status': 'matched',
-              'matchedPostId': postId,
-              'matchedAt': FieldValue.serverTimestamp(),
-            });
-          }
-          await batch.commit();
-
-          // 3) 알림 전송
-          NotificationService.instance.notifyRider(
-            senderNickname: '시스템',
-            targetAuthorName: participantNames.first,
-            targetParticipants: participantNames,
-            targetUids: participantUids,
-            title: '⚡️ 4인 슬로프 매칭 완료!',
-            body: '[$shortName] 4인 매칭이 성사되었습니다! 지금 대화방에 입장하세요 ⛷️🏂',
-            type: 'random_match_success',
-            postId: postId,
-          );
-        }
-      }
-    } catch (e) {
-      debugPrint('joinMatchQueue error: $e');
-    }
-  }
-
-  // -------------------------------------------------------------
-  // 🎉 이벤트 2인 매칭 (크리스마스·신년·명절 등 기간 한정)
-  //  - 설정: app_config/match_event (id, title, headline, startAt, endAt, previewDays, enabled)
-  //  - 대기열: random_match_queues/event_{eventId}_{resortId}/riders (4인 매칭과 분리)
-  //  - 같은 나이대끼리만, 서로의 매칭 조건(same 동성 / opposite 이성 / any 누구든)이 맞아야 매칭
-  //  - 성별은 대기열에만 잠깐 쓰고 매칭되면 대기열 문서와 함께 삭제 (프로필에 저장하지 않음)
-  //  - 운영 기록: event_match_stats/{eventId}/users/{uid} (앱에는 표시 안 함, 본인 문서 쓰기만 허용)
-  // -------------------------------------------------------------
-  static String eventQueueId(String eventId, String resortId) => 'event_${eventId}_$resortId';
-
-  /// 이벤트 설정 읽기. found=false면 문서 없음(앱 기본값 유지)
-  Future<({bool found, Map<String, dynamic>? data})> fetchMatchEventConfig() async {
-    final doc = await _firestore.collection('app_config').doc('match_event').get();
-    if (!doc.exists) return (found: false, data: null);
-    final raw = doc.data() ?? <String, dynamic>{};
-    final data = <String, dynamic>{
-      for (final e in raw.entries) e.key: e.value is Timestamp ? (e.value as Timestamp).toDate() : e.value,
-    };
-    return (found: true, data: data);
-  }
-
-  static bool isEventPairCompatible(Map<String, dynamic> a, Map<String, dynamic> b) {
-    if ((a['uid'] ?? '') == (b['uid'] ?? '')) return false;
-    if ((a['ageGroup'] ?? '') != (b['ageGroup'] ?? '')) return false;
-    if (!_eventPrefAccepts(a, b) || !_eventPrefAccepts(b, a)) return false;
-    // 차단 관계면 묶지 않음 (내 차단 목록 / 나를 차단한 사용자)
-    final otherUid = (b['uid'] as String?) ?? '';
-    if (gCurrentUser != null && (gCurrentUser!.isUserBlocked(otherUid, uid: otherUid) || isBlockedByUser(otherUid))) {
-      return false;
-    }
-    return true;
-  }
-
-  /// me의 매칭 조건이 other의 성별을 받아들이는지
-  static bool _eventPrefAccepts(Map<String, dynamic> me, Map<String, dynamic> other) {
-    final pref = (me['pref'] as String?) ?? 'any';
-    if (pref == 'any') return true;
-    final mg = (me['gender'] as String?) ?? '';
-    final og = (other['gender'] as String?) ?? '';
-    if (mg.isEmpty || og.isEmpty) return false;
-    return pref == 'same' ? mg == og : mg != og;
-  }
-
-  DocumentReference<Map<String, dynamic>> _eventStatsRef(String eventId, String uid) =>
-      _firestore.collection('event_match_stats').doc(eventId).collection('users').doc(uid);
-
-  /// 내 이벤트 매칭 기록 +1 (attempts / prefSame / prefOpposite / prefAny / matched / accepted / declined)
-  Future<void> recordEventStat(String eventId, String uid, String nickname, List<String> fields) async {
-    if (uid.isEmpty || fields.isEmpty) return;
-    try {
-      await _eventStatsRef(eventId, uid).set({
-        'uid': uid,
-        'nickname': nickname,
-        for (final f in fields) f: FieldValue.increment(1),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('recordEventStat error: $e');
-    }
-  }
-
-  Future<void> joinEventMatchQueue({
-    required String eventId,
-    required String eventTitle,
-    required String resortId,
-    required String resortName,
-    required String shortName,
-    required String uid,
-    required String nickname,
-    required String gender,
-    required String pref,
-    required String ageGroup,
-  }) async {
-    final queueRef = _firestore.collection('random_match_queues').doc(eventQueueId(eventId, resortId)).collection('riders');
-    try {
-      await _firestore.collection('user_match_status').doc(uid).set({
-        'status': 'waiting',
-        'mode': 'event',
-        'resortId': eventQueueId(eventId, resortId),
-        'matchedPostId': null,
-        'joinedAt': FieldValue.serverTimestamp(),
-      });
-
-      final me = <String, dynamic>{
-        'uid': uid,
-        'nickname': nickname,
-        'gender': gender,
-        'pref': pref,
-        'ageGroup': ageGroup,
-      };
-      await queueRef.doc(uid).set({...me, 'joinedAt': FieldValue.serverTimestamp()});
-
-      final snap = await queueRef.orderBy('joinedAt', descending: false).get();
-      final now = DateTime.now();
-      Map<String, dynamic>? partner;
-      DocumentReference? partnerRef;
-      for (final d in snap.docs) {
-        final data = d.data();
-        final joined = (data['joinedAt'] as Timestamp?)?.toDate();
-        if (joined != null && now.difference(joined).inMinutes >= 15) continue; // 방치된 대기자 제외
-        if (isEventPairCompatible(me, data)) {
-          partner = data;
-          partnerRef = d.reference;
-          break;
-        }
-      }
-      if (partner == null || partnerRef == null) return; // 상대가 들어오면 그쪽에서 매칭 처리
-
-      final partnerUid = partner['uid'] as String;
-      final partnerName = (partner['nickname'] as String?) ?? '라이더';
-      final postId = 'event_match_${now.millisecondsSinceEpoch}';
-      final post = RidePost(
-        id: postId,
-        title: '[$eventTitle] $shortName',
-        content: '$resortName $eventTitle 대화방입니다. 슬로프에서 만나요!',
-        resortName: resortName,
-        slopes: ['전체 슬로프 (자유)'],
-        discipline: '스키/보드 혼합',
-        style: '자유 라이딩',
-        skillLevel: '무관',
-        purpose: '이벤트 랜덤 2인 매칭',
-        dateText: '오늘 실시간',
-        timeSlot: '실시간 즉시',
-        maxMembers: 1,
-        currentMembers: 2,
-        authorName: partnerName,
-        authorUid: partnerUid,
-        participantNames: [partnerName, nickname],
-        participantUids: [partnerUid, uid],
-        isJoined: true,
-        isAuthor: false,
-        chatMessages: [
-          ChatMessage(
-            sender: '시스템',
-            text: '[$shortName] $eventTitle이 성사되었습니다!\n반갑게 인사하고 슬로프 약속을 정해보세요. 만남은 리조트·슬로프 같은 공개된 장소에서 해주세요 ⛷️🏂',
-            time: now,
-            isSystem: true,
-          ),
-        ],
-      );
-      await createRidePost(post);
-
-      final batch = _firestore.batch();
-      batch.delete(partnerRef);
-      batch.delete(queueRef.doc(uid));
-      for (final u in [partnerUid, uid]) {
-        batch.set(_firestore.collection('user_match_status').doc(u), {
-          'status': 'matched',
-          'mode': 'event',
-          'matchedPostId': postId,
-          'matchedAt': FieldValue.serverTimestamp(),
-        });
-      }
-      await batch.commit();
-
-      NotificationService.instance.notifyRider(
-        senderNickname: '시스템',
-        targetAuthorName: partnerName,
-        targetParticipants: [partnerName, nickname],
-        targetUids: [partnerUid, uid],
-        title: '${eventTitle.replaceAll(' 2인 매칭', '')} 매칭 완료!',
-        body: '[$shortName] 메이트가 매칭되었어요. 앱에서 확인해 주세요!',
-        type: 'random_match_success',
-        postId: postId,
-      );
-    } catch (e) {
-      debugPrint('joinEventMatchQueue error: $e');
     }
   }
 
@@ -2283,38 +1820,6 @@ class AppFirebaseService {
 
   Future<void> deleteMatchApplication(String eventId, String uid) =>
       _matchApplicationRef(eventId, uid).delete();
-
-  Future<void> leaveMatchQueue(String resortId, String uid) async {
-    try {
-      await _firestore
-          .collection('random_match_queues')
-          .doc(resortId)
-          .collection('riders')
-          .doc(uid)
-          .delete();
-
-      await _firestore.collection('user_match_status').doc(uid).delete();
-    } catch (e) {
-      debugPrint('leaveMatchQueue error: $e');
-    }
-  }
-
-  /// 🌙 03:00 심야 세션 종료: 전체 스키장 대기열은 서버(flushMatchQueues 함수)가 매일 03:00에 정리.
-  /// 앱은 내 대기열 기록만 모든 스키장에서 지움 (다른 사람 대기열을 앱이 지우지 않음)
-  Future<void> flushAllMatchQueues() async {
-    final uid = currentUid;
-    if (uid.isEmpty) return;
-    try {
-      final mine = await _firestore.collectionGroup('riders').where('uid', isEqualTo: uid).get();
-      final batch = _firestore.batch();
-      for (final doc in mine.docs) {
-        if (doc.reference.parent.parent?.parent.id == 'random_match_queues') batch.delete(doc.reference);
-      }
-      await batch.commit();
-    } catch (e) {
-      debugPrint('flushAllMatchQueues error: $e');
-    }
-  }
 
   Future<Map<String, dynamic>> submitReport({
     required String reporterUid,
@@ -2463,6 +1968,10 @@ class AppFirebaseService {
       rethrow;
     }
   }
+
+  /// ✏️ 모집글 수정 (작성자 본인만 — 참여자·대화방 정보는 건드리지 않음)
+  Future<void> updateRidePost(String postId, RidePostEdit edit) =>
+      _firestore.collection('gatherings').doc(postId).update(edit.toFirestore()).timeout(const Duration(seconds: 12));
 
   Future<void> bumpRidePost(String postId, DateTime bumpedAt) async {
     try {

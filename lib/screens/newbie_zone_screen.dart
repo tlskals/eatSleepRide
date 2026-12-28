@@ -163,18 +163,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
     }).length;
   }
 
-  String _formatDdayBadge(RidePost post) {
-    final target = post.targetDate;
-    if (target == null) return post.dateText;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final tgt = DateTime(target.year, target.month, target.day);
-    final diff = tgt.difference(today).inDays;
-    if (diff <= 0) return '오늘';
-    if (diff == 1) return '내일';
-    return 'D-$diff';
-  }
-
   void _openWriteNewbiePost({String initialMode = 'buddy'}) {
     if (!ensureUserLoggedIn(context, actionName: '뉴비존 글 작성')) return;
     if (checkUserSanctionAndAlert(context)) return;
@@ -405,8 +393,28 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildModeFilterBar(allPosts),
-                    _buildResortAndSubFilters(),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: gFeedFiltersCollapsed,
+                      builder: (context, collapsed, _) {
+                        // 접기 버튼은 같이타요 탭 안에 있을 때만 있음
+                        if (!(collapsed && widget.embedded)) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [_buildModeFilterBar(allPosts), _buildResortAndSubFilters()],
+                          );
+                        }
+                        if (!_hasActiveFilter) return const SizedBox.shrink();
+                        return FeedFilterSummaryBar(
+                          labels: [
+                            if (_selectedMode != 'all') getNewbieModeInfo(_selectedMode).shortLabel,
+                            if (_selectedResort != '전체') _selectedResort,
+                            if (_selectedDiscipline != '전체') _selectedDiscipline,
+                            if (_onlyRecruiting) '모집 중만',
+                          ],
+                          onReset: _resetFilters,
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -448,7 +456,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.fromLTRB(16, 3, 16, 3),
       child: Row(
         children: tabs.map((t) {
           final key = t.$1;
@@ -463,7 +471,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
               onTap: () => setState(() => _selectedMode = key),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: isSelected ? activeColor : context.pal.card,
                   borderRadius: BorderRadius.circular(20),
@@ -529,7 +537,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
           // 스키장 가로 칩
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
             child: Row(
               children: [
                 _buildSmallChoiceChip(
@@ -556,7 +564,7 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
           // 종목 + 모집중만
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+            padding: const EdgeInsets.fromLTRB(16, 3, 16, 0),
             child: Row(
               children: [
                 ...['전체', '스노보드', '스키'].map((disc) {
@@ -675,7 +683,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
 
   Widget _buildNewbiePostCard(RidePost post) {
     final mode = getNewbieModeInfo(post.newbieMode);
-    final dday = _formatDdayBadge(post);
     final isMentor = post.newbieMode == 'mentor';
     final isMentee = post.newbieMode == 'mentee';
 
@@ -702,83 +709,10 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 상단 배지 행 (소형 기기 오버플로우 방어 Wrap + 우측 고정 인원/메뉴)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 5,
-                      runSpacing: 5,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: context.pal.soft2,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
-                          ),
-                          child: Text(
-                            mode.shortLabel,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: context.pal.acc2,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: context.pal.acct.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            post.resortName.split(' ').first,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: context.pal.acct,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
-                          decoration: BoxDecoration(
-                            color: dday == '오늘' ? context.pal.dangerSoft : context.pal.card2,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            dday,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: dday == '오늘' ? context.pal.danger : context.pal.sub,
-                            ),
-                          ),
-                        ),
-                        if (post.isMyPost && post.pendingApplicationCount > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: context.pal.warnSoft,
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: context.pal.warn),
-                            ),
-                            child: Text(
-                              '신청 ${post.pendingApplicationCount}건',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: context.pal.warn,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
+              // 타는 날·작성자·등록 시각 + 인원/메뉴
+              RidePostCardHeader(
+                post: post,
+                trailing: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
                     decoration: BoxDecoration(
@@ -803,7 +737,11 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       padding: EdgeInsets.zero,
                       icon: Icon(Icons.more_vert_rounded, size: 18, color: context.pal.sub),
                       onSelected: (val) {
-                        if (val == 'delete') {
+                        if (val == 'edit') {
+                          openEditRidePost(context, post).then((_) {
+                            if (mounted) setState(() {});
+                          });
+                        } else if (val == 'delete') {
                           _showDeletePostDialog(post);
                         } else if (val == 'report') {
                           if (!ensureUserLoggedIn(context, actionName: '게시글 신고')) return;
@@ -843,6 +781,8 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       },
                       itemBuilder: (ctx) => post.isMyPost
                           ? [
+                              if (canEditRidePost(post))
+                                const PopupMenuItem(value: 'edit', child: Text('게시글 수정', style: TextStyle(fontSize: 13))),
                               PopupMenuItem(
                                 value: 'delete',
                                 child: Text('게시글 삭제', style: TextStyle(color: context.pal.danger, fontSize: 13)),
@@ -862,19 +802,65 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              // 제목
-              Text(
-                post.title,
-                style: TextStyle(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                  color: context.pal.text,
-                  height: 1.3,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              const SizedBox(height: 9),
+              RidePostCardTitle(post: post),
+              const SizedBox(height: 7),
+              Wrap(
+                      spacing: 5,
+                      runSpacing: 5,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: context.pal.soft2,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: context.pal.acc2.withValues(alpha: 0.35)),
+                          ),
+                          child: Text(
+                            mode.shortLabel,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: context.pal.acc2,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: context.pal.acct.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            post.resortName.split(' ').first,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: context.pal.acct,
+                            ),
+                          ),
+                        ),
+                        if (!post.requiresApproval) const JoinModeChip('바로 참여'),
+                        if (post.isMyPost && post.pendingApplicationCount > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: context.pal.warnSoft,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: context.pal.warn),
+                            ),
+                            child: Text(
+                              '신청 ${post.pendingApplicationCount}건',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: context.pal.warn,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
               const SizedBox(height: 10),
               // 실력 & 성장 방향성 / 알려줄 포인트 박스
               Container(
@@ -946,21 +932,10 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              // 하단 메타 (일정/시간대 + CTA 힌트)
-              Row(
-                children: [
-                  Icon(Icons.calendar_today_rounded, size: 13, color: context.pal.sub),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      '${post.dateText} · ${post.timeSlot} · ${post.authorName}',
-                      style: TextStyle(fontSize: 11.5, color: context.pal.sub),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Text(
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text(
                     post.isMyPost
                         ? '내 글 관리 >'
                         : (isMentee
@@ -972,7 +947,6 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                       color: context.pal.acc2,
                     ),
                   ),
-                ],
               ),
             ],
           ),
@@ -1054,10 +1028,14 @@ class WriteNewbiePostScreen extends StatefulWidget {
   final String initialMode; // 'buddy' | 'mentee' | 'mentor'
   final String? initialResortName;
 
+  /// 값이 있으면 이 글을 수정하는 화면
+  final RidePost? editing;
+
   const WriteNewbiePostScreen({
     super.key,
     this.initialMode = 'buddy',
     this.initialResortName,
+    this.editing,
   });
 
   @override
@@ -1074,6 +1052,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
   final Set<String> _selectedGoals = {};
   int _maxMembers = 1;
   bool _isAnonymous = true;
+  bool _requiresApproval = true; // 🚪 뉴비존 기본은 방장 승인
   bool _agreedFreePolicy = false;
   bool _isSubmitting = false;
 
@@ -1148,6 +1127,48 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
       },
     );
     _syncDefaultsForMode();
+    final post = widget.editing;
+    if (post != null) _loadForEdit(post);
+  }
+
+  void _loadForEdit(RidePost post) {
+    _mode = getNewbieModeInfo(post.newbieMode).key;
+    _selectedResort = kSkiResorts.firstWhere(
+      (r) => r.name == post.resortName,
+      orElse: () => kSkiResorts.firstWhere((r) => post.resortName.contains(r.shortName), orElse: () => _selectedResort),
+    );
+    _discipline = post.discipline == '스키' ? '스키' : '스노보드';
+    if (post.targetDate != null) {
+      final now = DateTime.now();
+      final d = post.targetDate!;
+      _selectedDayOffset = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+    }
+    _timeSlot = post.timeSlot;
+    _currentAbility = post.currentAbility.isNotEmpty ? post.currentAbility : _abilityOptions.first;
+    // 저장 형식은 '목표·목표'인데 목표 문구 안에도 '·'가 있어, 아는 문구부터 골라내고 남은 것을 직접 입력으로
+    var rest = '·${post.growthGoal}·';
+    for (final goal in _goalOptions) {
+      if (rest.contains('·$goal·')) {
+        _selectedGoals.add(goal);
+        rest = rest.replaceFirst('·$goal·', '·');
+      }
+    }
+    _customGoalController.text = rest.replaceAll(RegExp(r'^·+|·+$'), '');
+    _maxMembers = post.maxMembers;
+    _isAnonymous = post.isAnonymous;
+    _requiresApproval = post.requiresApproval;
+    _agreedFreePolicy = true; // 등록할 때 이미 동의함
+    _titleController.text = post.title;
+    // 소개를 비워 두고 등록하면 실력·목표로 자동으로 채워짐 → 빈칸으로 보여 줘야 수정한 값으로 다시 채워짐
+    final auto = _autoContent(post.currentAbility, post.growthGoal.split('·').join(', '));
+    String flat(String v) => v.replaceAll(RegExp(r'[·,\s]'), '');
+    _contentController.text = flat(post.content) == flat(auto) ? '' : post.content;
+  }
+
+  String _autoContent(String ability, String goals) {
+    final info = getNewbieModeInfo(_mode);
+    final isMentor = _mode == 'mentor';
+    return '${info.emoji} ${info.label}\n• ${isMentor ? '스승 실력' : '현재 실력'}: $ability\n• ${isMentor ? '조언 가능' : '성장 목표'}: $goals';
   }
 
   void _syncDefaultsForMode() {
@@ -1228,13 +1249,41 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
           : (gCurrentUser?.nickname.isNotEmpty == true ? gCurrentUser!.nickname : '라이더');
       final authorUid = gCurrentUser?.id ?? '';
 
+      final editing = widget.editing;
+      if (editing != null) {
+        final error = await saveRidePostEdit(
+          editing,
+          RidePostEdit(
+            title: title,
+            content: content.isNotEmpty ? content : _autoContent(_currentAbility, goalsList.join(', ')),
+            resortName: _selectedResort.name,
+            slopes: editing.slopes,
+            discipline: _discipline,
+            style: editing.style,
+            skillLevel: editing.skillLevel,
+            purpose: editing.purpose,
+            dateText: dateText,
+            timeSlot: _timeSlot,
+            maxMembers: _maxMembers,
+            targetDate: targetDt,
+            currentAbility: _currentAbility,
+            growthGoal: goalsList.join('·'),
+            requiresApproval: _requiresApproval,
+          ),
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? '모집글을 수정했어요.')));
+        if (error == null || error.startsWith('수정은 저장됐지만')) Navigator.pop(context, true);
+        return;
+      }
+
       final newPost = RidePost(
         id: 'post_${DateTime.now().millisecondsSinceEpoch}',
         authorUid: authorUid,
         title: title,
         content: content.isNotEmpty
             ? content
-            : '${modeInfo.emoji} ${modeInfo.label}\n• ${_mode =='mentor'?'스승 실력':'현재 실력'}: $_currentAbility\n• ${_mode =='mentor'?'조언 가능':'성장 목표'}: ${goalsList.join(', ')}',
+            : _autoContent(_currentAbility, goalsList.join(', ')),
         resortName: _selectedResort.name,
         slopes: const ['초급 슬로프 위주'],
         discipline: _discipline,
@@ -1251,6 +1300,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
         isJoined: true,
         isAuthor: true,
         isAnonymous: _isAnonymous,
+        requiresApproval: _requiresApproval,
         chatMessages: [],
         createdAt: DateTime.now(),
         isNewbiePost: true,
@@ -1303,7 +1353,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
           onPressed: () => Navigator.maybePop(context),
         ),
         centerTitle: true,
-        title: const Text('뉴비존 글쓰기', style: TextStyle(fontSize: 16.5)),
+        title: Text(widget.editing != null ? '뉴비존 글 수정' : '뉴비존 글쓰기', style: const TextStyle(fontSize: 16.5)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12, top: 8, bottom: 8),
@@ -1321,13 +1371,13 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: context.pal.on2),
                     )
-                  : const Text('등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                  : Text(widget.editing != null ? '저장' : '등록', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             ),
           ),
         ],
       ),
       bottomNavigationBar: AppBottomActionBar(
-        label: '${modeInfo.shortLabel} 등록하기',
+        label: widget.editing != null ? '수정 저장' : '${modeInfo.shortLabel} 등록하기',
         loading: _isSubmitting,
         onPressed: _submitPost,
         color: context.pal.acc2,
@@ -1357,13 +1407,14 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
             _buildSectionTitle('1. 참여 유형'),
             const SizedBox(height: 8),
             Row(
-              children: kNewbieModes.map((m) {
+              children: kNewbieModes.where((m) => widget.editing == null || m.key == _mode).map((m) {
                 final sel = _mode == m.key;
                 return Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(right: m.key == 'mentor' ? 0 : 8),
                     child: GestureDetector(
                       onTap: () {
+                        if (widget.editing != null) return; // 신청서와 얽혀 있어 유형은 수정 불가
                         setState(() {
                           _mode = m.key;
                           _syncDefaultsForMode();
@@ -1652,7 +1703,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: (isMentor ? [1, 2] : [1, 2, 3]).map((cnt) {
+                children: memberCountOptions(isMentor ? const [1, 2] : const [1, 2, 3], widget.editing).map((cnt) {
                   final sel = _maxMembers == cnt;
                   return ChoiceChip(
                     label: Text('$cnt명 (총 ${cnt + 1}명)', style: const TextStyle(fontSize: 12.5)),
@@ -1743,7 +1794,17 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
             ),
             const SizedBox(height: 12),
 
-            // 8. 익명 모드 + 필수 안전 정책 동의
+            _buildSectionTitle('8. 참여 방식'),
+            const SizedBox(height: 8),
+            JoinModePicker(
+              requiresApproval: _requiresApproval,
+              accent: context.pal.acc2,
+              softColor: context.pal.soft2,
+              onChanged: (v) => setState(() => _requiresApproval = v),
+            ),
+            const SizedBox(height: 16),
+
+            // 9. 익명 모드 + 필수 안전 정책 동의
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
@@ -1761,7 +1822,9 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                       children: [
                         Text('익명 모드로 등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                         Text(
-                          '닉네임 대신 익명의라이더 A로 표시됩니다 (신고·차단 정상 작동)',
+                          widget.editing != null
+                              ? '익명 여부는 등록한 뒤에는 바꿀 수 없어요'
+                              : '닉네임 대신 익명의라이더 A로 표시됩니다 (신고·차단 정상 작동)',
                           style: TextStyle(fontSize: 11, color: context.pal.sub),
                         ),
                       ],
@@ -1773,7 +1836,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                     activeTrackColor: context.pal.acc2,
                     activeThumbColor: context.pal.on2,
                     trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? context.pal.acc2 : context.pal.line),
-                    onChanged: (v) => setState(() => _isAnonymous = v),
+                    onChanged: widget.editing != null ? null : (v) => setState(() => _isAnonymous = v),
                   ),
                 ],
               ),
@@ -1833,6 +1896,7 @@ Future<bool> showNewbieApplicationSheet({
 
   String discipline = post.discipline == '스키' ? '스키' : '스노보드';
   List<String> getAbilities(String disc) {
+    if (!post.isNewbiePost) return const ['입문 (관광~0년차)', '초급 (1~2년차)', '중급 (3~5년차)', '상급 (6년차+)'];
     if (applicantIsMentor) {
       return disc == '스노보드'
           ? ['중급 (3~5년차)', '상급 (6년차+)', '카빙·전향각 가능', '그라운드트릭 가능']
@@ -1891,7 +1955,7 @@ Future<bool> showNewbieApplicationSheet({
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${applicantIsMentor ?'일일스승 신청서': (post.newbieMode =='mentor'?'일일제자 신청서':'뉴비끼리 참여 신청서')}',
+                          !post.isNewbiePost ? '참여 신청서' : (applicantIsMentor ? '일일스승 신청서' : (post.newbieMode == 'mentor' ? '일일제자 신청서' : '뉴비끼리 참여 신청서')),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: context.pal.acc2),
                         ),
                       ),
@@ -1901,7 +1965,7 @@ Future<bool> showNewbieApplicationSheet({
                   Text(
                     applicantIsMentor
                         ? '어떻게 도와줄 수 있는지 간단히 적어주세요'
-                        : '현재 실력과 원하는 방향성을 간단히 적어주세요',
+                        : (post.isNewbiePost ? '현재 실력과 원하는 방향성을 간단히 적어주세요' : '실력과 함께 타고 싶은 이유를 간단히 적어주세요'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.pal.text),
                   ),
                   const SizedBox(height: 4),
@@ -1983,7 +2047,7 @@ Future<bool> showNewbieApplicationSheet({
 
                   // 3. 방향성 / 한마디
                   Text(
-                    applicantIsMentor ? '조언 가능한 방향성 & 한마디 (필수)' : '원하는 방향성 & 한마디 (필수)',
+                    applicantIsMentor ? '조언 가능한 방향성 & 한마디 (필수)' : (post.isNewbiePost ? '원하는 방향성 & 한마디 (필수)' : '방장에게 한마디 (필수)'),
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -1994,7 +2058,9 @@ Future<bool> showNewbieApplicationSheet({
                     decoration: InputDecoration(
                       hintText: applicantIsMentor
                           ? '예: 보드 5년차입니다! 낙엽 안정화랑 첫 S턴까지 천천히 같이 타며 봐드릴 수 있어요.'
-                          : '예: 낙엽(힐사이드)은 되는데 토사이드랑 턴 연결이 무서워요. 천천히 같이 연습하고 싶습니다!',
+                          : (post.isNewbiePost
+                              ? '예: 낙엽(힐사이드)은 되는데 토사이드랑 턴 연결이 무서워요. 천천히 같이 연습하고 싶습니다!'
+                              : '예: 중급 슬로프 위주로 타요. 오전부터 같이 탈 수 있어요!'),
                       hintStyle: TextStyle(fontSize: 12, color: context.pal.sub),
                       filled: true,
                       fillColor: context.pal.bg,
@@ -2027,6 +2093,7 @@ Future<bool> showNewbieApplicationSheet({
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: context.pal.acc2,
+                        foregroundColor: context.pal.on2,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -2059,7 +2126,7 @@ Future<bool> showNewbieApplicationSheet({
                                 final name = (gCurrentUser?.nickname.isNotEmpty == true)
                                     ? gCurrentUser!.nickname
                                     : '라이더';
-                                await AppFirebaseService.instance.submitNewbieApplication(
+                                final sent = await AppFirebaseService.instance.submitNewbieApplication(
                                   postId: post.id,
                                   applicantUid: uid,
                                   applicantName: name,
@@ -2067,6 +2134,13 @@ Future<bool> showNewbieApplicationSheet({
                                   ability: selectedAbility,
                                   message: msg,
                                 );
+                                if (!sent) {
+                                  setModalState(() {
+                                    isSubmitting = false;
+                                    errorText = '다시 신청은 한 번만 할 수 있어요.';
+                                  });
+                                  return;
+                                }
                                 if (ctx.mounted) Navigator.pop(ctx, true);
                               } catch (e) {
                                 setModalState(() {
@@ -2262,6 +2336,7 @@ class _NewbieRejectSheetState extends State<_NewbieRejectSheet> {
             child: FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: context.pal.acc2,
+                foregroundColor: context.pal.on2,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
@@ -2301,8 +2376,11 @@ class NewbieApplicationsSection extends StatelessWidget {
         // 1. 글 작성자 화면: 들어온 신청서 목록 + 수락/거절 UI (차단한 신청자는 자동 숨김)
         if (post.isMyPost) {
           final visibleApps = apps.where((a) {
+            if (a.status == 'canceled') return false;
             return !(gCurrentUser?.isUserBlocked(a.applicantUid, uid: a.applicantUid) ?? false);
           }).toList();
+          // 바로 참여 글에는 예전에 받은 신청서가 있을 때만 보여 줌
+          if (!post.requiresApproval && visibleApps.isEmpty) return const SizedBox.shrink();
           final pendingApps = visibleApps.where((a) => a.status == 'pending').toList();
           final processedApps = visibleApps.where((a) => a.status != 'pending').toList();
 
@@ -2351,7 +2429,9 @@ class NewbieApplicationsSection extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '신청자의 실력과 방향성을 직접 확인한 뒤 수락하면 전용 대화방에 초대됩니다.',
+                  post.requiresApproval
+                      ? '신청자의 실력과 방향성을 직접 확인한 뒤 수락하면 전용 대화방에 초대됩니다.'
+                      : '지금은 바로 참여할 수 있는 글이에요. 그 전에 받은 신청서는 여기에서 수락하거나 거절해 주세요.',
                   style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                 ),
                 const SizedBox(height: 12),
@@ -2392,8 +2472,8 @@ class NewbieApplicationsSection extends StatelessWidget {
         if (myApps.isEmpty) return const SizedBox.shrink();
         final myApp = myApps.first;
 
-        if (myApp.status == 'accepted') {
-          return const SizedBox.shrink(); // 이미 수락되어 대화방 열기 안내가 표시됨
+        if (myApp.status == 'accepted' || myApp.status == 'canceled') {
+          return const SizedBox.shrink(); // 이미 수락되어 대화방 열기 안내가 표시되거나, 본인이 취소한 신청
         }
 
         final isPending = myApp.status == 'pending';
@@ -2467,6 +2547,13 @@ class NewbieApplicationsSection extends StatelessWidget {
                   ),
                 ),
               ],
+              if (myApp.canReapply && !post.isFull) ...[
+                const SizedBox(height: 10),
+                Text(
+                  '한 번 더 신청할 수 있어요. 전하지 못한 말이 있다면 적어서 보내보세요.',
+                  style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.4),
+                ),
+              ],
               if (isPending) ...[
                 const SizedBox(height: 10),
                 Align(
@@ -2496,6 +2583,39 @@ class NewbieApplicationsSection extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _reaccept(BuildContext context, NewbieApplication app) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('다시 수락할까요?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        content: const Text('바로 대화방에 초대하고, 신청자에게 수락 알림을 보내요.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('돌아가기', style: TextStyle(color: ctx.pal.sub)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('수락하기', style: TextStyle(color: ctx.pal.acc2, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await _accept(context, app);
+  }
+
+  Future<void> _accept(BuildContext context, NewbieApplication app) async {
+    final err = await AppFirebaseService.instance.acceptNewbieApplication(postId: post.id, app: app);
+    onStateChanged();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: err != null ? context.pal.danger : context.pal.acc2,
+        content: Text(err ?? '수락 완료! 전용 대화방에 초대되었습니다.'),
+      ),
     );
   }
 
@@ -2541,7 +2661,7 @@ class NewbieApplicationsSection extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!isPending)
+              if (!isPending || app.reapplied)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
@@ -2549,7 +2669,9 @@ class NewbieApplicationsSection extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    isAccepted ? '수락됨' : '거절됨',
+                    isPending
+                        ? '다시 신청'
+                        : (isAccepted ? '수락됨' : (app.status == 'left' ? '나감' : '거절됨')),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -2634,6 +2756,26 @@ class NewbieApplicationsSection extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: context.pal.sub, height: 1.4),
             ),
           ],
+          // 실수로 거절했거나 마음이 바뀌었을 때 작성자가 되돌리기
+          if (app.status == 'rejected') ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: context.pal.acc2,
+                  side: BorderSide(color: post.isFull ? context.pal.line : context.pal.acc2),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: post.isFull ? null : () => _reaccept(context, app),
+                child: Text(
+                  post.isFull ? '정원 마감' : '다시 수락하기',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ],
           if (isPending) ...[
             const SizedBox(height: 10),
             Row(
@@ -2678,31 +2820,11 @@ class NewbieApplicationsSection extends StatelessWidget {
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: post.isFull ? context.pal.sub : context.pal.acc2,
+                      foregroundColor: context.pal.on2,
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    onPressed: post.isFull
-                        ? null
-                        : () async {
-                            final err = await AppFirebaseService.instance.acceptNewbieApplication(
-                              postId: post.id,
-                              app: app,
-                            );
-                            onStateChanged();
-                            if (!context.mounted) return;
-                            if (err != null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(backgroundColor: context.pal.danger, content: Text(err)),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: context.pal.acc2,
-                                  content: const Text('수락 완료! 전용 대화방에 초대되었습니다.'),
-                                ),
-                              );
-                            }
-                          },
+                    onPressed: post.isFull ? null : () => _accept(context, app),
                     child: Text(
                       post.isFull ? '정원 마감' : '수락하고 대화방 초대',
                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),

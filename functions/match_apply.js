@@ -7,6 +7,10 @@
  *  - 신청은 한 번, 고른 날마다 전날 밤 회차에 새로 매칭. 되도록 전에 만나지 않은 사람과 이어줌
  *  - 같은 나이대 · 같은 날 · 같은 스키장은 항상 지킴. 성별 조건은 서로 맞아야 하고,
  *    '못 찾으면 조건 상관없이'(flexible)를 켠 사람끼리만 조건을 풀거나 3~4명으로 묶음
+ *
+ * 🏂 상시 매칭 (eventId = daily): 같은 방식으로 매일 진행. 내일부터 3일 뒤까지 신청
+ *  - 조건: 종목 · 라이딩 레벨 · 연령대 · 인원수(2~4명, 0 = 상관없음). 성별은 받지 않음
+ *  - 같은 날 · 같은 스키장 · 차단은 항상 지킴. flexible 을 켠 사람만 본인 조건을 풀 수 있음
  */
 const crypto = require("crypto");
 
@@ -195,6 +199,133 @@ function matchApplicants(applicants, { days, isBlocked = () => false, hasMet = (
   return { groups, unmatched };
 }
 
+/** 상시 매칭: me의 조건(종목·레벨·연령대)이 other를 받아들이는지 */
+function dailyAccepts(me, other) {
+  const want = me.wantDiscipline || "any";
+  if (want !== "any" && !String(other.discipline || "").includes(want)) return false;
+  const ok = (list, value) => !(list || []).length || list.includes(value);
+  return ok(me.wantLevels, other.level) && ok(me.wantAges, other.ageGroup);
+}
+
+/** 여러 명이 함께 갈 수 있는 스키장 (없으면 빈 목록) */
+const commonResorts = (members) => members.map((m) => m.resorts).reduce(intersect);
+
+/**
+ * 상시 매칭 한 번 시도.
+ * 1) 모두의 조건과 인원수가 맞는 조합 → 2) 남은 사람끼리, flexible 을 켠 사람의 조건을 풀어서 조합
+ * → 3) 그래도 남은 사람은 인원이 열려 있는 조합에 합류
+ */
+function partyAttempt(pool, strictLinks, relaxedLinks, rand, hasMet) {
+  const groups = [];
+  const left = new Set(pool.map((_, i) => i));
+  const together = (idx) => commonResorts(idx.map((i) => pool[i])).length > 0;
+
+  for (const relaxed of [false, true]) {
+    const links = relaxed ? relaxedLinks : strictLinks;
+    // 0 = 인원수 상관없음
+    const sizeOf = (i) => (relaxed && pool[i].flexible ? 0 : pool[i].partySize || 0);
+    const degree = new Map([...left].map((i) => [i, links[i].filter((j) => left.has(j)).length]));
+    // 상대가 적은 사람부터
+    const order = shuffled([...left], rand).sort((a, b) => degree.get(a) - degree.get(b));
+    for (const seed of order) {
+      if (!left.has(seed)) continue;
+      const fixed = sizeOf(seed);
+      const sizes = fixed ? [fixed] : shuffled([2, 3, 4], rand);
+      let made = null;
+      for (const size of sizes) {
+        const fits = (i) => !sizeOf(i) || sizeOf(i) === size;
+        const members = [seed];
+        const candidates = shuffled(links[seed].filter((j) => left.has(j) && fits(j)), rand).sort((a, b) =>
+          Number(hasMet(pool[seed], pool[a])) - Number(hasMet(pool[seed], pool[b])) ||
+          degree.get(a) - degree.get(b) ||
+          timeScore(pool[seed], pool[b]) - timeScore(pool[seed], pool[a]));
+        for (const c of candidates) {
+          if (members.length === size) break;
+          if (members.every((m) => links[m].includes(c)) && together([...members, c])) members.push(c);
+        }
+        if (members.length === size) {
+          made = members;
+          break;
+        }
+      }
+      if (!made) continue;
+      made.forEach((i) => left.delete(i));
+      groups.push({ idx: made, relaxed });
+    }
+  }
+
+  for (const i of [...left]) {
+    const target = groups
+      .filter((g) => {
+        if (g.idx.length >= MAX_GROUP) return false;
+        // 원하는 인원수대로 묶인 사람에게는 더 끼워 넣지 않음
+        const open = g.idx.every((m) => !pool[m].partySize || (g.relaxed && pool[m].flexible));
+        const mine = pool[i].partySize || 0;
+        const fits = !mine || pool[i].flexible || mine === g.idx.length + 1;
+        // 조건대로 묶인 조합에는 조건이 맞는 사람만 합류
+        const accepted = g.idx.every((m) => relaxedLinks[m].includes(i) &&
+          (g.relaxed || dailyAccepts(pool[m], pool[i])));
+        return open && fits && accepted && together([...g.idx, i]);
+      })
+      .sort((a, b) => a.idx.length - b.idx.length)[0];
+    if (!target) continue;
+    target.idx.push(i);
+    left.delete(i);
+  }
+
+  let score = 0;
+  for (const g of groups) {
+    score += g.idx.length * 1e6 + (g.relaxed ? 0 : g.idx.length * 1e3);
+    for (let a = 0; a < g.idx.length; a++) {
+      for (let b = a + 1; b < g.idx.length; b++) {
+        if (hasMet(pool[g.idx[a]], pool[g.idx[b]])) score -= 100;
+        score += timeScore(pool[g.idx[a]], pool[g.idx[b]]) / 100;
+      }
+    }
+  }
+  return { groups: groups.map((g) => g.idx.map((i) => pool[i])), left: [...left].map((i) => pool[i]), score };
+}
+
+/** 상시 매칭: 신청자 목록 → { groups: [{members, day, resortId}], unmatched: [] } (하루 단위) */
+function matchParties(applicants, { day, isBlocked = () => false, hasMet = () => false, rand = Math.random, tries } = {}) {
+  const pool = applicants.filter((a) => (a.days || []).includes(day) && (a.resorts || []).length);
+  const sharable = (a, b) => a.uid !== b.uid && !isBlocked(a, b) && intersect(a.resorts, b.resorts).length > 0;
+  const strictLinks = buildLinks(pool, (a, b) => sharable(a, b) && dailyAccepts(a, b) && dailyAccepts(b, a));
+  // 조건 풀기는 켠 사람에게만: 안 켠 사람의 조건은 그대로 지킴
+  const relaxedLinks = buildLinks(pool, (a, b) =>
+    sharable(a, b) && (a.flexible || dailyAccepts(a, b)) && (b.flexible || dailyAccepts(b, a)));
+  const n = tries || (pool.length <= 100 ? 200 : 20);
+  let best = { groups: [], left: pool, score: -1 };
+  for (let i = 0; i < n; i++) {
+    const r = partyAttempt(pool, strictLinks, relaxedLinks, rand, hasMet);
+    if (r.score > best.score) best = r;
+  }
+  return {
+    groups: best.groups.map((members) => {
+      // 먼저 고른 스키장일수록 우선
+      const rank = (r) => members.reduce((s, m) => s + m.resorts.indexOf(r), 0);
+      return { members, day, resortId: commonResorts(members).sort((a, b) => rank(a) - rank(b))[0] };
+    }),
+    unmatched: best.left,
+  };
+}
+
+const DAILY_ID = "daily";
+
+/** 상시 매칭의 오늘 일정: 오늘 밤 9시·11시에 내일 탈 사람을 매칭 */
+function dailyEvent(nowMs) {
+  const DAY = 24 * 3600 * 1000;
+  const today = kstDay(nowMs);
+  return {
+    id: DAILY_ID,
+    title: "매칭",
+    daily: true,
+    // 지난 3일(다시 만나는 사이 확인용) + 내일부터 3일 뒤까지
+    days: [-2, -1, 0, 1, 2, 3].map((n) => kstDay(nowMs + n * DAY)),
+    rounds: [`${today}T21:00:00+09:00`, `${today}T23:00:00+09:00`],
+  };
+}
+
 /** 지금 실행할 회차 번호 (정해진 시각부터 40분 안). 없으면 -1 */
 function dueRound(event, nowMs) {
   return event.rounds.findIndex((r) => {
@@ -209,7 +340,7 @@ const roundDay = (event, round) => event.days.find((d) => d > kstDay(toMillis(ev
 const kstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const dayKo = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 
-module.exports = { DEFAULT_EVENT, RESORTS, matchApplicants, prefAccepts, dueRound, roundDay, toMillis, kstDay, dayKo };
+module.exports = { DEFAULT_EVENT, DAILY_ID, RESORTS, matchApplicants, matchParties, dailyAccepts, dailyEvent, prefAccepts, dueRound, roundDay, toMillis, kstDay, dayKo };
 
 module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
   async function loadEvent() {
@@ -235,12 +366,15 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
     return Number.isFinite(until) && until > nowMs;
   }
 
+  /** 회차 기록 이름 (상시 매칭은 날마다 회차가 반복되므로 날짜를 붙임) */
+  const roundKey = (event, round) => event.daily ? `${roundDay(event, round)}_${round}` : `${round}`;
+
   const resultRef = (eventRef, uid, day) => eventRef.collection("users").doc(uid).collection("results").doc(day);
 
   async function createRoom(event, eventRef, round, group) {
     const uids = group.members.map((m) => m.uid);
     const hash = crypto.createHash("sha1").update([...uids].sort().join("|")).digest("hex").slice(0, 12);
-    const postId = `event_match_${event.id}_r${round}_${hash}`;
+    const postId = `event_match_${event.id}_r${roundKey(event, round)}_${hash}`;
     const [resortName, shortName] = RESORTS[group.resortId] || [group.resortId, group.resortId];
     const names = group.members.map((m) => m.nickname || "라이더");
     const roomRef = db.collection("gatherings").doc(postId);
@@ -256,7 +390,7 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
       if (!ok) return false;
       tx.set(roomRef, {
         title: `[${event.title}] ${dayKo(group.day)} ${shortName}`,
-        content: `${resortName} ${event.title} 대화방입니다. 슬로프에서 만나요!`,
+        content: `${resortName} ${event.daily ? "" : `${event.title} `}대화방입니다. 슬로프에서 만나요!`,
         resortName,
         slopes: ["전체 슬로프 (자유)"],
         discipline: "스키/보드 혼합",
@@ -285,8 +419,9 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
         newbieMode: "",
         currentAbility: "",
         growthGoal: "",
-        // 이벤트가 끝날 때까지 대화방 유지 (마음 맞은 사람과 다음 날도 이어서 탈 수 있게)
-        targetDate: Timestamp.fromMillis(Date.parse(`${event.days[event.days.length - 1]}T00:00:00+09:00`)),
+        // 이벤트: 끝날 때까지 대화방 유지 (다음 날도 이어서 탈 수 있게) / 상시 매칭: 타는 날까지
+        targetDate: Timestamp.fromMillis(
+          Date.parse(`${event.daily ? group.day : event.days[event.days.length - 1]}T00:00:00+09:00`)),
         pendingApplicationCount: 0,
       });
       tx.set(roomRef.collection("messages").doc("welcome"), {
@@ -326,13 +461,13 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
 
   async function runRound(event, round, nowMs = Date.now()) {
     const eventRef = db.collection("match_applications").doc(event.id);
-    const runRef = eventRef.collection("runs").doc(String(round));
+    const runRef = eventRef.collection("runs").doc(roundKey(event, round));
     if ((await runRef.get()).data()?.finished) return null;
     const day = roundDay(event, round);
     if (!day) return null;
     const pastDays = event.days.filter((d) => d < day);
     const laterDays = event.days.filter((d) => d > day);
-    const isLast = round === event.rounds.length - 1;
+    const isLast = !event.daily && round === event.rounds.length - 1;
     const retryRound = event.rounds.findIndex((_, i) => i > round && roundDay(event, i) === day);
     /** 이 날짜에 짝이 필요한 신청자 */
     const waiting = async () => {
@@ -389,7 +524,9 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
       }
       const hasMet = (a, b) => met.has(`${a.uid}|${b.uid}`) || met.has(`${b.uid}|${a.uid}`);
 
-      const { groups } = matchApplicants(pool, { days: [day], isBlocked, hasMet });
+      const { groups } = event.daily
+        ? matchParties(pool, { day, isBlocked, hasMet })
+        : matchApplicants(pool, { days: [day], isBlocked, hasMet });
       let conflicts = 0;
       for (const g of groups) {
         if (await createRoom(event, eventRef, round, g)) {
@@ -423,9 +560,9 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
     const ended = retryRound >= 0 ? [] : restDocs.filter((d) => !hasLater(d));
     const notify = async (key, docs, title, body) => {
       if (!docs.length) return;
-      await db.collection("notifications").doc(`match_apply_${event.id}_r${round}_${key}`).set({
+      await db.collection("notifications").doc(`match_apply_${event.id}_r${roundKey(event, round)}_${key}`).set({
         type: "match_apply_result",
-        postId: "match_apply",
+        postId: event.daily ? "match_daily" : "match_apply",
         senderUid: "system",
         senderNickname: "시스템",
         targetUids: docs.map((d) => d.id),
@@ -435,7 +572,9 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
       });
     };
     await notify("retry", retry, `${dayKo(day)} 아직 짝을 찾는 중이에요`, "밤 11시에 한 번 더 찾아볼게요. 스키장을 더 고르면 매칭이 잘 돼요!");
-    await notify("again", again, `${dayKo(day)} 짝을 찾지 못했어요`, "다음 날 신청은 그대로예요. 내일 밤 9시에 다시 찾아볼게요!");
+    await notify("again", again, `${dayKo(day)} 짝을 찾지 못했어요`, event.daily
+      ? "다른 날 신청은 그대로예요. 그 전날 밤 9시에 다시 찾아볼게요!"
+      : "다음 날 신청은 그대로예요. 내일 밤 9시에 다시 찾아볼게요!");
     await notify("ended", ended, `${dayKo(day)} 짝을 찾지 못했어요`, "같은 스키장 모집글을 둘러보거나 직접 글을 올려보세요.");
     summary.unmatched = rest.length;
 
@@ -448,6 +587,13 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
         await batch.commit();
       }
     }
+    // 상시 매칭: 남은 날이 없는 신청서는 그날 마지막 회차 뒤에 삭제 (날짜별 결과는 남김)
+    if (event.daily && retryRound < 0) {
+      const done = await eventRef.collection("users").where("days", "array-contains", day).get();
+      // 그사이 다른 날을 더 신청한 사람의 신청서는 지우지 않음
+      await Promise.all(done.docs.filter((d) => !hasLater(d))
+        .map((d) => d.ref.delete({ lastUpdateTime: d.updateTime }).catch(() => {})));
+    }
     await runRef.set({ ...summary, finished: true, finishedAt: FieldValue.serverTimestamp() });
     logger.info(`[matchApply] ${event.id} ${round + 1}차 매칭 완료`, summary);
     return summary;
@@ -455,6 +601,7 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
 
   /** 신청 인원 수만 공개 (누가 신청했는지는 공개하지 않음) */
   async function updateCount(eventId) {
+    if (eventId === DAILY_ID) return; // 상시 매칭은 인원 수를 공개하지 않음
     const agg = await db.collection("match_applications").doc(eventId).collection("users").count().get();
     await db.collection("app_config").doc("match_apply_count").set({ eventId, count: agg.data().count });
   }

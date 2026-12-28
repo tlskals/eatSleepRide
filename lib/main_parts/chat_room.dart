@@ -122,6 +122,81 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
+  /// 👤 상대방 공개 프로필 (방에 들어온 뒤 사람마다 한 번만 조회)
+  final Map<String, PublicProfile?> _profiles = {};
+
+  void _loadProfiles(List<ChatMessage> messages) {
+    for (final m in messages) {
+      final uid = m.senderUid ?? '';
+      if (uid.isEmpty || m.isMe || m.isSystem || _profiles.containsKey(uid)) continue;
+      _profiles[uid] = null;
+      AppFirebaseService.instance.fetchPublicProfile(uid).then((profile) {
+        if (profile != null && mounted) setState(() => _profiles[uid] = profile);
+      });
+    }
+  }
+
+  Widget _buildSenderAvatar(ChatMessage msg, bool isBlocked) {
+    final profile = isBlocked ? null : _profiles[msg.senderUid];
+    return Semantics(
+      button: true,
+      label: '${msg.sender} 프로필 보기',
+      child: GestureDetector(
+        key: const ValueKey('chat_sender_avatar'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _openSenderProfile(msg, isBlocked),
+        child: ProfileAvatar(
+          photoUrl: roomHidesIdentity(widget.post) ? null : profile?.photoUrl,
+          discipline: profile?.preferredDiscipline ?? '',
+        ),
+      ),
+    );
+  }
+
+  void _openSenderProfile(ChatMessage msg, bool isBlocked) {
+    if (isBlocked) {
+      _showBlockParticipantModal(); // 차단 해제는 이 목록에서
+      return;
+    }
+    final uid = msg.senderUid ?? '';
+    final canModerate = uid.isNotEmpty && !widget.post.isOperatorRoom;
+    final profile = _profiles[uid];
+    showPublicProfileSheet(
+      context,
+      name: msg.sender,
+      profile: profile,
+      hidePhoto: roomHidesIdentity(widget.post),
+      onBlock: canModerate ? () => _confirmBlockAndLeave(msg.sender, uid) : null,
+      onReport: canModerate ? () => _reportSender(msg, profile) : null,
+    );
+  }
+
+  void _reportSender(ChatMessage msg, PublicProfile? profile) {
+    showReportContentDialog(
+      context: context,
+      targetType: '참가자',
+      targetAuthor: msg.sender,
+      targetUid: msg.senderUid,
+      targetId: widget.post.id,
+      onReportSuccess: (catId, catName, details) {
+        AppFirebaseService.instance.submitReport(
+          reporterUid: gCurrentUser?.id ?? '',
+          reporterNickname: gCurrentUser?.nickname ?? '익명',
+          targetUid: msg.senderUid,
+          targetNickname: msg.sender,
+          targetType: 'profile',
+          targetId: widget.post.id,
+          category: catId,
+          categoryName: catName,
+          contentSnippet: profile?.photoUrl == null ? '대화방 참가자 신고' : '프로필 사진: ${profile!.photoUrl}',
+          additionalDetails: details,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고가 접수됐어요. 24시간 안에 확인할게요.')));
+      },
+    );
+  }
+
   final ImagePicker _mediaPicker = ImagePicker();
 
   /// 📎 사진/동영상 업로드 진행 상태 (null = 업로드 중 아님)
@@ -160,14 +235,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         final pNames = List<String>.from(data['participantNames'] ?? []);
         final pUids = List<String>.from(data['participantUids'] ?? []);
         final membersCount = (data['currentMembers'] as num?)?.toInt() ?? pNames.length;
-        final refillNeeded = (data['needsRefill'] as bool?) ?? false;
         final memberLeft = (data['hasMemberLeft'] as bool?) ?? widget.post.hasMemberLeft;
 
         setState(() {
           widget.post.participantNames = pNames;
           widget.post.participantUids = pUids;
           widget.post.currentMembers = membersCount;
-          widget.post.needsRefill = refillNeeded;
           widget.post.hasMemberLeft = memberLeft;
         });
       });
@@ -647,9 +720,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               if (gCurrentUser != null) {
                 AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
               }
-              final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
-              // 차단으로 인한 퇴장은 4인 매칭 중도 퇴장 페널티를 적용하지 않음
-              _executeLeave(isRandomMatch: isRandomMatch, applyPenalty: false, blockedName: name);
+              _executeLeave(blockedName: name);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.pal.danger,
@@ -664,103 +735,35 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _confirmLeaveChatRoom() {
-    final isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
-
-    if (isRandomMatch) {
-      showDialog(
-        context: context,
-        builder: (dialogCtx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, color: context.pal.danger, size: 24),
-              SizedBox(width: 8),
-              Text('4인 매칭 대화방 퇴장 경고', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-            ],
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('대화방 나가기', style: TextStyle(fontWeight: FontWeight.bold)),
+        content: const Text('대화방에서 나가시겠습니까? 나가시면 참여 목록에서 제외됩니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text('취소', style: TextStyle(color: context.pal.sub)),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: context.pal.dangerSoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.pal.dangerLine),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '지금 퇴장 시 아래 페널티가 즉시 적용됩니다:',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: context.pal.danger),
-                    ),
-                    SizedBox(height: 8),
-                    Text('1. 오늘의 4인 매칭 기회 즉시 소멸 (금일 재매칭 불가)', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
-                    SizedBox(height: 4),
-                    Text('2. 향후 2시간 동안 모든 메이트 모집글 작성 및 참여 제한', style: TextStyle(fontSize: 12, color: context.pal.text, height: 1.35)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '다른 메이트들의 소중한 라이딩 시간을 보호하기 위해 무분별한 중도 퇴장을 제한하고 있습니다.\n\n정말 대화방에서 퇴장하시겠습니까?',
-                style: TextStyle(fontSize: 12.5, color: context.pal.sub, height: 1.4),
-              ),
-            ],
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              _executeLeave();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.pal.danger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('나가기'),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: Text('계속 대화하기', style: TextStyle(color: context.pal.sub, fontWeight: FontWeight.bold)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogCtx);
-                _executeLeave(isRandomMatch: true);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.pal.danger,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('경고 확인 후 퇴장'),
-            ),
-          ],
-        ),
-      );
-    } else {
-      showDialog(
-        context: context,
-        builder: (dialogCtx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('대화방 나가기', style: TextStyle(fontWeight: FontWeight.bold)),
-          content: const Text('대화방에서 나가시겠습니까? 나가시면 참여 목록에서 제외됩니다.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: Text('취소', style: TextStyle(color: context.pal.sub)),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(dialogCtx);
-                _executeLeave(isRandomMatch: false);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.pal.danger,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('나가기'),
-            ),
-          ],
-        ),
-      );
-    }
+        ],
+      ),
+    );
   }
 
-  void _executeLeave({required bool isRandomMatch, bool applyPenalty = true, String? blockedName}) {
+  void _executeLeave({String? blockedName}) {
     final myNickname = gCurrentUser?.nickname ?? '익명의 라이더';
     setState(() {
       widget.post.participantNames.remove(myNickname);
@@ -769,9 +772,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
       final sysMsg = ChatMessage(
         sender: '시스템',
-        text: isRandomMatch
-            ? '$myNickname 님이 대화방을 퇴장하셨습니다 (현재 ${widget.post.currentMembers}명).\n상단 [1명 실시간 충원] 버튼을 눌러 새 메이트를 충원할 수 있습니다'
-            : '$myNickname 님이 대화방을 퇴장하셨습니다.',
+        text: '$myNickname 님이 대화방을 퇴장하셨습니다.',
         time: DateTime.now(),
         isSystem: true,
       );
@@ -782,21 +783,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       }
     });
 
-    if (isRandomMatch && applyPenalty) {
-      gDailyRandomMatchRemaining = 0;
-      gPostBanUntil = DateTime.now().add(const Duration(hours: 2));
-    }
-
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: (isRandomMatch && applyPenalty) ? context.pal.danger : context.pal.text,
+        backgroundColor: context.pal.text,
         content: Text(
           blockedName != null
               ? '\'$blockedName\' 님을 차단하고 대화방에서 나왔습니다.'
-              : isRandomMatch
-                  ? '대화방에서 퇴장했습니다. (향후 2시간 동안 모집글 작성 및 참여가 제한됩니다)'
-                  : '대화방에서 퇴장했습니다.',
+              : '대화방에서 퇴장했습니다.',
         ),
       ),
     );
@@ -882,8 +876,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isRandomMatch = (widget.post.purpose.contains('랜덤') || widget.post.purpose.contains('파티 매칭')) && !widget.post.purpose.contains('2인 매칭');
-    final bool needsRefill = isRandomMatch && widget.post.currentMembers < 4;
 
     return Scaffold(
       appBar: AppBar(
@@ -961,6 +953,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               : widget.post.chatMessages;
           _newestMessageTime = _latestMessages.isEmpty ? null : _latestMessages.last.time;
           final displayMessages = _heldMessages ?? _latestMessages;
+          _loadProfiles(displayMessages);
           final unseenMessage = _newestUnseenMessage();
           // 맨 아래 근처에서 새 메시지를 받으면 끝까지 따라 내려감
           if (_heldMessages == null &&
@@ -1016,81 +1009,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     ],
                   ),
                 )
-              else if (needsRefill)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: context.pal.warnSoft,
-                    border: Border(bottom: BorderSide(color: context.pal.warn)),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        widget.post.needsRefill ? Icons.sync_rounded : Icons.group_outlined,
-                        size: 18,
-                        color: context.pal.warn,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.post.needsRefill
-                                  ? '실시간 1명 충원 대기 중 (${widget.post.currentMembers}/4명)'
-                                  : '참여자 1명이 퇴장했습니다 (현재 ${widget.post.currentMembers}명)',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.pal.warn),
-                            ),
-                            Text(
-                              widget.post.needsRefill
-                                  ? '다른 라이더가 4인 매칭 시작 시 이 방으로 즉시 합류합니다.'
-                                  : '3명이서 타거나, 실시간으로 1명을 충원할 수 있습니다.',
-                              style: TextStyle(fontSize: 11, color: context.pal.warn),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          final newStatus = !widget.post.needsRefill;
-                          setState(() {
-                            widget.post.needsRefill = newStatus;
-                          });
-                          if (widget.post.id.isNotEmpty) {
-                            await AppFirebaseService.instance.requestRandomMatchRefill(widget.post.id, newStatus);
-                          }
-                          if (!mounted) return;
-                          messenger.showSnackBar(
-                            SnackBar(
-                              backgroundColor: newStatus ? context.pal.warn : context.pal.sub,
-                              content: Text(
-                                newStatus
-                                    ? '실시간 충원 대기열에 등록되었습니다! 새 메이트가 입장하면 자동 매칭됩니다.'
-                                    : '충원 요청이 취소되었습니다.',
-                              ),
-                            ),
-                          );
-                        },
-                        icon: Icon(widget.post.needsRefill ? Icons.close_rounded : Icons.bolt_rounded, size: 14),
-                        label: Text(
-                          widget.post.needsRefill ? '충원 취소' : '1명 실시간 충원',
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: widget.post.needsRefill ? context.pal.sub : context.pal.warn,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          elevation: 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else if (!isRandomMatch && widget.post.currentMembers <= 1)
+              else if (widget.post.currentMembers <= 1)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1205,7 +1124,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   reverse: true,
                   shrinkWrap: true,
                   controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                   itemCount: displayMessages.length,
                   itemBuilder: (context, index) {
                     final msg = displayMessages[displayMessages.length - 1 - index];
@@ -1230,42 +1149,85 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
                     final bool isBlockedSender = _isMessageFromBlockedUser(msg);
 
-                    final timeStr = _formatMessageTime(msg.time);
+                    final position = displayMessages.length - 1 - index;
+                    final isFirst = position == 0 || !isSameChatGroup(displayMessages[position - 1], msg);
+                    final isLast = index == 0 || !isSameChatGroup(msg, displayMessages[position + 1]);
+                    final bubbleMaxWidth = MediaQuery.of(context).size.width * (msg.isMe ? 0.72 : 0.64);
                     final timeWidget = Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(
-                        timeStr,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: context.pal.sub,
-                          fontWeight: FontWeight.w400,
-                        ),
+                        _formatMessageTime(msg.time),
+                        style: TextStyle(fontSize: 11, color: context.pal.sub),
                       ),
                     );
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisAlignment: msg.isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-                        crossAxisAlignment: CrossAxisAlignment.end,
+                    final bubble = Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      constraints: BoxConstraints(maxWidth: bubbleMaxWidth),
+                      decoration: BoxDecoration(
+                        color: isBlockedSender
+                            ? context.pal.dangerSoft
+                            : (msg.isMe ? context.pal.myBubble : context.pal.otherBubble),
+                        borderRadius: BorderRadius.circular(18),
+                        border: isBlockedSender ? Border.all(color: context.pal.dangerLine, width: 1.2) : null,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (msg.isMe) timeWidget,
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.70),
-                            decoration: BoxDecoration(
-                              color: isBlockedSender
-                                  ? context.pal.dangerSoft
-                                  : (msg.isMe ? context.pal.myBubble : context.pal.card),
-                              borderRadius: BorderRadius.circular(14),
-                              border: isBlockedSender
-                                  ? Border.all(color: context.pal.dangerLine, width: 1.2)
-                                  : null,
+                          if (msg.hasMedia && !isBlockedSender)
+                            ChatMediaBubbleContent(
+                              mediaUrl: msg.mediaUrl!,
+                              isVideo: msg.isVideo,
+                              maxWidth: (bubbleMaxWidth - 28).clamp(120.0, 240.0),
+                            )
+                          else if (msg.hasMedia && isBlockedSender)
+                            Text(
+                              msg.isVideo ? '차단한 사용자가 보낸 동영상입니다.' : '차단한 사용자가 보낸 사진입니다.',
+                              style: TextStyle(fontSize: 14, color: context.pal.danger),
                             ),
+                          if (msg.text.isNotEmpty) ...[
+                            if (msg.hasMedia) const SizedBox(height: 6),
+                            Text(
+                              msg.text,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                height: 1.38,
+                                letterSpacing: -0.2,
+                                color: isBlockedSender
+                                    ? context.pal.danger
+                                    : (msg.isMe ? context.pal.onMyBubble : context.pal.text),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+
+                    // 묶음 사이는 넓게, 묶음 안은 좁게
+                    final rowPadding = EdgeInsets.only(top: isFirst ? 8 : 2, bottom: isLast ? 4 : 1);
+                    if (msg.isMe) {
+                      return Padding(
+                        padding: rowPadding,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [if (isLast) timeWidget, bubble],
+                        ),
+                      );
+                    }
+                    return Padding(
+                      padding: rowPadding,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(width: 38, child: isFirst ? _buildSenderAvatar(msg, isBlockedSender) : null),
+                          const SizedBox(width: 8),
+                          Expanded(
                             child: Column(
-                              crossAxisAlignment: msg.isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (!msg.isMe) ...[
+                                if (isFirst) ...[
                                   if (isBlockedSender)
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -1308,40 +1270,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                     Text(
                                       msg.sender,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
                                         color: context.pal.sub,
                                       ),
                                     ),
-                                  const SizedBox(height: 3),
+                                  const SizedBox(height: 4),
                                 ],
-                                if (msg.hasMedia && !isBlockedSender)
-                                  ChatMediaBubbleContent(
-                                    mediaUrl: msg.mediaUrl!,
-                                    isVideo: msg.isVideo,
-                                    maxWidth: (MediaQuery.of(context).size.width * 0.70 - 28).clamp(120.0, 240.0),
-                                  )
-                                else if (msg.hasMedia && isBlockedSender)
-                                  Text(
-                                    msg.isVideo ? '차단한 사용자가 보낸 동영상입니다.' : '차단한 사용자가 보낸 사진입니다.',
-                                    style: TextStyle(fontSize: 13, color: context.pal.danger),
-                                  ),
-                                if (msg.text.isNotEmpty) ...[
-                                  if (msg.hasMedia) const SizedBox(height: 6),
-                                  Text(
-                                    msg.text,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: isBlockedSender
-                                          ? context.pal.danger
-                                          : (msg.isMe ? context.pal.onMyBubble : context.pal.text),
-                                    ),
-                                  ),
-                                ],
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [Flexible(child: bubble), if (isLast) timeWidget],
+                                ),
                               ],
                             ),
                           ),
-                          if (!msg.isMe) timeWidget,
                         ],
                       ),
                     );
@@ -1426,7 +1368,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             onSubmitted: (_) => _sendMessage(),
                             decoration: InputDecoration(
                               hintText: widget.post.isOperatorRoom ? '메시지를 입력하세요' : '메시지를 입력하세요 (예: 검정 자켓/흰 헬멧입니다)',
-                              hintStyle: TextStyle(fontSize: 13, color: context.pal.sub),
+                              hintStyle: TextStyle(fontSize: 14, color: context.pal.sub),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               filled: true,
                               fillColor: context.pal.card2,

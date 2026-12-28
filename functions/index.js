@@ -131,6 +131,15 @@ exports.sendPushOnNotification = functions
       return;
     }
 
+    // 🚪 승인제 글에는 바로 참여가 없음. 구버전 앱은 참여가 서버에서 막혀도 '참가했습니다' 알림을 보내므로 걸러냄
+    if (type === "ride_join" && postId) {
+      const g = (await db.collection("gatherings").doc(postId).get()).data() || {};
+      if ((g.requiresApproval ?? g.isNewbiePost ?? false) === true) {
+        logger.info(`[Push Trigger] 승인제 글의 참가 알림 생략: postId="${postId}"`);
+        return;
+      }
+    }
+
     // 수신자 UID 목록이 비어있는 경우 (1) postId가 있으면 gatherings 문서에서 참가자/방장 UID 직접 조회
     if (type !== "base_resort_post" && targetUids.length === 0 && postId) {
       try {
@@ -747,12 +756,14 @@ async function deleteUserData(uid) {
   // 12) 업로드 파일
   await bucket.deleteFiles({ prefix: `review_photos/${uid}/` }).catch(() => {});
   await bucket.deleteFiles({ prefix: `free_board_photos/${uid}/` }).catch(() => {});
+  await bucket.deleteFiles({ prefix: `profile_photos/${uid}/` }).catch(() => {});
   for (const p of mediaPaths) {
     await bucket.file(p).delete().catch(() => {});
   }
   summary.mediaFiles = mediaPaths.size;
 
   // 13) 프로필 문서(하위 컬렉션 포함) → 인증 계정
+  await db.collection("public_profiles").doc(uid).delete();
   await db.recursiveDelete(db.collection("users").doc(uid));
   await admin.auth().deleteUser(uid).catch((e) => {
     if (e.code !== "auth/user-not-found") throw e;
@@ -954,10 +965,21 @@ exports.runMatchApply = onSchedule(
     maxInstances: 1,
   },
   async () => {
-    const event = await matchApply.loadEvent();
-    const round = event ? matchApplyLib.dueRound(event, Date.now()) : -1;
-    if (round < 0) return;
-    await matchApply.runRound(event, round);
+    const now = Date.now();
+    // 기간 이벤트와 상시 매칭을 차례로 실행. 하나가 실패해도 나머지는 진행하고, 끝나면 재시도하도록 오류를 알림
+    // (이미 끝난 회차는 재시도 때 건너뜀)
+    const failed = [];
+    for (const load of [() => matchApply.loadEvent(), () => matchApplyLib.dailyEvent(now)]) {
+      try {
+        const event = await load();
+        const round = event ? matchApplyLib.dueRound(event, now) : -1;
+        if (round >= 0) await matchApply.runRound(event, round);
+      } catch (e) {
+        logger.error("[matchApply] 회차 실패", e);
+        failed.push(e);
+      }
+    }
+    if (failed.length) throw failed[0];
   }
 );
 

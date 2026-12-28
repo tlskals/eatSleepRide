@@ -140,16 +140,16 @@ void main() {
 
     // 3건 모두 노출 & 내 글에 신청 대기 뱃지 노출 확인
     expect(find.text('신청 2건'), findsOneWidget);
-    expect(find.text('비발디 보드 낙엽 탈출 도와주실 일일스승님 구해요'), findsOneWidget);
-    expect(find.text('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
+    expect(find.textContaining('비발디 보드 낙엽 탈출 도와주실 일일스승님 구해요'), findsOneWidget);
+    expect(find.textContaining('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
 
     // '일일스승' 필터 탭 클릭 -> 일일스승 글만 노출
     final mentorTab = find.text('일일스승').first;
     await tester.ensureVisible(mentorTab);
     await tester.tap(mentorTab);
     await tester.pumpAndSettle();
-    expect(find.text('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
-    expect(find.text('비발디 보드 낙엽 탈출 도와주실 일일스승님 구해요'), findsNothing);
+    expect(find.textContaining('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
+    expect(find.textContaining('비발디 보드 낙엽 탈출 도와주실 일일스승님 구해요'), findsNothing);
 
     // '전체' 복귀 후 '모집 중만' 필터 클릭 -> 마감된 nb_3(곤지암) 제외 확인
     final allTab = find.text('전체').first;
@@ -160,8 +160,8 @@ void main() {
     await tester.ensureVisible(recruitingChip);
     await tester.tap(recruitingChip);
     await tester.pumpAndSettle();
-    expect(find.text('곤지암 스키 생초보끼리 으쌰으쌰 연습해요'), findsNothing);
-    expect(find.text('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
+    expect(find.textContaining('곤지암 스키 생초보끼리 으쌰으쌰 연습해요'), findsNothing);
+    expect(find.textContaining('지산 스노보드 기본기 무료로 봐드릴 일일제자 1분!'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });

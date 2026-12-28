@@ -3,7 +3,10 @@ part of '../main.dart';
 class WriteRidePostScreen extends StatefulWidget {
   final String? initialResortName;
 
-  const WriteRidePostScreen({super.key, this.initialResortName});
+  /// 값이 있으면 이 글을 수정하는 화면
+  final RidePost? editing;
+
+  const WriteRidePostScreen({super.key, this.initialResortName, this.editing});
 
   @override
   State<WriteRidePostScreen> createState() => _WriteRidePostScreenState();
@@ -22,6 +25,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
   String _selectedTimeSlot = '주간 (09~17)';
   int _selectedMemberCount = 1;
   bool _isAnonymous = true; // 🛡️ 익명 모드 (디폴트: ON)
+  bool _requiresApproval = false; // 🚪 참여 방식 (디폴트: 바로 참여)
 
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _contentController = TextEditingController();
@@ -58,6 +62,56 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       }
     }
     _selectedTimeSlot = _availableTimeSlots.first;
+    final post = widget.editing;
+    if (post != null) _loadForEdit(post);
+  }
+
+  bool _isSaving = false;
+
+  void _loadForEdit(RidePost post) {
+    _selectedResort = kSkiResorts.where((r) => r.name == post.resortName).firstOrNull ??
+        kSkiResorts.where((r) => post.resortName.contains(r.shortName)).firstOrNull;
+    _selectedSlopes.addAll(post.slopes);
+    _selectedDiscipline = post.discipline.contains('보드') ? '보드' : '스키';
+    if (_skiStyles.contains(post.style)) _selectedSkiStyle = post.style;
+    if (_boardStyles.contains(post.style)) _selectedBoardStyle = post.style;
+    if (_skillLevels.any((l) => l['level'] == post.skillLevel)) _selectedSkillLevel = post.skillLevel;
+    if (_purposes.contains(post.purpose)) _selectedPurpose = post.purpose;
+    if (post.targetDate != null) _selectedDate = post.targetDate!;
+    if (_availableTimeSlots.contains(post.timeSlot)) _selectedTimeSlot = post.timeSlot;
+    _selectedMemberCount = post.maxMembers;
+    _isAnonymous = post.isAnonymous;
+    _requiresApproval = post.requiresApproval;
+    _titleController.text = post.title;
+    _contentController.text = post.content;
+  }
+
+  Future<void> _saveEdit(RidePost post, String title, String content) async {
+    setState(() => _isSaving = true);
+    final error = await saveRidePostEdit(
+      post,
+      RidePostEdit(
+        title: title,
+        content: content,
+        resortName: _selectedResort!.name,
+        slopes: List.of(_selectedSlopes),
+        discipline: _selectedDiscipline,
+        style: _selectedDiscipline == '스키' ? _selectedSkiStyle : _selectedBoardStyle,
+        skillLevel: _selectedSkillLevel,
+        purpose: _selectedPurpose,
+        dateText: '${_selectedDate.month}월 ${_selectedDate.day}일(${_getWeekDayName(_selectedDate.weekday)})',
+        timeSlot: _selectedTimeSlot,
+        maxMembers: _selectedMemberCount,
+        targetDate: DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day),
+        currentAbility: post.currentAbility,
+        growthGoal: post.growthGoal,
+        requiresApproval: _requiresApproval,
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error ?? '모집글을 수정했어요.')));
+    if (error == null || error.startsWith('수정은 저장됐지만')) Navigator.pop(context, true);
   }
 
   @override
@@ -175,17 +229,8 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
   }
 
   void _submit() {
-    if (gPostBanUntil != null && DateTime.now().isBefore(gPostBanUntil!)) {
-      final remainingMin = gPostBanUntil!.difference(DateTime.now()).inMinutes;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: context.pal.danger,
-          content: Text('4인 매칭 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 모집글 작성이 제한됩니다.'),
-        ),
-      );
-      return;
-    }
-
+    if (_isSaving) return;
+    final editing = widget.editing;
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
 
@@ -214,6 +259,11 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       return;
     }
 
+    if (editing != null) {
+      unawaited(_saveEdit(editing, title, content));
+      return;
+    }
+
     final String formattedDate =
         '${_selectedDate.month}월 ${_selectedDate.day}일(${_getWeekDayName(_selectedDate.weekday)})';
 
@@ -239,6 +289,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
       isAuthor: true,
       isJoined: true,
       isAnonymous: _isAnonymous,
+      requiresApproval: _requiresApproval,
       chatMessages: [
         ChatMessage(
           sender: '시스템',
@@ -284,7 +335,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
           onPressed: () => Navigator.maybePop(context),
         ),
         centerTitle: true,
-        title: const Text('일반 동행 글쓰기', style: TextStyle(fontSize: 16.5)),
+        title: Text(widget.editing != null ? '모집글 수정' : '일반 동행 글쓰기', style: const TextStyle(fontSize: 16.5)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12.0),
@@ -295,12 +346,16 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                 shape: const StadiumBorder(),
               ),
               onPressed: _submit,
-              child: const Text('등록', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+              child: Text(widget.editing != null ? '저장' : '등록', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomActionBar(label: '모집글 등록', onPressed: _submit),
+      bottomNavigationBar: AppBottomActionBar(
+        label: widget.editing != null ? '수정 저장' : '모집글 등록',
+        loading: _isSaving,
+        onPressed: _submit,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         child: Column(
@@ -640,7 +695,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   ),
                 ),
                 Row(
-                  children: [1, 2, 3].map((count) {
+                  children: memberCountOptions(const [1, 2, 3], widget.editing).map((count) {
                     final isSelected = _selectedMemberCount == count;
                     return Padding(
                       padding: const EdgeInsets.only(left: 6.0),
@@ -679,7 +734,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               controller: _contentController,
               maxLines: 3,
               decoration: InputDecoration(
-                hintText: '간단한 라이딩 소개를 적어주세요. (구체적인 만남 위치/착장은 참여 승인 후 전용 대화방에서 조율합니다)',
+                hintText: '간단한 라이딩 소개를 적어주세요. (구체적인 만남 위치/착장은 참여 후 전용 대화방에서 조율합니다)',
                 hintStyle: TextStyle(fontSize: 12.5, color: context.pal.sub),
                 contentPadding: const EdgeInsets.all(12),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.pal.line)),
@@ -688,7 +743,16 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
               style: const TextStyle(fontSize: 13.5),
             ),
             const SizedBox(height: 16),
-            const AppFormSectionTitle('9. 익명 모드'),
+            const AppFormSectionTitle('9. 참여 방식'),
+            const SizedBox(height: 6),
+            JoinModePicker(
+              requiresApproval: _requiresApproval,
+              accent: context.pal.acct,
+              softColor: context.pal.soft,
+              onChanged: (v) => setState(() => _requiresApproval = v),
+            ),
+            const SizedBox(height: 16),
+            const AppFormSectionTitle('10. 익명 모드'),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -723,16 +787,22 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
                   ),
                   Switch(
                     value: _isAnonymous,
-                    onChanged: (val) {
-                      setState(() {
-                        _isAnonymous = val;
-                      });
-                    },
+                    onChanged: widget.editing != null
+                        ? null
+                        : (val) {
+                            setState(() {
+                              _isAnonymous = val;
+                            });
+                          },
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 6),
+            if (widget.editing != null) ...[
+              Text('* 익명 여부는 등록한 뒤에는 바꿀 수 없어요.', style: TextStyle(fontSize: 11, color: context.pal.sub, height: 1.3)),
+              const SizedBox(height: 4),
+            ],
             Text(
               '* 익명 모드로 등록하더라도 고유 식별자(UID)를 통해 신고/차단 및 24시간 이내 운영자 무관용(Zero-Tolerance) 제재 조치가 엄격히 적용됩니다.',
               style: TextStyle(fontSize: 11, color: context.pal.sub, height: 1.3),

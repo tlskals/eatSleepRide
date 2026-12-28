@@ -74,6 +74,8 @@ class UserProfile {
   String homeResort;
   String level;
   String ageGroup; // 🎂 연령대 ('20대', '30대', '40대')
+  String? photoUrl; // 👤 프로필 사진 (없으면 주종목 펭귄)
+  bool profilePublic; // 👤 대화방에서 라이딩 정보(홈·종목·레벨·연령대) 공개 여부
   final DateTime joinedAt;
 
   // 🏂 나의 슬로프 활동 지표 & 계정 가꾸기 데이터
@@ -190,6 +192,8 @@ class UserProfile {
     this.homeResort = '비발디파크',
     this.level = '중급',
     this.ageGroup = '20대',
+    this.photoUrl,
+    this.profilePublic = true,
     required this.joinedAt,
     this.completedRidesCount = 0,
     this.taggedReviewsCount = 0,
@@ -325,6 +329,8 @@ class UserProfile {
       'homeResort': homeResort,
       'level': level,
       'ageGroup': ageGroup,
+      'photoUrl': photoUrl,
+      'profilePublic': profilePublic,
       'joinedAt': joinedAt.toIso8601String(),
       'completedRidesCount': completedRidesCount,
       'taggedReviewsCount': taggedReviewsCount,
@@ -358,6 +364,8 @@ class UserProfile {
       homeResort: json['homeResort'] ?? '비발디파크',
       level: json['level'] ?? '중급',
       ageGroup: json['ageGroup'] ?? '20대',
+      photoUrl: json['photoUrl'] as String?,
+      profilePublic: json['profilePublic'] ?? true,
       joinedAt: json['joinedAt'] != null
           ? DateTime.tryParse(json['joinedAt']) ?? DateTime.now()
           : DateTime.now(),
@@ -420,140 +428,6 @@ set gCurrentUser(UserProfile? val) {
 
 void notifyCurrentUserChanged() {
   gCurrentUserNotifier.notifyChanged();
-}
-
-// 1일 랜덤 매칭 횟수 제한 (클린한 만남 & 어뷰징 방지: 1일 2회)
-int gDailyRandomMatchLimit = 2;
-int gDailyRandomMatchRemaining = 2;
-DateTime? gLastMatchCountDate;
-
-Future<void> loadDailyMatchCount() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    final savedDate = prefs.getString('daily_match_count_date') ?? '';
-    if (savedDate == todayStr) {
-      gDailyRandomMatchRemaining = prefs.getInt('daily_match_remaining') ?? 2;
-    } else {
-      gDailyRandomMatchRemaining = 2;
-      await prefs.setString('daily_match_count_date', todayStr);
-      await prefs.setInt('daily_match_remaining', 2);
-    }
-  } catch (e) {
-    debugPrint('Error loading daily match count: $e');
-  }
-}
-
-Future<void> consumeMatchTicket() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    gDailyRandomMatchRemaining = (gDailyRandomMatchRemaining - 1).clamp(0, 2);
-    await prefs.setString('daily_match_count_date', todayStr);
-    await prefs.setInt('daily_match_remaining', gDailyRandomMatchRemaining);
-  } catch (e) {
-    debugPrint('Error saving match ticket: $e');
-  }
-}
-DateTime? gPostBanUntil; // 🚨 랜덤 매칭 중도 퇴장 탈주 시 2시간 작성/참여 페널티 만료 시간
-DateTime? gPartySkipCooldownUntil; // ⏱️ 파티 수락 창에서 '다음에 하기' 거절(또는 강제종료 이탈) 시 5분간 매칭 제한 만료 시간
-
-Duration getRemainingSkipCooldown() {
-  if (gPartySkipCooldownUntil == null) return Duration.zero;
-  final diff = gPartySkipCooldownUntil!.difference(DateTime.now());
-  return diff.isNegative ? Duration.zero : diff;
-}
-
-Future<void> loadMatchPenaltyState() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    int maxUntilMs = prefs.getInt('party_skip_cooldown_until_ms') ?? 0;
-
-    final uid = gCurrentUser?.id;
-    if (uid != null && uid.isNotEmpty) {
-      final userUntilMs = prefs.getInt('party_skip_cooldown_until_$uid') ?? 0;
-      if (userUntilMs > maxUntilMs) maxUntilMs = userUntilMs;
-    }
-
-    // 🛡️ 악용 방지: 매칭 수락 모달이 뜬 상태에서 버튼 대신 앱을 강제 종료한 경우에도 동일하게 5분 페널티 유지 및 방 퇴장 처리
-    final pendingPostId = prefs.getString('pending_unaccepted_party_post_id');
-    final pendingUserId = prefs.getString('pending_unaccepted_party_user_id');
-    final pendingShownMs = prefs.getInt('pending_unaccepted_party_shown_ms') ?? 0;
-    if (pendingPostId != null && pendingPostId.isNotEmpty && pendingShownMs > 0) {
-      final enforcedUntilMs = pendingShownMs + const Duration(minutes: 5).inMilliseconds;
-      if (enforcedUntilMs > maxUntilMs) {
-        maxUntilMs = enforcedUntilMs;
-        await prefs.setInt('party_skip_cooldown_until_ms', enforcedUntilMs);
-        if (pendingUserId != null && pendingUserId.isNotEmpty) {
-          await prefs.setInt('party_skip_cooldown_until_$pendingUserId', enforcedUntilMs);
-          unawaited(
-            AppFirebaseService.instance.savePartySkipCooldown(
-              pendingUserId,
-              DateTime.fromMillisecondsSinceEpoch(enforcedUntilMs),
-            ),
-          );
-        }
-      }
-      if (pendingUserId != null && pendingUserId.isNotEmpty) {
-        unawaited(AppFirebaseService.instance.leaveRidePost(pendingPostId, pendingUserId));
-      }
-      await prefs.remove('pending_unaccepted_party_post_id');
-      await prefs.remove('pending_unaccepted_party_user_id');
-      await prefs.remove('pending_unaccepted_party_shown_ms');
-    }
-
-    if (maxUntilMs > DateTime.now().millisecondsSinceEpoch) {
-      gPartySkipCooldownUntil = DateTime.fromMillisecondsSinceEpoch(maxUntilMs);
-    } else {
-      gPartySkipCooldownUntil = null;
-    }
-  } catch (e) {
-    debugPrint('Error loading match penalty state: $e');
-  }
-}
-
-Future<void> markPendingPartyAcceptance(String postId, String userId) async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('pending_unaccepted_party_post_id', postId);
-    await prefs.setString('pending_unaccepted_party_user_id', userId);
-    await prefs.setInt('pending_unaccepted_party_shown_ms', DateTime.now().millisecondsSinceEpoch);
-  } catch (_) {}
-}
-
-Future<void> clearPendingPartyAcceptance() async {
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('pending_unaccepted_party_post_id');
-    await prefs.remove('pending_unaccepted_party_user_id');
-    await prefs.remove('pending_unaccepted_party_shown_ms');
-  } catch (_) {}
-}
-
-Future<void> applyPartySkipCooldown({
-  String? postIdToLeave,
-  String? userId,
-  Duration duration = const Duration(minutes: 5),
-}) async {
-  final until = DateTime.now().add(duration);
-  gPartySkipCooldownUntil = until;
-  try {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('pending_unaccepted_party_post_id');
-    await prefs.remove('pending_unaccepted_party_user_id');
-    await prefs.remove('pending_unaccepted_party_shown_ms');
-    await prefs.setInt('party_skip_cooldown_until_ms', until.millisecondsSinceEpoch);
-    final targetUid = userId ?? gCurrentUser?.id;
-    if (targetUid != null && targetUid.isNotEmpty) {
-      await prefs.setInt('party_skip_cooldown_until_$targetUid', until.millisecondsSinceEpoch);
-      unawaited(AppFirebaseService.instance.savePartySkipCooldown(targetUid, until));
-      if (postIdToLeave != null && postIdToLeave.isNotEmpty) {
-        unawaited(AppFirebaseService.instance.leaveRidePost(postIdToLeave, targetUid));
-      }
-    }
-  } catch (e) {
-    debugPrint('Error applying skip cooldown: $e');
-  }
 }
 
 /// 🗑️ 이번 세션에서 삭제한 모집글 ID (Firestore 스트림 반영 전에도 1인 1글 제한에서 즉시 제외)
@@ -707,41 +581,6 @@ Future<void> tryOpenWriteRidePostScreen(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: const Text('내 모집글 보기'),
-          ),
-        ],
-      ),
-    );
-    return;
-  }
-
-  // 3. 탈주 페널티 검사
-  if (gPostBanUntil != null && DateTime.now().isBefore(gPostBanUntil!)) {
-    final remaining = gPostBanUntil!.difference(DateTime.now());
-    final minutes = remaining.inMinutes + 1;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red, size: 22),
-            SizedBox(width: 8),
-            Text('모집글 작성 제한', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-          ],
-        ),
-        content: Text(
-          '최근 4인 매칭 대화방에서 퇴장하여 $minutes분 동안 새 모집글 작성이 제한됩니다.',
-          style: const TextStyle(fontSize: 13.5, height: 1.4),
-        ),
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade600,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('확인'),
           ),
         ],
       ),

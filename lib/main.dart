@@ -22,7 +22,6 @@ import 'services/slope_live_service.dart';
 import 'services/webcam_live_service.dart';
 import 'services/app_update_service.dart';
 import 'screens/newbie_zone_screen.dart';
-import 'screens/event_match_screen.dart';
 import 'screens/match_apply_screen.dart';
 import 'screens/free_board_screen.dart';
 import 'screens/chat_room_list_screen.dart';
@@ -35,16 +34,18 @@ part 'main_parts/user_state.dart';
 part 'main_parts/reviews_and_reports.dart';
 part 'main_parts/resorts_and_weather.dart';
 part 'main_parts/main_screen.dart';
+part 'main_parts/ride_post_card_parts.dart';
 part 'main_parts/ride_post_list.dart';
-part 'main_parts/random_matching.dart';
 part 'main_parts/ride_reviews.dart';
 part 'main_parts/resort_info.dart';
 part 'main_parts/settings_screen.dart';
 part 'main_parts/login_screen.dart';
 part 'main_parts/ride_post_detail.dart';
+part 'main_parts/profile_card.dart';
 part 'main_parts/chat_room.dart';
 part 'main_parts/write_ride_post.dart';
-part 'main_parts/match_progress.dart';
+part 'main_parts/ride_post_edit.dart';
+part 'main_parts/ride_join_mode.dart';
 
 /// 🏔️ 스키장 이름 정규화 비교 (예: "비발디파크 (홍천)" ⇔ "비발디", "하이원리조트 (정선)" ⇔ "하이원")
 bool isSameSkiResortName(String a, String b) {
@@ -89,10 +90,8 @@ void main() async {
     nativeAppKey: 'c6a747117409de895acefc4b77fa969c',
   );
 
-  // 🛡️ Apple Guideline 1.2 & 매칭 페널티 로컬 캐시 즉시 복원 (앱 재실행 악용 원천 차단)
+  // 🛡️ Apple Guideline 1.2: 숨긴 콘텐츠 목록 복원
   unawaited(loadHiddenContentIds());
-  await loadMatchPenaltyState();
-  await loadDailyMatchCount();
   await ThemeModeController.instance.load();
 
   // 🚀 앱 UI를 먼저 즉시 띄워 아이폰 실기기 스플래시 화면 멈춤 현상 원천 차단
@@ -116,10 +115,6 @@ class MyApp extends StatelessWidget {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: mode,
-        navigatorKey: gRootNavigatorKey,
-        navigatorObservers: [gRouteDepthObserver],
-        // 4인 파티 매칭 중이면 어느 화면에서든 맨 위에 진행 띠 표시
-        builder: (context, child) => MatchProgressOverlay(child: child ?? const SizedBox.shrink()),
         home: const MainScreen(),
       ),
     );

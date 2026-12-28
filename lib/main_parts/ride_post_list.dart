@@ -92,7 +92,7 @@ class _RideTogetherHubScreenState extends State<RideTogetherHubScreen>
                   children: [
                     Icon(Icons.groups_rounded, size: 17),
                     SizedBox(width: 5),
-                    Text('4인 매칭'),
+                    Text('매칭'),
                   ],
                 ),
               ),
@@ -104,7 +104,7 @@ class _RideTogetherHubScreenState extends State<RideTogetherHubScreen>
         controller: _tabController,
         children: [
           RideFeedView(typeTick: widget.feedTypeTick, initialType: widget.initialFeedType),
-          const RandomMatchingView(),
+          MatchApplyScreen(daily: true, onOpenFeed: () => _tabController.animateTo(0)),
         ],
       ),
     );
@@ -132,6 +132,7 @@ class _RideFeedViewState extends State<RideFeedView> {
   void initState() {
     super.initState();
     _type = widget.initialType;
+    unawaited(loadFeedFiltersCollapsed());
   }
 
   @override
@@ -174,12 +175,46 @@ class _RideFeedViewState extends State<RideFeedView> {
           children: [
             Container(
               color: pal.bg,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
               child: Row(
                 children: [
-                  chip(RideFeedType.all, '전체', newbieCount + rideCount),
-                  chip(RideFeedType.newbie, '뉴비존', newbieCount),
-                  chip(RideFeedType.ride, '일반 동행', rideCount),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          chip(RideFeedType.all, '전체', newbieCount + rideCount),
+                          chip(RideFeedType.newbie, '뉴비존', newbieCount),
+                          chip(RideFeedType.ride, '일반 동행', rideCount),
+                        ],
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: gFeedFiltersCollapsed,
+                    builder: (context, collapsed, _) => TextButton(
+                      key: const ValueKey('feed_filter_toggle'),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        setFeedFiltersCollapsed(!collapsed);
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: pal.text,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.only(left: 8, right: 4),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.tune_rounded, size: 16),
+                          const SizedBox(width: 3),
+                          Text(collapsed ? '필터 펼치기' : '필터 접기', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                          Icon(collapsed ? Icons.keyboard_arrow_down_rounded : Icons.keyboard_arrow_up_rounded, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -546,7 +581,9 @@ class _RidePostListViewState extends State<RidePostListView> {
       ),
       backgroundColor: context.pal.card,
       selectedColor: context.pal.acc,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: const VisualDensity(horizontal: 0, vertical: -3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
@@ -601,7 +638,30 @@ class _RidePostListViewState extends State<RidePostListView> {
     );
   }
 
+  List<String> get _activeFilterLabels => [
+        if (_selectedResort != '전체') _selectedResort,
+        if (_selectedDiscipline != '전체') _selectedDiscipline,
+        if (_onlyRecruiting) '모집 중만',
+        if (_selectedTimeSlot != '전체') _selectedTimeSlot,
+        if (_searchKeyword.isNotEmpty) "'$_searchKeyword'",
+      ];
+
   Widget _buildFilterHeader() {
+    return ValueListenableBuilder<bool>(
+      valueListenable: gFeedFiltersCollapsed,
+      builder: (context, collapsed, _) => AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        alignment: Alignment.topCenter,
+        child: !collapsed
+            ? _buildFilterRows()
+            : (_hasActiveFilter
+                ? FeedFilterSummaryBar(labels: _activeFilterLabels, onReset: _resetFilters)
+                : const SizedBox(width: double.infinity)),
+      ),
+    );
+  }
+
+  Widget _buildFilterRows() {
     final homeResort = gCurrentUser?.homeResort.split(' ')[0] ?? '';
     final hasHomeResort = homeResort.isNotEmpty && kSkiResorts.any((r) => r.shortName == homeResort || r.name.contains(homeResort));
 
@@ -681,7 +741,7 @@ class _RidePostListViewState extends State<RidePostListView> {
           // 2행: 스키장(베이스) 탭바 가로 스크롤
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
             child: Row(
               children: [
                 _buildResortChip('전체'),
@@ -702,7 +762,7 @@ class _RidePostListViewState extends State<RidePostListView> {
 
           // 3행: 2차 빠른 필터 옵션 바 (종목 / 모집상태 / 시간대 / 검색버튼 / 초기화버튼)
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+            padding: const EdgeInsets.fromLTRB(14, 3, 14, 7),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -731,7 +791,10 @@ class _RidePostListViewState extends State<RidePostListView> {
                     ),
                     backgroundColor: context.pal.card,
                     selectedColor: context.pal.acc,
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: const VisualDensity(horizontal: 0, vertical: -4),
+                    labelPadding: const EdgeInsets.only(left: 2, right: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                       side: BorderSide(
@@ -922,7 +985,7 @@ class _RidePostListViewState extends State<RidePostListView> {
       valueListenable: gRidePostsNotifier,
       builder: (context, currentPosts, _) {
         final visiblePosts = currentPosts.where((post) {
-          if (post.purpose.contains('랜덤')) return false; // 🚫 4인 랜덤매칭 대화방은 일반 모집글 피드에서 제외
+          if (post.purpose.contains('랜덤')) return false; // 🚫 매칭 대화방은 일반 모집글 피드에서 제외
           if (post.isNewbiePost && !widget.includeNewbie) return false; // 뉴비존 글은 '전체'에서만 함께 표시
           if (post.shouldHide) return false;
           if (post.isAuthor || (gCurrentUser != null && post.authorUid == gCurrentUser!.id)) {
@@ -946,7 +1009,8 @@ class _RidePostListViewState extends State<RidePostListView> {
 
           // 2. 종목 필터 (스키 / 스노보드)
           if (_selectedDiscipline != '전체') {
-            if (post.discipline != _selectedDiscipline) {
+            // 일반 동행 글은 '보드', 뉴비존 글은 '스노보드'로 저장됨
+            if (post.discipline.contains('보드') != (_selectedDiscipline == '스노보드')) {
               return false;
             }
           }
@@ -1074,55 +1138,9 @@ class _RidePostListViewState extends State<RidePostListView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: context.pal.acct.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      post.resortName.split(' ')[0],
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.acct),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: context.pal.card2,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${post.discipline}(${post.style}) • ${post.skillLevel}',
-                        style: TextStyle(fontSize: 11, color: context.pal.text, fontWeight: FontWeight.w500),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  if (post.isMyPost)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: context.pal.acct.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text('내가 쓴 글', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
-                    )
-                  else if (post.isJoined)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: context.pal.soft,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
-                    ),
-                  const SizedBox(width: 4),
+              RidePostCardHeader(
+                post: post,
+                trailing: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     decoration: BoxDecoration(
@@ -1145,9 +1163,14 @@ class _RidePostListViewState extends State<RidePostListView> {
                   if (!post.isMyPost) ...[
                     const SizedBox(width: 1),
                     PopupMenuButton<String>(
-                      icon: Icon(Icons.more_vert, size: 18, color: context.pal.sub),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
+                      // 버튼 기본 높이(48) 때문에 카드 위쪽이 벌어지지 않도록 크기를 직접 지정
+                      child: SizedBox(
+                        width: 32,
+                        height: 30,
+                        child: Icon(Icons.more_vert, size: 18, color: context.pal.sub),
+                      ),
                       itemBuilder: (context) => [
                         PopupMenuItem(
                           value: 'hide',
@@ -1244,71 +1267,84 @@ class _RidePostListViewState extends State<RidePostListView> {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                post.title,
-                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
+              const SizedBox(height: 9),
+              RidePostCardTitle(post: post),
+              const SizedBox(height: 7),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: context.pal.acct.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      post.resortName.split(' ')[0],
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.acct),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: context.pal.card2,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${post.discipline}(${post.style}) • ${post.skillLevel}',
+                        style: TextStyle(fontSize: 11, color: context.pal.text, fontWeight: FontWeight.w500),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (post.requiresApproval != post.isNewbiePost) ...[
+                    const SizedBox(width: 5),
+                    JoinModeChip(post.requiresApproval ? '승인제' : '바로 참여'),
+                  ],
+                  const SizedBox(width: 5),
+                  if (post.isMyPost && post.pendingApplicationCount > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: context.pal.warnSoft, borderRadius: BorderRadius.circular(6)),
+                      child: Text('신청 ${post.pendingApplicationCount}건', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.warn)),
+                    )
+                  else if (post.isMyPost)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: context.pal.acct.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text('내가 쓴 글', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
+                    )
+                  else if (post.isJoined)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: context.pal.soft,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text('참여 중', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: context.pal.acct)),
+                    ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                '슬로프: ${post.slopes.join(', ')}',
-                style: TextStyle(fontSize: 12.5, color: context.pal.acct, fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 8),
-              if (post.content.isNotEmpty)
+              const SizedBox(height: 7),
+              RideSlopeLine(slopes: post.slopes),
+              if (post.content.isNotEmpty) ...[
+                const SizedBox(height: 5),
                 Text(
                   post.content,
-                  style: TextStyle(fontSize: 13, color: context.pal.sub),
+                  style: TextStyle(fontSize: 14, height: 1.4, color: context.pal.text, fontWeight: FontWeight.w500),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-              const SizedBox(height: 10),
-              const Divider(height: 1),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.access_time_rounded, size: 14, color: context.pal.sub),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '${post.dateText} ${post.timeSlot} • ${post.authorName}',
-                            style: TextStyle(fontSize: 12, color: context.pal.sub),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (post.isAnonymous) ...[
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: context.pal.acct.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text('익명', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: context.pal.acct)),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  if (post.bumpedAt != null) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: context.pal.warnSoft,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: context.pal.warn),
-                      ),
-                      child: Text('끌올', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: context.pal.warn)),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Text('상세보기 >', style: TextStyle(fontSize: 12, color: context.pal.acct, fontWeight: FontWeight.bold)),
-                ],
+              ],
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Text('상세보기 >', style: TextStyle(fontSize: 12, color: context.pal.acct, fontWeight: FontWeight.bold)),
               ),
             ],
           ),

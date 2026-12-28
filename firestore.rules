@@ -61,6 +61,25 @@ service cloud.firestore {
       allow delete: if signedIn() && me() == userId;
     }
 
+    // ---------- 대화방에서 보이는 프로필 (비공개면 라이딩 정보 필드 자체가 없음) ----------
+    match /public_profiles/{userId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create, update: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['isPublic', 'photoUrl', 'homeResort', 'preferredDiscipline', 'level', 'ageGroup', 'updatedAt'])
+        && request.resource.data.isPublic is bool
+        && (request.resource.data.isPublic
+            || !request.resource.data.keys().hasAny(['homeResort', 'preferredDiscipline', 'level', 'ageGroup']))
+        // 외부 주소로 접속 기록을 모으지 못하게 우리 저장소의 본인 사진만 허용
+        && request.resource.data.get('photoUrl', 'https://firebasestorage.googleapis.com/').matches('https://firebasestorage[.]googleapis[.]com/.*')
+        && request.resource.data.get('photoUrl', '').size() < 1000
+        && request.resource.data.get('homeResort', '').size() <= 40
+        && request.resource.data.get('preferredDiscipline', '').size() <= 20
+        && request.resource.data.get('level', '').size() <= 20
+        && request.resource.data.get('ageGroup', '').size() <= 10;
+      allow delete: if signedIn() && me() == userId;
+    }
+
     // ---------- 같이타요 · 뉴비존 모집글 ----------
     function isGatheringMember(postId) {
       let post = get(/databases/$(database)/documents/gatherings/$(postId)).data;
@@ -72,6 +91,13 @@ service cloud.firestore {
     function purposeAllowed() {
       return me() == 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1'
         || !request.resource.data.get('purpose', '').matches('.*운영자.*');
+    }
+
+    // 승인제 글에는 작성자의 수락 없이 스스로 들어올 수 없음 (필드가 없는 예전 글은 뉴비존만 승인제)
+    function joinsWithoutApproval() {
+      return resource.data.get('requiresApproval', resource.data.get('isNewbiePost', false)) == true
+        && request.resource.data.get('participantUids', []).hasAny([me()])
+        && !resource.data.get('participantUids', []).hasAny([me()]);
     }
 
     match /gatherings/{postId} {
@@ -89,7 +115,8 @@ service cloud.firestore {
               'hasMemberLeft', 'leftAt', 'lastMessageAt', 'lastMessageSender', 'lastMessageText',
               'pendingApplicationCount'
             ])
-            && onlySelfToggled('participantUids'))
+            && onlySelfToggled('participantUids')
+            && !joinsWithoutApproval())
         || isReportUpdate()
       );
       allow delete: if signedIn() && resource.data.get('authorUid', '') == me();
@@ -231,9 +258,33 @@ service cloud.firestore {
         && d.resorts is list && d.resorts.size() >= 1 && d.resorts.size() <= 3;
     }
 
+    // 상시 매칭(daily) 신청서: 성별은 받지 않음
+    function validDailyApplication() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'nickname', 'discipline', 'level', 'ageGroup', 'days', 'resorts', 'timeSlot',
+                               'wantDiscipline', 'wantLevels', 'wantAges', 'partySize',
+                               'flexible', 'rematch', 'createdAt', 'updatedAt'])
+        && d.uid == me()
+        && d.updatedAt == request.time
+        && d.nickname is string && d.nickname.size() > 0 && d.nickname.size() <= 30
+        && d.discipline in ['스노보드', '스키', '스키/보드 혼합']
+        && d.level in ['초급', '초중급', '중급', '상급']
+        && d.ageGroup in ['20대', '30대', '40대']
+        && d.wantDiscipline in ['any', '스키', '보드']
+        && d.wantLevels is list && ['초급', '초중급', '중급', '상급'].hasAll(d.wantLevels)
+        && d.wantAges is list && ['20대', '30대', '40대'].hasAll(d.wantAges)
+        && d.partySize in [0, 2, 3, 4]
+        && d.timeSlot in ['morning', 'afternoon', 'night', 'any']
+        && d.flexible is bool
+        && d.days is list && d.days.size() >= 1 && d.days.size() <= 7
+        && d.get('rematch', []) is list && d.get('rematch', []).size() <= 7
+        && d.resorts is list && d.resorts.size() >= 1 && d.resorts.size() <= 3;
+    }
+
     match /match_applications/{eventId}/users/{userId} {
       allow read: if signedIn() && me() == userId;
-      allow create, update: if signedIn() && me() == userId && validMatchApplication();
+      allow create, update: if signedIn() && me() == userId
+        && (eventId == 'daily' ? validDailyApplication() : validMatchApplication());
       allow delete: if signedIn() && me() == userId;
 
       match /results/{day} {

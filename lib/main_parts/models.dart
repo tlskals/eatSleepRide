@@ -378,17 +378,17 @@ bool get isOperatorAccount => gCurrentUser?.id == kOperatorUid;
 class RidePost {
   final String id;
   final String? authorUid;
-  final String title;
-  final String content;
-  final String resortName;
-  final List<String> slopes;
-  final String discipline;
-  final String style;
-  final String skillLevel;
-  final String purpose;
-  final String dateText;
-  final String timeSlot;
-  final int maxMembers;
+  String title;
+  String content;
+  String resortName;
+  List<String> slopes;
+  String discipline;
+  String style;
+  String skillLevel;
+  String purpose;
+  String dateText;
+  String timeSlot;
+  int maxMembers;
   int currentMembers;
   final String authorName;
   List<String> participantNames;
@@ -417,10 +417,13 @@ class RidePost {
   // 🌱 뉴비존 (뉴비끼리 / 일일제자 / 일일스승) 메타데이터 & 7일 일정
   final bool isNewbiePost;
   final String newbieMode; // 'buddy' | 'mentee' | 'mentor' | ''
-  final String currentAbility;
-  final String growthGoal;
-  final DateTime? targetDate;
+  String currentAbility;
+  String growthGoal;
+  DateTime? targetDate;
   int pendingApplicationCount;
+
+  // 🚪 참여 방식: true면 방장 승인, false면 바로 참여 (따로 정하지 않으면 뉴비존만 승인제)
+  bool requiresApproval;
 
   // 💬 대화방 목록 최신 메시지 미리보기 메타데이터 (추가 Firestore 읽기 0건)
   String? lastMessageText;
@@ -468,11 +471,13 @@ class RidePost {
     this.growthGoal = '',
     this.targetDate,
     this.pendingApplicationCount = 0,
+    bool? requiresApproval,
     this.lastMessageText,
     this.lastMessageSender,
     this.lastMessageAt,
     this.closedAt,
   })  : createdAt = createdAt ?? DateTime.now(),
+        requiresApproval = requiresApproval ?? isNewbiePost,
         participantNames = participantNames ?? [authorName],
         participantUids = participantUids ?? (authorUid != null ? [authorUid] : []),
         reportedUserIds = reportedUserIds ?? [],
@@ -584,7 +589,7 @@ class RidePost {
       (!isMyPost && gHiddenContentIds.contains(id));
 }
 
-// 🌱 뉴비존 참여 신청서 모델 (작성자 검토 후 수락/거절)
+// 🌱 승인제 모집글의 참여 신청서 모델 (작성자 검토 후 수락/거절)
 class NewbieApplication {
   final String id;
   final String applicantUid;
@@ -592,8 +597,9 @@ class NewbieApplication {
   final String discipline;
   final String ability;
   final String message;
-  final String status; // 'pending' | 'accepted' | 'rejected'
+  final String status; // 'pending' | 'accepted' | 'rejected' | 'left'(수락 후 퇴장) | 'canceled'(재신청 후 본인 취소)
   final String rejectMessage; // 거절할 때 작성자가 보낸 메시지 (없으면 빈 문자열)
+  final bool reapplied; // 거절된 뒤 다시 보낸 신청서인지 (재신청은 한 번만)
   final DateTime createdAt;
 
   const NewbieApplication({
@@ -605,6 +611,19 @@ class NewbieApplication {
     required this.message,
     required this.status,
     this.rejectMessage = '',
+    this.reapplied = false,
     required this.createdAt,
   });
+
+  /// 거절된 신청자가 한 번 더 신청할 수 있는지
+  bool get canReapply => status == 'rejected' && !reapplied;
+
+  /// 새 신청서를 저장할 때 남길 재신청 표시. null이면 더는 신청할 수 없음
+  /// [previous]: 같은 글에 남아 있던 내 신청서 (없으면 null)
+  static bool? nextReapplied(Map<String, dynamic>? previous) {
+    if (previous == null) return false;
+    final used = previous['reapplied'] == true;
+    if (previous['status'] != 'rejected') return used;
+    return used ? null : true;
+  }
 }

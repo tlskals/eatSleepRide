@@ -68,17 +68,6 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
   void _joinRide() {
     if (!ensureUserLoggedIn(context, actionName: '모임에 참여')) return;
 
-    if (gPostBanUntil != null && DateTime.now().isBefore(gPostBanUntil!)) {
-      final remainingMin = gPostBanUntil!.difference(DateTime.now()).inMinutes;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: context.pal.danger,
-          content: Text('4인 매칭 중도 퇴장 페널티로 인해 앞으로 ${remainingMin + 1}분 동안 참가 신청이 제한됩니다.'),
-        ),
-      );
-      return;
-    }
-
     if (widget.post.isFull) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모집 정원이 마감되었습니다.')),
@@ -109,7 +98,15 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       return;
     }
 
-    _executeJoinRide();
+    _proceedJoin();
+  }
+
+  void _proceedJoin() {
+    if (widget.post.requiresApproval) {
+      _openApplication();
+    } else {
+      _executeJoinRide();
+    }
   }
 
   void _showBlockedParticipantWarningDialog() {
@@ -136,7 +133,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
-              _executeJoinRide();
+              _proceedJoin();
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: context.pal.acc,
@@ -150,12 +147,46 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
     );
   }
 
-  void _executeJoinRide() {
+  bool _isJoining = false;
+
+  /// 승인제 글: 신청서를 보내고 방장의 수락을 기다림
+  Future<void> _openApplication() async {
+    final sent = await showNewbieApplicationSheet(context: context, post: widget.post);
+    if (!sent || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: context.pal.acc2,
+        content: const Text('신청서를 보냈습니다! 작성자가 수락하면 대화방이 열립니다.'),
+      ),
+    );
+  }
+
+  Future<void> _executeJoinRide() async {
+    if (_isJoining) return;
     final String myAssignedName;
     if (widget.post.isAnonymous) {
       myAssignedName = widget.post.getNextAnonymousName();
     } else {
       myAssignedName = gCurrentUser?.nickname ?? '익명의 라이더';
+    }
+
+    // 🚀 서버에 먼저 반영하고, 성공했을 때만 참여한 것으로 표시 (그 사이 마감·승인제로 바뀌었을 수 있음)
+    if (widget.post.id.isNotEmpty) {
+      setState(() => _isJoining = true);
+      String? error;
+      try {
+        await AppFirebaseService.instance.toggleJoinRidePost(widget.post.id, myAssignedName);
+      } on RideJoinException catch (e) {
+        error = e.message;
+      } catch (_) {
+        error = '참여하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.';
+      }
+      if (!mounted) return;
+      setState(() => _isJoining = false);
+      if (error != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
     }
 
     setState(() {
@@ -173,11 +204,6 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
         ),
       );
     });
-
-    // 🚀 Firestore 실시간 참여 동기화
-    if (widget.post.id.isNotEmpty) {
-      AppFirebaseService.instance.toggleJoinRidePost(widget.post.id, myAssignedName);
-    }
 
     // 🔔 방장에게 동행 참가 푸시 알림 전송 (상대방 기기만 수신)
     final authorUid = widget.post.authorUid;
@@ -312,6 +338,15 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   MaterialPageRoute(builder: (_) => ChatRoomScreen(post: post)),
                 ).then((_) => setState(() {}));
               },
+            ),
+          if (canEditRidePost(post))
+            TextButton(
+              key: const ValueKey('ride_post_edit_btn'),
+              onPressed: () => openEditRidePost(context, post).then((_) {
+                if (mounted) setState(() {});
+              }),
+              style: TextButton.styleFrom(foregroundColor: context.pal.text, minimumSize: const Size(44, 40)),
+              child: const Text('수정', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             ),
           if (post.isAuthor)
             PopupMenuButton<String>(
@@ -543,7 +578,11 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   ],
                   _buildInfoRow('모집 목적', post.purpose),
                   const Divider(height: 16),
-                  _buildInfoRow('일정/시간대', '${post.dateText} • ${post.timeSlot}'),
+                  _buildInfoRow('일정/시간대', '${rideDayLabel(post)} • ${post.timeSlot}'),
+                  if (!post.isOperatorRoom && !post.purpose.contains('랜덤')) ...[
+                    const Divider(height: 16),
+                    _buildInfoRow('참여 방식', post.requiresApproval ? '방장 승인' : '바로 참여'),
+                  ],
                 ],
               ),
             ),
@@ -587,7 +626,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                 style: TextStyle(fontSize: 13.5, color: context.pal.text, height: 1.45),
               ),
             ),
-            if (post.isNewbiePost)
+            if (post.requiresApproval || post.isMyPost)
               NewbieApplicationsSection(
                 post: post,
                 onStateChanged: () {
@@ -614,8 +653,8 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                     child: Text(
                       canEnterChat
                           ? '현재 참여 중입니다. 하단 버튼이나 우측 플로팅 말풍선 아이콘으로 만남 위치/착장을 조율하세요!'
-                          : (post.isNewbiePost
-                              ? '뉴비존은 승인제로 운영됩니다. 하단 [신청서 보내기] 후 글 작성자가 실력과 방향성을 확인하고 수락하면 전용 대화방이 열립니다.'
+                          : (post.requiresApproval
+                              ? '방장이 수락해야 참여할 수 있는 모임이에요. 하단 [신청서 보내기] 후 글 작성자가 실력과 방향성을 확인하고 수락하면 전용 대화방이 열립니다.'
                               : '만남 장소와 착장 조율은 참가자 전용 대화방에서 비공개로 진행됩니다. [참가하기] 후 입장할 수 있습니다.'),
                       style: TextStyle(
                         fontSize: 12,
@@ -699,7 +738,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                         ),
                       ],
                     )
-                  : (post.isNewbiePost
+                  : (post.requiresApproval
                       ? StreamBuilder<List<NewbieApplication>>(
                           stream: AppFirebaseService.instance.streamNewbieApplications(post.id),
                           builder: (context, snap) {
@@ -736,7 +775,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                               );
                             }
 
-                            if (myApp != null && myApp.status == 'rejected') {
+                            if (myApp != null && myApp.status == 'rejected' && !myApp.canReapply) {
                               return FilledButton(
                                 style: FilledButton.styleFrom(
                                   backgroundColor: context.pal.line,
@@ -753,34 +792,26 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
 
                             return FilledButton(
                               style: FilledButton.styleFrom(
-                                backgroundColor: post.isFull ? context.pal.sub : context.pal.acc2,
+                                backgroundColor: post.isFull ? context.pal.sub : (post.isNewbiePost ? context.pal.acc2 : context.pal.acc),
+                                foregroundColor: post.isNewbiePost ? context.pal.on2 : context.pal.on,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                               onPressed: post.isFull
                                   ? null
-                                  : () async {
-                                      final sent = await showNewbieApplicationSheet(
-                                        context: context,
-                                        post: post,
-                                      );
-                                      if (sent && context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            backgroundColor: context.pal.acc2,
-                                            content: const Text('신청서를 보냈습니다! 작성자가 수락하면 대화방이 열립니다.'),
-                                          ),
-                                        );
-                                      }
-                                    },
+                                  : (post.isNewbiePost ? _openApplication : _joinRide),
                               child: Text(
                                 post.isFull
                                     ? '모집이 마감되었습니다'
-                                    : (post.newbieMode == 'mentee'
-                                        ? '일일스승 신청서 보내기 (승인제)'
-                                        : (post.newbieMode == 'mentor'
-                                            ? '일일제자 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
-                                            : '뉴비끼리 참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)')),
+                                    : (myApp?.canReapply ?? false)
+                                        ? '한 번 더 신청하기'
+                                        : !post.isNewbiePost
+                                            ? '참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
+                                        : (post.newbieMode == 'mentee'
+                                            ? '일일스승 신청서 보내기 (승인제)'
+                                            : (post.newbieMode == 'mentor'
+                                                ? '일일제자 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)'
+                                                : '뉴비끼리 참여 신청서 보내기 (${post.currentMembers}/${post.maxMembers + 1}명)')),
                                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                               ),
                             );
@@ -792,7 +823,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          onPressed: post.isFull ? null : _joinRide,
+                          onPressed: post.isFull || _isJoining ? null : _joinRide,
                           child: Text(
                             post.isFull ? '모집이 마감되었습니다' : '같이 타기 참가하기 (${post.currentMembers}/${post.maxMembers + 1}명)',
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),

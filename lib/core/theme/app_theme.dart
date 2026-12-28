@@ -99,6 +99,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// 대화방 내 말풍선: 두 모드 모두 밝은 바탕에 어두운 글자 (라이트: 라임+블랙, 다크: 하늘색+남색)
   Color get myBubble => _accIsBright ? acc : on;
   Color get onMyBubble => _accIsBright ? on : acc;
+  /// 대화방 상대 말풍선: 바탕보다 한 단계 진한 회색 (다크에서는 한 단계 밝게)
+  Color get otherBubble => _accIsBright ? card2 : const Color(0xFFEAEBEE);
   bool get _accIsBright => acc.computeLuminance() > on.computeLuminance();
 
   /// 경고·오류 박스 배경과 테두리

@@ -34,6 +34,13 @@ service firebase.storage {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    // 프로필 사진: profile_photos/{uid}/...
+    match /profile_photos/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid == userId && isImageUnder(5);
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
     // 대화방 사진·영상: chat_media/{postId}/{uid}_{시각}.{확장자}
     // 대화방 참여자 여부는 Firestore를 조회해 확인
     match /chat_media/{postId}/{fileName} {

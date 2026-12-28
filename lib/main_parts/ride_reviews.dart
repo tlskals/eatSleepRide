@@ -688,7 +688,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
 
 
   final List<String> _presetTags = [
-    '#4인매칭후기',
+    '#매칭후기',
     '#설질대박',
     '#야간라이딩',
     '#초보환영',
@@ -1084,7 +1084,7 @@ class _WriteRideReviewScreenState extends State<WriteRideReviewScreen> {
               controller: _contentController,
               maxLines: 5,
               decoration: InputDecoration(
-                hintText: '오늘의 슬로프 설질, 4인 매칭 메이트와의 즐거웠던 기억, 리프트 대기 상황 등을 자유롭게 공유해 주세요!',
+                hintText: '오늘의 슬로프 설질, 매칭 메이트와의 즐거웠던 기억, 리프트 대기 상황 등을 자유롭게 공유해 주세요!',
                 hintStyle: TextStyle(fontSize: 13.5, color: context.pal.sub),
                 filled: true,
                 fillColor: context.pal.card,

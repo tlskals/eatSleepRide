@@ -5,12 +5,16 @@ import '../main.dart';
 import '../core/theme/app_theme.dart';
 import '../services/firebase_service.dart';
 import '../services/notification_service.dart';
-import 'event_match_screen.dart';
+import 'event_profile_screen.dart';
 
 // 🎉 신청형 이벤트 매칭 (신청을 모아 정해진 시각에 서버가 한 번에 매칭)
 //  - 신청은 한 번, 고른 날마다 전날 밤 9시에 매칭하고 11시에 재매칭
 //  - 매칭은 functions/match_apply.js 가 처리. 앱은 신청서 작성·취소와 결과 표시만 담당
 //  - 일정은 Firestore app_config/match_apply (없으면 아래 기본값, 서버 기본값과 같아야 함)
+//
+// 🏂 상시 매칭 (매칭 탭): 같은 방식으로 매일 진행. 내일부터 3일 뒤까지 신청, 횟수 제한 없음
+//  - 조건은 종목 · 라이딩 레벨 · 연령대 · 인원수. 성별은 받지 않음
+//  - 기간 이벤트가 진행되는 날은 이벤트로만 신청받음 (신청자가 나뉘지 않게)
 
 /// 화면 확인용: flutter run --dart-define=MATCH_APPLY_PREVIEW=true (디버그 빌드에서만, 서버에 저장하지 않음)
 const bool kMatchApplyPreview =
@@ -35,15 +39,39 @@ class MatchApplyEvent {
   final String title;
   final List<String> days; // 함께 탈 날짜 (한국 날짜)
   final List<DateTime> rounds; // 매칭 시각
+  final bool daily; // 상시 매칭
   const MatchApplyEvent({
     required this.id,
     required this.title,
     required this.days,
     required this.rounds,
+    this.daily = false,
   });
+
+  /// 상시 매칭의 지금 일정 (새벽 2시까지는 어제 결과도 보여줌)
+  factory MatchApplyEvent.dailyAt(DateTime now) {
+    final today = DateTime.parse('${kstDayOf(now)}T00:00:00Z');
+    final first = DateTime.parse('${kstDayOf(now.subtract(const Duration(hours: 2)))}T00:00:00Z');
+    final days = [
+      for (var d = first; !d.isAfter(today.add(const Duration(days: 3))); d = d.add(const Duration(days: 1)))
+        d.toIso8601String().substring(0, 10),
+    ];
+    return MatchApplyEvent(
+      id: 'daily',
+      title: '매칭',
+      daily: true,
+      days: days,
+      rounds: [
+        for (final d in days)
+          for (final hour in const [21, 23])
+            DateTime.parse('${d}T00:00:00+09:00').add(Duration(hours: hour - 24)),
+      ],
+    );
+  }
 
   /// 회차가 매칭하는 날짜 (그 회차 다음 첫 이벤트 날짜)
   String? roundDay(DateTime r) {
+    if (daily) return kstDayOf(r.add(const Duration(days: 1)));
     final k = kstDayOf(r);
     return days.where((d) => d.compareTo(k) > 0).firstOrNull;
   }
@@ -51,10 +79,6 @@ class MatchApplyEvent {
   /// 이 날짜를 매칭할 다음 시각 (모두 지났으면 null = 이 날짜는 마감)
   DateTime? nextRoundFor(String day, DateTime now) =>
       rounds.where((r) => r.isAfter(now) && roundDay(r) == day).firstOrNull;
-
-  /// 이 날짜의 첫 매칭 시각이 지났는지
-  bool roundStarted(String day, DateTime now) =>
-      rounds.any((r) => !r.isAfter(now) && roundDay(r) == day);
 
   /// 아직 신청할 수 있는 날짜
   List<String> openDays(DateTime now) =>
@@ -122,16 +146,31 @@ class MatchApplication {
   final String pref; // same / opposite / any
   final bool flexible; // 못 찾으면 조건 상관없이, 3~4명으로도
   final List<String> rematch; // '다른 사람 찾기'를 누른 날짜
+  // 상시 매칭 전용 (daily)
+  final bool daily;
+  final String discipline; // 내 종목
+  final String level; // 내 레벨
+  final String wantDiscipline; // any / 스키 / 보드
+  final List<String> wantLevels; // 빈 목록 = 상관없음
+  final List<String> wantAges; // 빈 목록 = 상관없음
+  final int partySize; // 나를 포함한 인원 (0 = 상관없음)
   const MatchApplication({
     required this.nickname,
-    required this.gender,
+    this.gender = '',
     required this.ageGroup,
     required this.days,
     required this.resorts,
     required this.timeSlot,
-    required this.pref,
+    this.pref = 'any',
     required this.flexible,
     this.rematch = const [],
+    this.daily = false,
+    this.discipline = '',
+    this.level = '',
+    this.wantDiscipline = 'any',
+    this.wantLevels = const [],
+    this.wantAges = const [],
+    this.partySize = 0,
   });
 
   factory MatchApplication.fromMap(Map<String, dynamic> m) => MatchApplication(
@@ -144,6 +183,13 @@ class MatchApplication {
     pref: (m['pref'] as String?) ?? 'any',
     flexible: m['flexible'] == true,
     rematch: List<String>.from(m['rematch'] ?? const []),
+    daily: m.containsKey('partySize'),
+    discipline: (m['discipline'] as String?) ?? '',
+    level: (m['level'] as String?) ?? '',
+    wantDiscipline: (m['wantDiscipline'] as String?) ?? 'any',
+    wantLevels: List<String>.from(m['wantLevels'] ?? const []),
+    wantAges: List<String>.from(m['wantAges'] ?? const []),
+    partySize: (m['partySize'] as num?)?.toInt() ?? 0,
   );
 
   MatchApplication copyWith({List<String>? days, List<String>? rematch}) => MatchApplication(
@@ -156,21 +202,44 @@ class MatchApplication {
     pref: pref,
     flexible: flexible,
     rematch: rematch ?? this.rematch,
+    daily: daily,
+    discipline: discipline,
+    level: level,
+    wantDiscipline: wantDiscipline,
+    wantLevels: wantLevels,
+    wantAges: wantAges,
+    partySize: partySize,
   );
 
   /// 서버 저장 형식 (보안 규칙의 허용 항목과 같아야 함, 시각은 저장할 때 추가)
   Map<String, dynamic> toMap(String uid) => {
     'uid': uid,
     'nickname': nickname,
-    'gender': gender,
+    if (!daily) 'gender': gender,
     'ageGroup': ageGroup,
     'days': days,
     'resorts': resorts,
     'timeSlot': timeSlot,
-    'pref': pref,
+    if (!daily) 'pref': pref,
     'flexible': flexible,
     'rematch': rematch,
+    if (daily) ...{
+      'discipline': discipline,
+      'level': level,
+      'wantDiscipline': wantDiscipline,
+      'wantLevels': wantLevels,
+      'wantAges': wantAges,
+      'partySize': partySize,
+    },
   };
+
+  /// 상시 매칭 조건 한 줄 (예: 보드 · 중급, 상급 · 30대 · 4명)
+  String get dailyConditions => [
+    wantDiscipline == 'any' ? '종목 상관없음' : wantDiscipline,
+    wantLevels.isEmpty ? '레벨 상관없음' : wantLevels.join(', '),
+    wantAges.isEmpty ? '연령대 상관없음' : wantAges.join(', '),
+    partySize == 0 ? '인원 상관없음' : '$partySize명',
+  ].join(' · ');
 }
 
 /// 날짜별 매칭 결과 (서버만 기록)
@@ -200,6 +269,10 @@ const Map<String, String> kMatchPrefs = {
   'any': '누구든 좋아요',
 };
 
+const List<String> kRiderLevels = ['초급', '초중급', '중급', '상급'];
+const List<String> kRiderAges = ['20대', '30대', '40대'];
+const Map<String, String> kRiderDisciplines = {'스노보드': '보드', '스키': '스키', '스키/보드 혼합': '둘 다'};
+
 SkiResort? _resortById(String id) =>
     kSkiResorts.where((r) => r.id == id).firstOrNull;
 
@@ -207,10 +280,37 @@ SkiResort? _resortById(String id) =>
 // 상태 (카드와 화면이 함께 사용)
 // -------------------------------------------------------------
 class MatchApplyController extends ChangeNotifier {
-  MatchApplyController._();
+  MatchApplyController._({this.isDaily = false});
+
+  /// 기간 이벤트 (새해 같이타기 등)
   static final MatchApplyController instance = MatchApplyController._();
 
-  MatchApplyEvent? event = kDefaultMatchApplyEvent;
+  /// 상시 매칭 (매칭 탭)
+  static final MatchApplyController daily = MatchApplyController._(isDaily: true);
+
+  final bool isDaily;
+  MatchApplyEvent? _event = kDefaultMatchApplyEvent;
+  MatchApplyEvent? get event => isDaily ? MatchApplyEvent.dailyAt(now()) : _event;
+
+  /// 상시 매칭에서 새로 고를 수 없는 날 (기간 이벤트로만 신청받는 날)
+  List<String> get reservedDays {
+    if (!isDaily) return const [];
+    final e = instance.event;
+    return e == null || e.isOver(now()) ? const [] : e.days;
+  }
+
+  /// 이 날짜를 지금 고르거나 뺄 수 있는지 (이미 매칭된 날은 날짜별 결과에서 처리)
+  bool selectable(String d) =>
+      event?.nextRoundFor(d, now()) != null &&
+      !(results[d]?.matched ?? false) &&
+      (!reservedDays.contains(d) || (mine?.days.contains(d) ?? false));
+
+  /// 지금 화면에 보여줄 신청이나 결과가 있는지 (지난 매칭 기록은 제외)
+  bool get hasCurrent {
+    final days = event?.days ?? const <String>[];
+    return days.any((d) => results.containsKey(d) || (mine?.days.contains(d) ?? false));
+  }
+
   MatchApplication? mine;
   Map<String, MatchDayResult> results = const {}; // 날짜 → 결과
   bool loaded = false; // 내 신청서를 한 번이라도 읽었는지
@@ -231,9 +331,15 @@ class MatchApplyController extends ChangeNotifier {
     if (!_started) {
       _started = true;
       gCurrentUserNotifier.addListener(_connect);
+      // 이벤트 일정이 바뀌면 상시 매칭에서 고를 수 있는 날도 바뀜
+      if (isDaily) instance.addListener(notifyListeners);
     }
     _connect();
-    unawaited(_loadConfig());
+    if (isDaily) {
+      instance.ensureStarted();
+    } else {
+      unawaited(_loadConfig());
+    }
   }
 
   Future<void> _loadConfig() async {
@@ -246,7 +352,7 @@ class MatchApplyController extends ChangeNotifier {
     _configAt = DateTime.now();
     try {
       final r = await AppFirebaseService.instance.fetchMatchApplyConfig();
-      if (r.config != null) event = MatchApplyEvent.fromMap(r.config!);
+      if (r.config != null) _event = MatchApplyEvent.fromMap(r.config!);
       count = r.countEventId == event?.id ? r.count : 0;
       _connect(force: r.config != null);
       notifyListeners();
@@ -261,6 +367,7 @@ class MatchApplyController extends ChangeNotifier {
       return;
     }
     final uid = gCurrentUser?.id ?? '';
+    if (uid.isEmpty) loaded = true; // 로그인 전에는 읽을 신청서가 없음
     if (!force && uid == _uid) return;
     final changedUser = uid != _uid;
     _uid = uid;
@@ -345,7 +452,7 @@ MatchRoomState _roomState(MatchDayResult r) {
 }
 
 // -------------------------------------------------------------
-// 모집글 목록 · 4인 매칭 화면의 이벤트 카드
+// 모집글 목록 · 매칭 탭의 이벤트 카드
 // -------------------------------------------------------------
 class MatchApplyCard extends StatefulWidget {
   final EdgeInsets padding;
@@ -511,14 +618,25 @@ void openMatchApplyScreen(BuildContext context) {
 // 신청 화면 / 내 신청 상태
 // -------------------------------------------------------------
 class MatchApplyScreen extends StatefulWidget {
-  const MatchApplyScreen({super.key});
+  /// true면 매칭 탭 안의 상시 매칭, false면 기간 이벤트 화면
+  final bool daily;
+
+  /// 매칭 탭에서 모집글 탭으로 이동
+  final VoidCallback? onOpenFeed;
+  const MatchApplyScreen({super.key, this.daily = false, this.onOpenFeed});
 
   @override
   State<MatchApplyScreen> createState() => _MatchApplyScreenState();
 }
 
-class _MatchApplyScreenState extends State<MatchApplyScreen> {
-  final _c = MatchApplyController.instance;
+class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepAliveClientMixin {
+  bool get _daily => widget.daily;
+  late final MatchApplyController _c = _daily ? MatchApplyController.daily : MatchApplyController.instance;
+
+  // 모집글 탭에 다녀와도 고르던 내용이 남도록 유지
+  @override
+  bool get wantKeepAlive => _daily;
+
   bool _editing = false;
   bool _busy = false;
 
@@ -527,12 +645,16 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
   String _timeSlot = 'any';
   String? _pref;
   bool _flexible = true;
+  String _wantDiscipline = 'any';
+  final Set<String> _wantLevels = {};
+  final Set<String> _wantAges = {};
+  int _partySize = 0;
 
   @override
   void initState() {
     super.initState();
     _c.ensureStarted();
-    loadEventProfile();
+    if (!_daily) loadEventProfile();
     _resetForm();
   }
 
@@ -548,6 +670,14 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
     _timeSlot = m?.timeSlot ?? 'any';
     _pref = m?.pref;
     _flexible = m?.flexible ?? true;
+    _wantDiscipline = m?.wantDiscipline ?? 'any';
+    _wantLevels
+      ..clear()
+      ..addAll(m?.wantLevels ?? const []);
+    _wantAges
+      ..clear()
+      ..addAll(m?.wantAges ?? const []);
+    _partySize = m?.partySize ?? 0;
     if (m == null) {
       final home = gCurrentUser?.homeResort ?? '';
       final r = kSkiResorts
@@ -568,35 +698,44 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
   Future<void> _submit(MatchApplyEvent event, EventProfile? profile) async {
     if (!ensureUserLoggedIn(context, actionName: '매칭 신청')) return;
     if (checkUserSanctionAndAlert(context)) return;
-    if (profile == null) {
+    if (!_daily && profile == null) {
       await _openProfile(null);
       return;
     }
     // 화면을 열어 둔 사이 마감된 날짜는 빼고 확인
-    final open = event.openDays(_c.now());
-    final picked = _days.where(open.contains).toList();
-    if (open.isEmpty) return _snack('신청이 마감됐어요.');
-    // 이미 매칭이 진행된 날은 화면에서 고르지 않아도 그대로 유지
-    final kept = (_c.mine?.days ?? const <String>[]).where((d) => !_selectable(event, d));
+    final picked = _days.where(_c.selectable).toList();
+    if (!event.isAccepting(_c.now())) return _snack('신청이 마감됐어요.');
+    // 이미 매칭이 진행된 날은 화면에서 고르지 않아도 그대로 유지 (상시 매칭에서 지난 날은 정리)
+    final kept = (_c.mine?.days ?? const <String>[])
+        .where((d) => !_c.selectable(d) && (!_daily || event.days.contains(d)));
     final days = {...kept, ...picked}.toList()..sort();
     if (picked.isEmpty) return _snack('갈 날을 골라주세요.');
     if (_resorts.isEmpty) return _snack('갈 수 있는 스키장을 골라주세요.');
-    if (_pref == null) return _snack('누구와 타고 싶은지 골라주세요.');
-    final nick = profile.displayNickname;
+    if (!_daily && _pref == null) return _snack('누구와 타고 싶은지 골라주세요.');
+    final me = gCurrentUser!;
+    final nick = _daily ? (me.nickname.trim().isEmpty ? '라이더' : me.nickname.trim()) : profile!.displayNickname;
     setState(() => _busy = true);
     try {
       await _c
           .submit(
             MatchApplication(
               nickname: nick.length > 30 ? nick.substring(0, 30) : nick,
-              gender: profile.gender,
-              ageGroup: profile.ageGroup,
+              gender: _daily ? '' : profile!.gender,
+              ageGroup: _daily ? _myAge(me) : profile!.ageGroup,
               days: days,
               resorts: List.of(_resorts),
               timeSlot: _timeSlot,
-              pref: _pref!,
+              pref: _daily ? 'any' : _pref!,
               flexible: _flexible,
-              rematch: _c.mine?.rematch ?? const [],
+              // 매칭된 날의 '다른 사람 찾기' 표시만 남김
+              rematch: (_c.mine?.rematch ?? const []).where(days.contains).toList(),
+              daily: _daily,
+              discipline: _daily ? _myDiscipline(me) : '',
+              level: _daily ? _myLevel(me) : '',
+              wantDiscipline: _wantDiscipline,
+              wantLevels: kRiderLevels.where(_wantLevels.contains).toList(),
+              wantAges: kRiderAges.where(_wantAges.contains).toList(),
+              partySize: _partySize,
             ),
           )
           .timeout(const Duration(seconds: 12));
@@ -610,9 +749,11 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
     }
   }
 
-  /// 신청서에서 고르거나 뺄 수 있는 날 (이미 매칭된 날은 날짜별 결과에서 처리)
-  bool _selectable(MatchApplyEvent event, String d) =>
-      event.nextRoundFor(d, _c.now()) != null && !(_c.results[d]?.matched ?? false);
+  // 예전 값이 남아 있어도 선택지 안의 값으로 맞춤 (설정 화면의 기본값과 같음)
+  String _myDiscipline(UserProfile u) =>
+      kRiderDisciplines.containsKey(u.preferredDiscipline) ? u.preferredDiscipline : '스노보드';
+  String _myLevel(UserProfile u) => kRiderLevels.contains(u.level) ? u.level : '중급';
+  String _myAge(UserProfile u) => kRiderAges.contains(u.ageGroup) ? u.ageGroup : '20대';
 
   Future<bool> _confirm(String title, String body, String action) async =>
       await showDialog<bool>(
@@ -681,7 +822,9 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
   Future<void> _withdraw() async {
     if (!await _confirm(
       '남은 날 매칭을 그만할까요?',
-      '더는 새로 매칭하지 않아요. 이미 열린 대화방은 이벤트가 끝날 때까지 그대로 쓸 수 있어요.',
+      _daily
+          ? '더는 새로 매칭하지 않아요. 이미 열린 대화방은 그대로 쓸 수 있어요.'
+          : '더는 새로 매칭하지 않아요. 이미 열린 대화방은 이벤트가 끝날 때까지 그대로 쓸 수 있어요.',
       '그만하기',
     )) {
       return;
@@ -736,7 +879,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
       title: title,
       body: body,
       type: 'match_apply_result',
-      postId: 'match_apply',
+      postId: _daily ? 'match_daily' : 'match_apply',
     );
   }
 
@@ -776,7 +919,31 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final pal = context.pal;
+    final body = ListenableBuilder(
+      listenable: Listenable.merge([_c, gRidePostsNotifier, gCurrentUserNotifier]),
+      builder: (context, _) {
+        final event = _c.event;
+        if (event == null) return _message('지금은 진행 중인 이벤트가 없어요.');
+        if (!_c.loaded) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final accepting = event.isAccepting(_c.now()) && (!_daily || event.days.any(_c.selectable));
+        if (_c.hasCurrent && !(_editing && accepting)) return _statusView(event, _c.mine);
+        if (!accepting) {
+          return _message(_daily
+              ? '지금 고를 수 있는 날은 ${MatchApplyController.instance.event?.title ?? '이벤트'}로 신청받고 있어요.\n위 카드에서 신청해 주세요.'
+              : '신청이 마감됐어요.\n다음 이벤트에서 만나요!');
+        }
+        if (_daily) return _form(event, null);
+        return ValueListenableBuilder<EventProfile?>(
+          valueListenable: gEventProfileNotifier,
+          builder: (context, profile, _) => _form(event, profile),
+        );
+      },
+    );
+    if (_daily) return body;
     return Scaffold(
       backgroundColor: pal.bg,
       appBar: AppBar(
@@ -790,38 +957,30 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
         ),
       ),
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: Listenable.merge([_c, gRidePostsNotifier]),
-          builder: (context, _) {
-            final event = _c.event;
-            if (event == null) return _message('지금은 진행 중인 이벤트가 없어요.');
-            if (!_c.loaded) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final accepting = event.isAccepting(_c.now());
-            final hasAny = _c.mine != null || _c.results.isNotEmpty;
-            if (hasAny && !(_editing && accepting)) return _statusView(event, _c.mine);
-            if (!accepting) return _message('신청이 마감됐어요.\n다음 이벤트에서 만나요!');
-            return ValueListenableBuilder<EventProfile?>(
-              valueListenable: gEventProfileNotifier,
-              builder: (context, profile, _) => _form(event, profile),
-            );
-          },
-        ),
-      ),
+      body: SafeArea(child: body),
     );
   }
 
-  Widget _message(String text) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 15, height: 1.6, color: context.pal.sub),
+  /// 매칭 탭 맨 위의 기간 이벤트 카드 (진행 중일 때만 보임)
+  Widget _eventCard() =>
+      _daily ? const MatchApplyCard(padding: EdgeInsets.only(top: 4, bottom: 20)) : const SizedBox.shrink();
+
+  Widget _message(String text) => Column(
+    children: [
+      Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: _eventCard()),
+      Expanded(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.6, color: context.pal.sub),
+            ),
+          ),
+        ),
       ),
-    ),
+    ],
   );
 
   Widget _button(String label, VoidCallback? onPressed) => SizedBox(
@@ -844,6 +1003,15 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
     ),
   );
 
+  Widget _bottomBar(Widget child) => Container(
+    padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+    decoration: BoxDecoration(
+      color: context.pal.bg,
+      border: Border(top: BorderSide(color: context.pal.line)),
+    ),
+    child: child,
+  );
+
   // ---------------- 내 신청 상태 ----------------
   Widget _statusView(MatchApplyEvent event, MatchApplication? m) {
     final pal = context.pal;
@@ -852,15 +1020,22 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
         .where((d) => _c.results.containsKey(d) || (m?.days.contains(d) ?? false))
         .toList();
     final waitingDays = days
-        .where((d) => _selectable(event, d) && (m?.days.contains(d) ?? false))
+        .where((d) => _c.selectable(d) && (m?.days.contains(d) ?? false))
         .toList();
-    final canAdd = event.days.any((d) => _selectable(event, d));
+    final canAdd = event.days.any((d) => _c.selectable(d));
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+    final editButton = _button(m == null ? '남은 날 신청하기' : '신청 내용 바꾸기', () {
+              setState(() {
+                _resetForm();
+                _editing = true;
+              });
+            });
+    final list = SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, _daily ? 90 : 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _eventCard(),
           Text(
             '내 매칭',
             style: TextStyle(
@@ -881,8 +1056,8 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
           if (m != null && waitingDays.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              '${m.resorts.map((r) => _resortById(r)?.shortName ?? r).join(', ')} · ${kMatchTimeSlots[m.timeSlot] == '상관없음' ? '시간 상관없음' : kMatchTimeSlots[m.timeSlot]} · ${m.ageGroup}끼리\n'
-              '${kMatchPrefs[m.pref] ?? ''}${m.flexible ? ' (못 찾으면 조건 상관없이)' : ''}',
+              '${m.resorts.map((r) => _resortById(r)?.shortName ?? r).join(', ')} · ${m.timeSlot == 'any' ? '시간 상관없음' : kMatchTimeSlots[m.timeSlot]}${_daily ? '' : ' · ${m.ageGroup}끼리'}\n'
+              '${_daily ? m.dailyConditions : kMatchPrefs[m.pref] ?? ''}${m.flexible ? ' (못 찾으면 조건 상관없이)' : ''}',
               style: TextStyle(fontSize: 13, height: 1.6, color: pal.sub),
             ),
           ],
@@ -894,13 +1069,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          if (canAdd)
-            _button(m == null ? '남은 날 신청하기' : '신청 내용 바꾸기', () {
-              setState(() {
-                _resetForm();
-                _editing = true;
-              });
-            }),
+          if (canAdd && !_daily) editButton,
           if (waitingDays.isNotEmpty)
             Center(
               child: TextButton(
@@ -912,6 +1081,9 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
         ],
       ),
     );
+    if (!_daily) return list;
+    // 매칭 탭: 버튼을 아래에 고정해 대화방 버튼과 겹치지 않게 함
+    return Column(children: [Expanded(child: list), if (canAdd) _bottomBar(editButton)]);
   }
 
   Widget _dayCard(MatchApplyEvent event, MatchApplication? m, String day, DateTime now) {
@@ -973,7 +1145,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
       state = '취소했어요';
       detail = '이날은 매칭하지 않아요.';
     } else if (applied && next != null) {
-      final retry = event.roundStarted(day, now);
+      final retry = r != null; // 첫 매칭에서 못 찾은 기록이 있을 때만 (늦게 신청한 사람은 첫 매칭)
       state = retry ? '아직 찾는 중' : '신청 완료';
       detail = '${MatchApplyEvent.roundLabel(next)}에 ${retry ? '한 번 더 찾아요' : '매칭'}';
       actions.add(act('이날 빼기', () => _removeDay(day)));
@@ -1049,7 +1221,12 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
         )) {
       return;
     }
-    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    if (!mounted) return;
+    if (_daily) {
+      widget.onOpenFeed?.call();
+    } else {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    }
   }
 
   Widget _previewButtons(MatchApplyEvent event, MatchApplication m) {
@@ -1213,7 +1390,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
 
   Widget _form(MatchApplyEvent event, EventProfile? profile) {
     final pal = context.pal;
-    final open = event.days.where((d) => _selectable(event, d)).toList();
+    final open = event.days.where(_c.selectable).toList();
 
     return Column(
       children: [
@@ -1223,6 +1400,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _eventCard(),
                 Text(
                   '미리 신청하고\n같이 탈 사람을 만나요',
                   style: TextStyle(
@@ -1237,13 +1415,15 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
                 Text(
                   _c.count >= _kCountVisibleFrom
                       ? '지금까지 ${_c.count}명이 신청했어요.'
-                      : '갈 날을 고르면 날짜마다 메이트를 찾아드려요.',
+                      : _daily
+                          ? '3일 뒤까지 고를 수 있고, 날짜마다 메이트를 찾아드려요.'
+                          : '갈 날을 고르면 날짜마다 메이트를 찾아드려요.',
                   style: TextStyle(fontSize: 13.5, height: 1.5, color: pal.sub),
                 ),
                 const SizedBox(height: 14),
                 _guideCard(event),
-                _section('내 프로필'),
-                _profileTile(profile),
+                _section(_daily ? '내 정보' : '내 프로필', hint: _daily ? '상대가 고른 조건과 비교해요' : null),
+                if (_daily) _riderTile() else _profileTile(profile),
                 _section('갈 날', hint: '실제로 갈 날을 모두 골라주세요'),
                 Wrap(
                   spacing: 8,
@@ -1286,8 +1466,12 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
                       _chip(e.value, _timeSlot == e.key, () => _timeSlot = e.key),
                   ],
                 ),
-                _section('누구와 타고 싶어요?'),
-                for (final e in kMatchPrefs.entries) _prefTile(e.key, e.value),
+                if (_daily)
+                  ..._conditions()
+                else ...[
+                  _section('누구와 타고 싶어요?'),
+                  for (final e in kMatchPrefs.entries) _prefTile(e.key, e.value),
+                ],
                 const SizedBox(height: 6),
                 SwitchListTile(
                   value: _flexible,
@@ -1303,7 +1487,9 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
                     ),
                   ),
                   subtitle: Text(
-                    '성별 조건을 풀거나 3~4명으로 묶어드려요. 나이대는 그대로 지켜요.',
+                    _daily
+                        ? '인원수·종목·레벨·연령대를 풀어서 찾아드려요. 날짜와 스키장은 그대로 지켜요.'
+                        : '성별 조건을 풀거나 3~4명으로 묶어드려요. 나이대는 그대로 지켜요.',
                     style: TextStyle(fontSize: 12.5, height: 1.4, color: pal.sub),
                   ),
                 ),
@@ -1316,13 +1502,8 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
             ),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-          decoration: BoxDecoration(
-            color: pal.bg,
-            border: Border(top: BorderSide(color: pal.line)),
-          ),
-          child: Row(
+        _bottomBar(
+          Row(
             children: [
               if (_editing) ...[
                 TextButton(
@@ -1346,7 +1527,114 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
     );
   }
 
-  Widget _profileTile(EventProfile? p) {
+  /// 상시 매칭 조건: 인원수 · 종목 · 라이딩 레벨 · 연령대
+  List<Widget> _conditions() {
+    Widget chips(List<Widget> children) => Wrap(spacing: 8, runSpacing: 8, children: children);
+    // 여러 개 고르기: 모두 끄거나 '상관없음'을 누르면 상관없음
+    Widget multi(List<String> options, Set<String> picked) => chips([
+      _chip('상관없음', picked.isEmpty, picked.clear),
+      for (final o in options)
+        _chip(o, picked.contains(o), () => picked.contains(o) ? picked.remove(o) : picked.add(o)),
+    ]);
+    return [
+      _section('함께 탈 인원', hint: '나를 포함한 인원이에요'),
+      chips([
+        _chip('상관없음', _partySize == 0, () => _partySize = 0),
+        for (final n in const [2, 3, 4]) _chip('$n명', _partySize == n, () => _partySize = n),
+      ]),
+      _section('메이트 종목'),
+      chips([
+        _chip('상관없음', _wantDiscipline == 'any', () => _wantDiscipline = 'any'),
+        for (final d in const ['보드', '스키']) _chip(d, _wantDiscipline == d, () => _wantDiscipline = d),
+      ]),
+      _section('메이트 라이딩 레벨', hint: '여러 개 고를 수 있어요'),
+      multi(kRiderLevels, _wantLevels),
+      _section('메이트 연령대', hint: '여러 개 고를 수 있어요'),
+      multi(kRiderAges, _wantAges),
+    ];
+  }
+
+  /// 상시 매칭에 쓰는 내 종목 · 레벨 · 연령대
+  Widget _riderTile() {
+    final u = gCurrentUser;
+    return _infoTile(
+      label: u == null ? '로그인하고 신청해 주세요' : '${kRiderDisciplines[_myDiscipline(u)]} · ${_myLevel(u)} · ${_myAge(u)}',
+      action: u == null ? '로그인' : '수정',
+      empty: u == null,
+      onTap: () {
+        if (ensureUserLoggedIn(context, actionName: '매칭 신청')) _editRider(gCurrentUser!);
+      },
+    );
+  }
+
+  Future<void> _editRider(UserProfile u) async {
+    String discipline = _myDiscipline(u), level = _myLevel(u), age = _myAge(u);
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.pal.bg,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          Widget row(String title, Map<String, String> options, String value, void Function(String) pick) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _section(title),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final o in options.entries) _chip(o.value, value == o.key, () => setSheet(() => pick(o.key))),
+                ],
+              ),
+            ],
+          );
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('내 정보', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ctx.pal.text)),
+                  const SizedBox(height: 4),
+                  Text('설정의 프로필에도 함께 저장돼요.', style: TextStyle(fontSize: 13, color: ctx.pal.sub)),
+                  row('종목', kRiderDisciplines, discipline, (v) => discipline = v),
+                  row('라이딩 레벨', {for (final l in kRiderLevels) l: l}, level, (v) => level = v),
+                  row('연령대', {for (final a in kRiderAges) a: a}, age, (v) => age = v),
+                  const SizedBox(height: 24),
+                  _button('저장', () => Navigator.pop(ctx, true)),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (save != true || !mounted) return;
+    setState(() {
+      u.preferredDiscipline = discipline;
+      u.level = level;
+      u.ageGroup = age;
+    });
+    notifyCurrentUserChanged();
+    if (!kMatchApplyPreview) unawaited(AppFirebaseService.instance.saveUserProfile(u));
+  }
+
+  Widget _profileTile(EventProfile? p) => _infoTile(
+    label: p == null ? '프로필을 만들어 주세요' : '${p.displayNickname} · ${p.gender} · ${p.ageGroup}',
+    action: p == null ? '만들기' : '수정',
+    empty: p == null,
+    onTap: () {
+      if (ensureUserLoggedIn(context, actionName: '이벤트 프로필 만들기')) _openProfile(p);
+    },
+  );
+
+  Widget _infoTile({
+    required String label,
+    required String action,
+    required bool empty,
+    required VoidCallback onTap,
+  }) {
     final pal = context.pal;
     return Material(
       color: pal.card,
@@ -1356,29 +1644,23 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          if (ensureUserLoggedIn(context, actionName: '이벤트 프로필 만들기')) {
-            _openProfile(p);
-          }
-        },
+        onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  p == null
-                      ? '프로필을 만들어 주세요'
-                      : '${p.displayNickname} · ${p.gender} · ${p.ageGroup}',
+                  label,
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: p == null ? pal.acct : pal.text,
+                    color: empty ? pal.acct : pal.text,
                   ),
                 ),
               ),
               Text(
-                p == null ? '만들기' : '수정',
+                action,
                 style: TextStyle(fontSize: 13, color: pal.sub),
               ),
               Icon(Icons.chevron_right_rounded, size: 20, color: pal.sub),
@@ -1513,7 +1795,7 @@ class _GuideDialog extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    '${event.title} 가이드',
+                    event.daily ? '매칭 가이드' : '${event.title} 가이드',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -1538,14 +1820,23 @@ class _GuideDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   group('매칭 순서'),
-                  step('신청', '갈 날을 모두 골라요', '날짜마다 따로 매칭해서 날마다 다른 메이트를 만날 수 있어요. 같은 스키장, 같은 나이대끼리만 만나요.'),
+                  step(
+                    '신청',
+                    '갈 날을 모두 골라요',
+                    event.daily
+                        ? '내일부터 3일 뒤까지 고를 수 있어요. 날짜마다 따로 매칭하고, 신청 횟수 제한은 없어요.'
+                        : '날짜마다 따로 매칭해서 날마다 다른 메이트를 만날 수 있어요. 같은 스키장, 같은 나이대끼리만 만나요.',
+                  ),
                   step('전날 밤 9시', '첫 매칭', '메이트를 찾으면 알림을 보내고 대화방을 열어드려요.'),
                   step('전날 밤 11시', '마지막 매칭', '9시에 못 찾았으면 자동으로 한 번 더 찾아요. 9시를 놓쳤어도 11시 전에 신청하면 돼요.'),
                   group('이럴 땐 이렇게'),
                   how(Icons.sync_rounded, '다른 사람을 찾고 싶어요', "밤 11시 전에 '다른 사람 찾기'를 누르면 대화방에서 나가고 11시에 새로 찾아요. 짝을 못 찾을 수도 있고, 지금 메이트와는 그날 다시 매칭되지 않아요."),
                   how(Icons.event_busy_rounded, '못 가게 됐어요', "'못 가게 됐어요'를 누르면 메이트에게 바로 알려드려요. 다른 날 신청은 그대로예요."),
                   how(Icons.person_search_rounded, '메이트가 못 오거나 안 왔어요', '밤 11시 전에 혼자 남으면 새 메이트를 자동으로 찾아드려요. 그 뒤나 당일에는 모집글에서 바로 찾아보세요.'),
-                  how(null, '만난 메이트와 계속 타고 싶어요', "'남은 날 매칭 그만하기'를 누르면 새로 매칭하지 않아요. 대화방은 ${end.month}월 ${end.day}일 새벽 2시까지 쓸 수 있어요."),
+                  if (event.daily)
+                    how(Icons.today_rounded, '오늘 바로 타고 싶어요', '매칭은 전날 밤에 진행돼요. 오늘 같이 탈 사람은 모집글에서 찾아보세요.')
+                  else
+                    how(null, '만난 메이트와 계속 타고 싶어요', "'남은 날 매칭 그만하기'를 누르면 새로 매칭하지 않아요. 대화방은 ${end.month}월 ${end.day}일 새벽 2시까지 쓸 수 있어요."),
                   how(Icons.shield_rounded, '안전하게 만나요', '리조트나 슬로프처럼 공개된 장소에서 만나주세요.'),
                 ],
               ),

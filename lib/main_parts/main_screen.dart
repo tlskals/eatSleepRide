@@ -29,14 +29,6 @@ class _MainScreenState extends State<MainScreen> {
     _currentIndex = widget.initialIndex;
     _hubSubTabIndex = widget.initialHubSubTab;
     AppFirebaseService.instance.listenBlockedBy();
-    // 상단 매칭 띠를 누르면 같이타요 > 4인 파티 매칭 탭으로 이동
-    MatchProgressController.instance.onOpen = () {
-      if (!mounted) return;
-      setState(() {
-        _currentIndex = kTabRide;
-        _hubSubTabIndex = 1;
-      });
-    };
     // 🌐 실시간 모집글 스트림 구독 (실제 Firestore 데이터만 연동)
     _postsSubscription = AppFirebaseService.instance.streamRidePosts().listen((posts) {
       if (mounted) {
@@ -125,6 +117,14 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     // 0-1) 신청형 매칭 결과(짝을 찾지 못함) ➔ 내 신청 화면
+    if (target.type == 'match_apply_result' && target.postId == 'match_daily') {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      setState(() {
+        _currentIndex = kTabRide;
+        _hubSubTabIndex = 1;
+      });
+      return;
+    }
     if (target.type == 'match_apply_result') {
       openMatchApplyScreen(context);
       return;
@@ -146,7 +146,7 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
 
-    // 2) 같이타요 / 뉴비존 / 4인 파티 알림 ➔ 캐시 우선 조회 후 Firestore 단건 조회
+    // 2) 같이타요 / 뉴비존 / 매칭 알림 ➔ 캐시 우선 조회 후 Firestore 단건 조회
     RidePost? post;
     for (final p in gRidePosts) {
       if (p.id == target.postId) {
@@ -358,8 +358,9 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
+  /// 오른쪽 아래에 글쓰기 버튼이나 매칭 신청 버튼이 있으면 대화방 버튼을 그 위로 올림
   bool get _hasBottomRightWriteFab {
-    if (_currentIndex == kTabRide && _hubSubTabIndex == 0) return true;
+    if (_currentIndex == kTabRide) return true;
     if (_currentIndex == kTabLounge && _loungeSubTabIndex == kLoungeTabFreeBoard) return true;
     return false;
   }
@@ -375,11 +376,6 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 매칭 탭이 열려 있으면 상단 띠를 숨기도록 알림 (빌드 중 알림을 피해 다음 프레임에)
-    final onMatchTab = _currentIndex == kTabRide && _hubSubTabIndex == 1;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      MatchProgressController.instance.matchTabActive.value = onMatchTab;
-    });
     final screens = [
       RideTogetherHubScreen(
         initialSubTabIndex: _hubSubTabIndex,

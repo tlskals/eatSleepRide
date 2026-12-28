@@ -1,0 +1,216 @@
+part of '../main.dart';
+
+// -------------------------------------------------------------
+// 👤 대화방에서 보이는 프로필 (public_profiles/{uid})
+//  - 회원 문서(users)와 따로 두고, 비공개면 라이딩 정보를 아예 올리지 않음
+// -------------------------------------------------------------
+class PublicProfile {
+  final String? photoUrl;
+  final bool isPublic;
+  final String homeResort, preferredDiscipline, level, ageGroup;
+
+  const PublicProfile({
+    this.photoUrl,
+    this.isPublic = false,
+    this.homeResort = '',
+    this.preferredDiscipline = '',
+    this.level = '',
+    this.ageGroup = '',
+  });
+
+  factory PublicProfile.of(UserProfile u) => u.profilePublic
+      ? PublicProfile(
+          photoUrl: u.photoUrl,
+          isPublic: true,
+          homeResort: u.homeResort,
+          preferredDiscipline: u.preferredDiscipline,
+          level: u.level,
+          ageGroup: u.ageGroup,
+        )
+      : PublicProfile(photoUrl: u.photoUrl);
+
+  factory PublicProfile.fromMap(Map<String, dynamic> d) {
+    final isPublic = d['isPublic'] == true;
+    String field(String key) => isPublic ? '${d[key] ?? ''}' : '';
+    final photo = '${d['photoUrl'] ?? ''}';
+    return PublicProfile(
+      photoUrl: photo.startsWith('https://') ? photo : null,
+      isPublic: isPublic,
+      homeResort: field('homeResort'),
+      preferredDiscipline: field('preferredDiscipline'),
+      level: field('level'),
+      ageGroup: field('ageGroup'),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'isPublic': isPublic,
+        if (photoUrl != null) 'photoUrl': photoUrl,
+        if (isPublic) ...{
+          'homeResort': homeResort,
+          'preferredDiscipline': preferredDiscipline,
+          'level': level,
+          'ageGroup': ageGroup,
+        },
+      };
+}
+
+/// 프로필 사진. 사진이 없으면 주종목 펭귄, 정보가 없으면 사람 아이콘
+class ProfileAvatar extends StatelessWidget {
+  final String? photoUrl;
+  final String discipline;
+  final double size;
+  const ProfileAvatar({super.key, this.photoUrl, this.discipline = '', this.size = 38});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    final fallback = discipline.isEmpty
+        ? Icon(Icons.person_rounded, size: size * 0.62, color: pal.sub)
+        : Padding(
+            padding: EdgeInsets.all(size * 0.08),
+            child: Image.asset(
+              discipline.contains('보드') ? 'assets/logos/penguin_board.png' : 'assets/logos/penguin_ski.png',
+              fit: BoxFit.contain,
+            ),
+          );
+    final url = photoUrl;
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: pal.card2, shape: BoxShape.circle),
+      child: url == null || url.isEmpty
+          ? Center(child: fallback)
+          : Image.network(
+              url,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+              errorBuilder: (_, _, _) => Center(child: fallback),
+            ),
+    );
+  }
+}
+
+/// 이름 대신 별칭을 쓰는 방(익명방·매칭방)인지. 이런 방에서는 프로필 사진을 보여주지 않음
+bool roomHidesIdentity(RidePost post) =>
+    !post.isOperatorRoom && (post.isAnonymous || post.purpose.contains('매칭') || post.purpose.contains('랜덤'));
+
+/// 대화방에서 상대 사진을 눌렀을 때 뜨는 프로필
+void showPublicProfileSheet(
+  BuildContext context, {
+  required String name,
+  required PublicProfile? profile,
+  required bool hidePhoto,
+  VoidCallback? onBlock,
+  VoidCallback? onReport,
+}) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: context.pal.card,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) {
+      final pal = ctx.pal;
+      final photo = hidePhoto ? null : profile?.photoUrl;
+      Widget row(String label, String value) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Text(label, style: TextStyle(fontSize: 14, color: pal.sub)),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    value.isEmpty ? '-' : value,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: pal.text),
+                  ),
+                ),
+              ],
+            ),
+          );
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GestureDetector(
+                onTap: photo == null
+                    ? null
+                    : () => showDialog<void>(
+                          context: ctx,
+                          builder: (d) => GestureDetector(
+                            onTap: () => Navigator.pop(d),
+                            child: InteractiveViewer(child: Center(child: Image.network(photo))),
+                          ),
+                        ),
+                child: ProfileAvatar(photoUrl: photo, discipline: profile?.preferredDiscipline ?? '', size: 92),
+              ),
+              const SizedBox(height: 12),
+              Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
+              const SizedBox(height: 14),
+              if (profile != null && profile.isPublic)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  decoration: BoxDecoration(color: pal.card2, borderRadius: BorderRadius.circular(14)),
+                  child: Column(
+                    children: [
+                      row('홈 스키장', profile.homeResort),
+                      row('주 종목', profile.preferredDiscipline),
+                      row('라이딩 레벨', profile.level),
+                      row('연령대', profile.ageGroup),
+                    ],
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    profile == null ? '아직 등록된 프로필 정보가 없어요' : '비공개 프로필이에요',
+                    style: TextStyle(fontSize: 14, color: pal.sub),
+                  ),
+                ),
+              if (hidePhoto) ...[
+                const SizedBox(height: 10),
+                Text('별명으로 대화하는 방이라 프로필 사진은 보이지 않아요', style: TextStyle(fontSize: 12, color: pal.sub)),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (onReport != null)
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onReport();
+                      },
+                      child: Text('신고', style: TextStyle(fontSize: 13, color: pal.sub)),
+                    ),
+                  if (onBlock != null)
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onBlock();
+                      },
+                      child: Text('차단', style: TextStyle(fontSize: 13, color: pal.danger)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// 같은 사람이 같은 시각(분)에 이어서 보낸 메시지는 한 묶음: 사진·이름은 첫 줄, 시각은 마지막 줄에만
+bool isSameChatGroup(ChatMessage? a, ChatMessage? b) {
+  if (a == null || b == null || a.isSystem || b.isSystem || a.isMe != b.isMe) return false;
+  if (a.sender != b.sender || a.senderUid != b.senderUid) return false;
+  final x = a.time, y = b.time;
+  return x.year == y.year && x.month == y.month && x.day == y.day && x.hour == y.hour && x.minute == y.minute;
+}

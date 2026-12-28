@@ -212,7 +212,7 @@ class _ChatRoomListScreenState extends State<ChatRoomListScreen> {
         child: Icon(Icons.support_agent_rounded, color: context.pal.acct, size: 25),
       );
     } else if (isRandom) {
-      categoryLabel = '4인 매칭';
+      categoryLabel = '매칭';
       categoryColor = context.pal.acct;
       categoryBg = context.pal.soft;
       avatar = Container(
