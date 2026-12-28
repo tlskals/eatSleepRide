@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T08:09:50+09:00",
+  "updatedAt": "2026-12-29T08:39:37+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -162,9 +162,7 @@
           "type": "hls",
           "url": "https://live.yongpyong.co.kr/cam05/index.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "The read operation timed out"
+      ]
     },
     "phoenix": {
       "status": "ok",

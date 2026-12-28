@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T08:09:38+09:00",
+  "updatedAt": "2026-12-29T08:39:27+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -621,7 +621,7 @@
     "o2": {
       "status": "ok",
       "sourceUrl": "https://www.o2resort.com/SKI/slopeOpen.jsp",
-      "openCount": 3,
+      "openCount": 4,
       "totalCount": 13,
       "dayOpen": true,
       "nightOpen": false,
@@ -635,7 +635,7 @@
         },
         {
           "name": "드림2",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
