@@ -234,6 +234,32 @@ void main() {
     expect(find.text('홈 스키장'), findsNothing);
   });
 
+  for (final width in [402.0, 360.0]) {
+    testWidgets('모집글 카드: 폭 $width에서 소개글이 두 줄이어도 낮고, 정보가 모두 보인다', (tester) async {
+      tester.view.physicalSize = Size(width, 874);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      gRidePosts = [
+        for (var i = 0; i < 4; i++)
+          _post(
+            id: 'p$i',
+            targetDate: _day(1),
+            authorUid: 'u_other',
+            content: '한7시쯤들어갈거같은데 혼자타시는분 같이타요~ 가르쳐주실분도 좋고 너비스까진 알려드릴수 있어요',
+          ),
+      ];
+      await tester.pumpWidget(const MaterialApp(home: RidePostListView()));
+      await tester.pumpAndSettle();
+      final tops = [
+        for (var i = 0; i < 2; i++) tester.getTopLeft(find.byType(RidePostCardHeader).at(i)).dy,
+      ];
+      expect(tops[1] - tops[0], lessThanOrEqualTo(216));
+      expect(find.byType(RidePostCardFooter), findsAtLeastNWidgets(2));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   // 이벤트 카드의 실시간 구독이 시작되므로 맨 마지막에 실행
   testWidgets('모집글 목록: 작은 화면에서도 넘치지 않고, 필터를 접으면 요약만 남는다', (tester) async {
     tester.view.physicalSize = const Size(320, 640);

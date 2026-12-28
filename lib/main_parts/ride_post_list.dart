@@ -1071,7 +1071,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                     // 🎉 신청형 이벤트 카드 ('전체' 목록 맨 위, 이벤트 기간에만)
                     if (widget.includeNewbie)
                       const SliverToBoxAdapter(
-                        child: MatchApplyCard(padding: EdgeInsets.fromLTRB(14, 12, 14, 0)),
+                        child: MatchApplyCard(padding: EdgeInsets.fromLTRB(14, 6, 14, 0), compact: true),
                       ),
                     if (visiblePosts.isEmpty)
                       SliverFillRemaining(
@@ -1080,7 +1080,7 @@ class _RidePostListViewState extends State<RidePostListView> {
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         sliver: SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
@@ -1134,7 +1134,7 @@ class _RidePostListViewState extends State<RidePostListView> {
           ).then((_) => setState(() {}));
         },
         child: Padding(
-          padding: const EdgeInsets.all(14.0),
+          padding: const EdgeInsets.fromLTRB(16, 13, 14, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1167,8 +1167,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                       constraints: const BoxConstraints(),
                       // 버튼 기본 높이(48) 때문에 카드 위쪽이 벌어지지 않도록 크기를 직접 지정
                       child: SizedBox(
-                        width: 32,
-                        height: 30,
+                        width: 30,
+                        height: 28,
                         child: Icon(Icons.more_vert, size: 18, color: context.pal.sub),
                       ),
                       itemBuilder: (context) => [
@@ -1267,9 +1267,9 @@ class _RidePostListViewState extends State<RidePostListView> {
                   ],
                 ],
               ),
-              const SizedBox(height: 9),
-              RidePostCardTitle(post: post),
               const SizedBox(height: 7),
+              RidePostCardTitle(post: post),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Container(
@@ -1330,10 +1330,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                     ),
                 ],
               ),
-              const SizedBox(height: 7),
-              RideSlopeLine(slopes: post.slopes),
               if (post.content.isNotEmpty) ...[
-                const SizedBox(height: 5),
+                const SizedBox(height: 10),
                 Text(
                   post.content,
                   style: TextStyle(fontSize: 14, height: 1.4, color: context.pal.text, fontWeight: FontWeight.w500),
@@ -1341,11 +1339,8 @@ class _RidePostListViewState extends State<RidePostListView> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text('상세보기 >', style: TextStyle(fontSize: 12, color: context.pal.acct, fontWeight: FontWeight.bold)),
-              ),
+              const SizedBox(height: 12),
+              RidePostCardFooter(post: post),
             ],
           ),
         ),
@@ -1361,7 +1356,7 @@ class _RidePostListViewState extends State<RidePostListView> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(9, 7, 9, 6),
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 5),
             child: Row(
               children: [
                 Icon(Icons.eco_rounded, size: 14, color: pal.acc2),

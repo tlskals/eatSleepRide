@@ -456,7 +456,10 @@ MatchRoomState _roomState(MatchDayResult r) {
 // -------------------------------------------------------------
 class MatchApplyCard extends StatefulWidget {
   final EdgeInsets padding;
-  const MatchApplyCard({super.key, this.padding = EdgeInsets.zero});
+
+  /// 모집글 목록 위에서는 글이 더 보이게 낮은 카드로
+  final bool compact;
+  const MatchApplyCard({super.key, this.padding = EdgeInsets.zero, this.compact = false});
 
   @override
   State<MatchApplyCard> createState() => _MatchApplyCardState();
@@ -526,12 +529,14 @@ class _MatchApplyCardState extends State<MatchApplyCard> {
             borderRadius: BorderRadius.circular(18),
             onTap: () => openMatchApplyScreen(context),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+              padding: widget.compact
+                  ? const EdgeInsets.fromLTRB(12, 8, 8, 8)
+                  : const EdgeInsets.fromLTRB(14, 14, 10, 14),
               child: Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: widget.compact ? 34 : 42,
+                    height: widget.compact ? 34 : 42,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: pal.soft,
@@ -539,11 +544,11 @@ class _MatchApplyCardState extends State<MatchApplyCard> {
                     ),
                     child: Icon(
                       Icons.celebration_rounded,
-                      size: 21,
+                      size: widget.compact ? 18 : 21,
                       color: pal.acct,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: widget.compact ? 10 : 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

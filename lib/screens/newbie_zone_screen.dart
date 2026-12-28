@@ -705,11 +705,11 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
           });
         },
         child: Padding(
-          padding: const EdgeInsets.all(15),
+          padding: const EdgeInsets.fromLTRB(16, 13, 14, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 타는 날·작성자·등록 시각 + 인원/메뉴
+              // 타는 날·시간대 + 인원/메뉴
               RidePostCardHeader(
                 post: post,
                 trailing: [
@@ -802,9 +802,9 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 9),
-              RidePostCardTitle(post: post),
               const SizedBox(height: 7),
+              RidePostCardTitle(post: post),
+              const SizedBox(height: 10),
               Wrap(
                       spacing: 5,
                       runSpacing: 5,
@@ -861,14 +861,14 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                           ),
                       ],
                     ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 11),
               // 실력 & 성장 방향성 / 알려줄 포인트 박스
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(11),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: context.pal.bg,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: context.pal.line),
                 ),
                 child: Column(
@@ -932,10 +932,10 @@ class _NewbieZoneScreenState extends State<NewbieZoneScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
+              const SizedBox(height: 12),
+              RidePostCardFooter(
+                post: post,
+                action: Text(
                     post.isMyPost
                         ? '내 글 관리 >'
                         : (isMentee
