@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T23:39:24+09:00",
+  "updatedAt": "2026-12-29T00:09:26+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -74,7 +74,7 @@
       "totalCount": 11,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "블루스",
@@ -86,13 +86,13 @@
           "name": "발라드",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "재즈",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "클래식",
@@ -122,13 +122,13 @@
           "name": "펑키",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "테크노Ⅰ",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "테크노Ⅱ",
@@ -769,7 +769,7 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
@@ -802,7 +802,7 @@
         {
           "name": "이스턴 상단",
           "day": true,
-          "night": true,
+          "night": false,
           "late": false
         },
         {
@@ -825,8 +825,8 @@
         },
         {
           "name": "루키힐",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
