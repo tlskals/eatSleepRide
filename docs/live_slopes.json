@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T23:09:25+09:00",
+  "updatedAt": "2026-12-30T00:09:43+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -70,7 +70,7 @@
     "vivaldi": {
       "status": "ok",
       "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
-      "openCount": 6,
+      "openCount": 7,
       "totalCount": 11,
       "dayOpen": true,
       "nightOpen": true,
@@ -102,9 +102,9 @@
         },
         {
           "name": "레게",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "힙합Ⅰ",
@@ -122,13 +122,13 @@
           "name": "펑키",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "테크노Ⅰ",
           "day": true,
           "night": true,
-          "late": true
+          "late": false
         },
         {
           "name": "테크노Ⅱ",
@@ -710,7 +710,7 @@
     "elysian": {
       "status": "ok",
       "sourceUrl": "https://www.elysian.co.kr/about-gangchon/ski",
-      "openCount": 3,
+      "openCount": 4,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": true,
@@ -748,9 +748,9 @@
         },
         {
           "name": "디어",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "퓨마",
@@ -769,7 +769,7 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 5,
+      "openCount": 6,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
@@ -867,8 +867,8 @@
         },
         {
           "name": "레이더스하단",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -958,8 +958,8 @@
         },
         {
           "name": "에코",
-          "day": true,
-          "night": false,
+          "day": false,
+          "night": true,
           "late": false
         },
         {
