@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T09:09:33+09:00",
+  "updatedAt": "2026-12-29T09:39:35+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -359,9 +359,7 @@
           "type": "hls",
           "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "<urlopen error [Errno 111] Connection refused>"
+      ]
     },
     "jisan": {
       "status": "ok",
