@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T21:39:23+09:00",
+  "updatedAt": "2026-12-29T23:09:25+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -560,11 +560,11 @@
     "jisan": {
       "status": "ok",
       "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "1-1번 슬로프",
@@ -576,19 +576,19 @@
           "name": "1번 슬로프",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "2번 슬로프",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "뉴 오렌지",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "3번 슬로프",
@@ -598,9 +598,9 @@
         },
         {
           "name": "5번 슬로프",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "6번 슬로프",
