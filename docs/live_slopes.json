@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T13:09:25+09:00",
+  "updatedAt": "2026-12-29T13:39:23+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -926,7 +926,7 @@
     "alpensia": {
       "status": "ok",
       "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-      "openCount": 2,
+      "openCount": 3,
       "totalCount": 6,
       "dayOpen": true,
       "nightOpen": true,
@@ -958,7 +958,7 @@
         },
         {
           "name": "에코",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
@@ -1017,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2026-12-29T12:39:39+09:00"
+      "nightHours": "18:30~22:00"
     }
   }
 }
