@@ -44,7 +44,8 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
 
   List<String> get _availableTimeSlots {
     if (_selectedResort != null && _selectedResort!.availableTimeSlots.isNotEmpty) {
-      return _selectedResort!.availableTimeSlots;
+      final post = widget.editing;
+      return _selectedResort!.timeSlotsWith(post?.resortName == _selectedResort!.name ? post?.timeSlot : null);
     }
     return const ['주간 (09~17)', '오후 (13~17)', '야간 (18~22)', '심야 (22~02)'];
   }
@@ -195,7 +196,7 @@ class _WriteRidePostScreenState extends State<WriteRidePostScreen> {
 
       final slots = _availableTimeSlots;
       if (!slots.contains(_selectedTimeSlot)) {
-        _selectedTimeSlot = slots.first;
+        _selectedTimeSlot = resort?.sameTimeSlot(_selectedTimeSlot) ?? slots.first;
       }
     });
   }

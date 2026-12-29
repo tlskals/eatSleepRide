@@ -519,7 +519,7 @@ class _RidePostListViewState extends State<RidePostListView> {
             children: [
               const Text('시간대 선택', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.bold)),
               const SizedBox(height: 12),
-              ...['전체', '주간', '야간', '심야'].map((slot) {
+              ...['전체', '새벽', '주간', '야간', '심야'].map((slot) {
                 final isSelected = _selectedTimeSlot == slot;
                 return ListTile(
                   title: Text(slot == '전체' ? '전체 시간대' : slot),

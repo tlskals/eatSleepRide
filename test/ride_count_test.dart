@@ -96,6 +96,25 @@ void main() {
       expect(find.text(' · 동행 0회'), findsOneWidget);
     });
 
+    testWidgets('모집글 상세: 방장 이름 바로 옆에 동행 횟수 (다크: $dark)', (t) async {
+      t.view.physicalSize = const Size(1125, 2436); // 폭 375
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      RideCountText.debugFetch = (_) async => 12;
+      for (final name in ['익명의라이더 A', '열글자를꽉채운닉네임']) {
+        await t.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: RidePostDetailScreen(post: _room()..authorName = name),
+        ));
+        await t.pump(const Duration(milliseconds: 100));
+        final host = t.getRect(find.text(name).first), count = t.getRect(find.text(' · 동행 12회'));
+        expect((count.center.dy - host.center.dy).abs(), lessThan(4)); // 같은 줄
+        expect(count.left - host.right, inInclusiveRange(-1, 1));
+        expect(t.takeException(), isNull);
+      }
+    });
+
     testWidgets('종료된 방에서 바로 차단·신고 (다크: $dark)', (t) async {
       t.view.physicalSize = const Size(1125, 2436); // 폭 375
       t.view.devicePixelRatio = 3;

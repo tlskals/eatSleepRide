@@ -22,7 +22,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '그램1', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '548m', slopeDegree: '17.3°'),
       DetailedSlope(name: '씽큐Br', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '204m', slopeDegree: '10.9°'),
     ],
-    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18~22)', '심야 (22~02)'],
+    availableTimeSlots: ['주간 (08~18)', '오후 (13~18)', '야간 (19~01)'],
+    operatingHours: '주중 08:00~익일 01:00, 주말·공휴일 07:00부터 (정설 18~19시)',
     officialWebcamUrl: 'https://www.konjiamresort.co.kr/ski/liveCam.dev',
   ),
   SkiResort(
@@ -47,7 +48,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '테크노 2', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '680m', slopeDegree: '17.0°'),
       DetailedSlope(name: '락', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '610m', slopeDegree: '21.0°'),
     ],
-    availableTimeSlots: ['주간 (08:30~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22:30)', '심야 (23:00~03:00)'],
+    availableTimeSlots: ['주간 (09~17:30)', '오후 (13~17:30)', '야간 (19~23)', '심야 (23~03)'],
+    operatingHours: '09:00~익일 03:00 (정설 17:30~19시)',
     officialWebcamUrl: 'https://www.sonohotelsresorts.com/skiboard/status',
   ),
   SkiResort(
@@ -81,7 +83,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '실버', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '1,000m', slopeDegree: '16.2°'),
       DetailedSlope(name: '드래곤파크', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '1,046m', slopeDegree: '18.3°'),
     ],
-    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (19~22)'],
+    availableTimeSlots: ['주간 (08:30~16:30)', '오후 (12:30~16:30)', '야간 (18~22)'],
+    operatingHours: '08:30~22:00 (정설 16:30~18시)',
     officialWebcamUrl: 'https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do',
   ),
   SkiResort(
@@ -112,7 +115,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '익스트림파크(하단)', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '765m', slopeDegree: '9.3°'),
       DetailedSlope(name: '하프파이프', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '168m', slopeDegree: '16.7°'),
     ],
-    availableTimeSlots: ['주간 (09~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22:00)', '심야 (22~24)'],
+    availableTimeSlots: ['주간 (09~16)', '오후 (12~16)', '야간 (18~22)', '심야 (금·토 22~23:40)'],
+    operatingHours: '09:00~22:00, 금·토 23:40까지 (정설 16~18시)',
     officialWebcamUrl: 'https://phoenixhnr.co.kr/m/page/pyeongchang/guide/operation/sketchMovie',
   ),
   SkiResort(
@@ -146,6 +150,7 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '아폴로 5', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '1,239m', slopeDegree: '22.1°'),
     ],
     availableTimeSlots: ['주간 (09~16)', '오후 (12~16)', '야간 (18~22)'],
+    operatingHours: '09:00~22:00 (정설 16~18시)',
     officialWebcamUrl: 'https://www.high1.com/ski/slopeView.do?key=748&mode=p',
   ),
   SkiResort(
@@ -177,7 +182,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: 'A3', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '539m', slopeDegree: ''),
       DetailedSlope(name: 'D2', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '150m', slopeDegree: ''),
     ],
-    availableTimeSlots: ['주간 (08:30~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22:30)', '심야 (22:30~24:00)'],
+    availableTimeSlots: ['주간 (09~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22)', '심야 (22~24)'],
+    operatingHours: '09:00~24:00 (정설 16:30~18:30)',
     officialWebcamUrl: 'https://m.wellihillipark.com/customer/webcam',
   ),
   SkiResort(
@@ -199,7 +205,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '6번 슬로프', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '900m', slopeDegree: '24.0°'),
       DetailedSlope(name: '7번 슬로프', section: '중상급 구역', difficulty: SlopeDifficulty.advanced, length: '1,200m', slopeDegree: '13.0°'),
     ],
-    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18:30~23:00)', '심야 (23:00~02:00)'],
+    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18:30~23)', '심야 (23~02)'],
+    operatingHours: '09:00~23:00, 심야 운영일은 익일 02:00까지 (정설 17~18:30)',
     officialWebcamUrl: 'https://www.jisanresort.co.kr/m/ski/slopes/webcam.asp',
   ),
   SkiResort(
@@ -227,6 +234,7 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '하프파이프', section: '파크 구역', difficulty: SlopeDifficulty.park, status: SlopeStatus.park, length: '345m', slopeDegree: '13.5°'),
     ],
     availableTimeSlots: ['주간 (09~16:30)', '오후 (12:30~16:30)', '야간 (18~21:30)'],
+    operatingHours: '09:00~16:30, 금·토·공휴일 전날은 21:30까지 (정설 16:30~18시)',
     officialWebcamUrl: 'https://www.o2resort.com/GDE/webcam.jsp',
   ),
   SkiResort(
@@ -249,7 +257,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '레퍼드', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '518m', slopeDegree: ''),
       DetailedSlope(name: '재규어', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '524m', slopeDegree: ''),
     ],
-    availableTimeSlots: ['주간 (09~17)', '오후 (12~17)', '야간 (18:30~24)', '심야 (24~03)'],
+    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18:30~24)', '심야 (24~02)'],
+    operatingHours: '09:00~익일 02:00 (정설 17~18:30)',
     officialWebcamUrl: 'https://www.elysian.co.kr/about-gangchon/ski#guide-to-using-slopes',
   ),
   SkiResort(
@@ -284,7 +293,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '카덴자', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '252m', slopeDegree: '16.4°'),
       DetailedSlope(name: '폴카', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '428m', slopeDegree: '21.0°'),
     ],
-    availableTimeSlots: ['주간 (08:30~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22:00)', '자정 (21~23)'],
+    availableTimeSlots: ['주간 (09~16)', '오후 (12~16)', '야간 (18~22)', '심야 (주말 22~24)', '새벽 (주말 07~09)'],
+    operatingHours: '평일 09:00~22:00, 주말·공휴일 07:00~24:00 (정설 16~18시)',
     officialWebcamUrl: 'https://www.mdysresort.com/guide/webcam.asp',
   ),
   SkiResort(
@@ -304,7 +314,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '찰리', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '374m', slopeDegree: '11.9°'),
       DetailedSlope(name: '폭스트롯', section: '최상급 구역', difficulty: SlopeDifficulty.extreme, length: '826m', slopeDegree: '8.2°'),
     ],
-    availableTimeSlots: ['주간 (08:30~16:30)', '오후 (12:30~16:30)', '야간 (18:30~22:00)'],
+    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18:30~21:30)'],
+    operatingHours: '09:00~21:30, 야간은 2월 13일까지 (정설 17~18:30)',
     officialWebcamUrl: 'https://www.alpensia.com/guide/web-cam.do',
   ),
   SkiResort(
@@ -328,7 +339,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: 'B', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '885m', slopeDegree: '13.0°'),
       DetailedSlope(name: 'C', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '375m', slopeDegree: '17.7°'),
     ],
-    availableTimeSlots: ['주간 (09~16:30)', '오후 (12:30~16:30)', '야간 (18~22:30)'],
+    availableTimeSlots: ['주간 (09~17)', '오후 (13~17)', '야간 (18:30~22)', '심야 (금·토 22~23)'],
+    operatingHours: '09:00~22:00, 금·토는 2월 6일까지 23:00 마감 (정설 17~18:30)',
     officialWebcamUrl: 'https://oakvalley.co.kr/ski/introduction/realtime',
   ),
   SkiResort(
@@ -348,7 +360,8 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '비너스', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '862m', slopeDegree: '16.7°'),
       DetailedSlope(name: '머큐리', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '949m', slopeDegree: '15.1°'),
     ],
-    availableTimeSlots: ['주간 (10:00~16:30)', '오후 (13:00~16:30)', '야간 (18:00~22:00)'],
+    availableTimeSlots: ['주간 (10~16:30)', '오후 (13~16:30)', '야간 (18~22)'],
+    operatingHours: '10:00~22:00 (정설 16:30~18시)',
     officialWebcamUrl: 'https://golf.edenvalley.co.kr/Board/view.asp?location=04',
   ),
 ];

@@ -317,7 +317,6 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
 
   Widget _buildInfoStrip(BuildContext context, SkiResort resort, ResortWeather? weather) {
     final pal = context.pal;
-    final slots = resort.availableTimeSlots.map((s) => s.split(' ').first).join(' · ');
     Widget kv(String k, String v) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -337,13 +336,30 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
     return _detailCard(
       context,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          kv('바람', weather != null ? '${weather.windSpeed.toStringAsFixed(1)}m/s' : '-'),
-          bar(),
-          kv('습도', weather != null ? '${weather.humidity}%' : '-'),
-          bar(),
-          Expanded(child: kv('운영', slots)),
+          Row(
+            children: [
+              kv('바람', weather != null ? '${weather.windSpeed.toStringAsFixed(1)}m/s' : '-'),
+              bar(),
+              kv('습도', weather != null ? '${weather.humidity}%' : '-'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('운영', style: TextStyle(fontSize: 13, height: 1.4, color: pal.sub)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  resort.operatingHours,
+                  style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w700, color: pal.text),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -485,42 +485,56 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   child: Icon(Icons.person, color: context.pal.acct),
                 ),
                 const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(post.authorName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                        if (post.isAnonymous) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                            decoration: BoxDecoration(
-                              color: context.pal.acct.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(color: context.pal.acct.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.shield_rounded, size: 10, color: context.pal.acct),
-                                SizedBox(width: 2),
-                                Text('익명모드', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: context.pal.acct)),
-                              ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              post.authorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                             ),
                           ),
+                          RideCountText(
+                            uid: post.authorUid,
+                            prefix: ' · ',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.pal.acct),
+                          ),
                         ],
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        RideCountText(uid: post.authorUid, suffix: ' · '),
-                        Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: TextStyle(fontSize: 12, color: context.pal.sub)),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: TextStyle(fontSize: 12, color: context.pal.sub)),
+                          if (post.isAnonymous) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: context.pal.acct.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: context.pal.acct.withValues(alpha: 0.3)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.shield_rounded, size: 10, color: context.pal.acct),
+                                  const SizedBox(width: 2),
+                                  Text('익명모드', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: context.pal.acct)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 if (post.isAuthor)
                   const Chip(label: Text('내가 작성함', style: TextStyle(fontSize: 11)))
                 else if (post.isJoined)

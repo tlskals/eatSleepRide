@@ -286,6 +286,7 @@ class SkiResort {
   final double lng;
   final List<DetailedSlope> detailedSlopes;
   final List<String> availableTimeSlots;
+  final String operatingHours; // 26/27 시즌 공식 안내 기준 (2026-12-29 확인)
   final String officialWebcamUrl;
   final IconData icon;
   final Color themeColor;
@@ -299,10 +300,21 @@ class SkiResort {
     required this.lng,
     required this.detailedSlopes,
     this.availableTimeSlots = const ['주간 (09~17)', '오후 (13~17)', '야간 (18~22)'],
+    this.operatingHours = '',
     required this.officialWebcamUrl,
     this.icon = Icons.snowboarding_rounded,
     this.themeColor = const Color(0xFF2563EB),
   });
+
+  /// 모집글에서 고를 시간대. [keep]은 수정 중인 글의 시간대로, 운영시간이 바뀌었어도 저장할 때 멋대로 바뀌지 않게 남김
+  List<String> timeSlotsWith(String? keep) =>
+      [if (keep != null && keep.isNotEmpty && !availableTimeSlots.contains(keep)) keep, ...availableTimeSlots];
+
+  /// 스키장을 바꿨을 때 같은 시간대(주간·야간 등)를 찾음
+  String sameTimeSlot(String slot) => availableTimeSlots.firstWhere(
+        (s) => s.split(' ').first == slot.split(' ').first,
+        orElse: () => availableTimeSlots.first,
+      );
 
   List<SkiWebcam> get webcams => const [];
   List<String> get slopes => detailedSlopes.map((s) => s.displayName).toList();

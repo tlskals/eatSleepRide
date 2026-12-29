@@ -1060,12 +1060,10 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
   final TextEditingController _contentController = TextEditingController();
   final TextEditingController _customGoalController = TextEditingController();
 
-  static const List<String> _timeSlots = [
-    '주간 (09~17)',
-    '오후 (13~17)',
-    '야간 (18:30~23:00)',
-    '심야 (22:00~02:00)',
-  ];
+  List<String> get _timeSlots {
+    final post = widget.editing;
+    return _selectedResort.timeSlotsWith(post?.resortName == _selectedResort.name ? post?.timeSlot : null);
+  }
 
   static const List<String> _weekDays = ['월', '화', '수', '목', '금', '토', '일'];
 
@@ -1126,6 +1124,7 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
         );
       },
     );
+    _timeSlot = _selectedResort.availableTimeSlots.first;
     _syncDefaultsForMode();
     final post = widget.editing;
     if (post != null) _loadForEdit(post);
@@ -1479,7 +1478,11 @@ class _WriteNewbiePostScreenState extends State<WriteNewbiePostScreen> {
                     );
                   }).toList(),
                   onChanged: (val) {
-                    if (val != null) setState(() => _selectedResort = val);
+                    if (val == null) return;
+                    setState(() {
+                      _selectedResort = val;
+                      if (!_timeSlots.contains(_timeSlot)) _timeSlot = val.sameTimeSlot(_timeSlot);
+                    });
                   },
                 ),
               ),
