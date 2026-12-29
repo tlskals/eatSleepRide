@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_t/core/theme/app_theme.dart';
 import 'package:project_t/main.dart';
 import 'package:project_t/services/slope_live_service.dart';
 
@@ -55,6 +56,47 @@ void main() {
     expect(make('오픈 준비중 · 12/26 개장').preSeasonLabel, '12/26 개장');
     expect(make('오픈 준비중').preSeasonLabel, '오픈 준비중');
     expect(make('오픈 준비중 · 12/26 개장', open: true).isPreSeason, isFalse);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('에덴밸리: 공지 일정으로 계산한 정보임을 함께 보여준다 (다크: $dark)', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final eden = kSkiResorts.firstWhere((r) => r.id == 'edenvalley');
+      expect(eden.detailedSlopes.any((s) => s.name == '새턴'), isFalse); // 루지 트랙으로 바뀜
+      final live = ResortLiveSlopeData.fromJson('edenvalley', {
+        'status': 'ok',
+        'note': '공지 일정 기준 · 우라누스 1/1, 쥬피터 1/8 오픈 예정',
+        'slopes': [
+          {'name': '베이직', 'day': true, 'night': true},
+          {'name': '우라누스'},
+          {'name': '쥬피터'},
+        ],
+      });
+      expect(buildSlopeRows(eden, live).every((r) => r.slope != null), isTrue);
+      SlopeLiveService.instance.setSnapshotForTest(SlopeLiveSnapshot(updatedAt: DateTime.now(), resorts: {'edenvalley': live}));
+      await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        home: Scaffold(body: SingleChildScrollView(child: DetailedSlopeStatusWidget(resort: eden))),
+      ));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.text('리조트 공지 일정 기준'), findsOneWidget);
+      expect(find.textContaining('우라누스 1/1, 쥬피터 1/8 오픈 예정'), findsOneWidget);
+      expect(find.text('운영 중 1'), findsOneWidget);
+    });
+  }
+
+  test('에덴밸리 개장 전: 예전 앱도 읽는 개장일 문구를 유지한다', () {
+    final live = ResortLiveSlopeData.fromJson('edenvalley', {
+      'status': 'ok',
+      'note': '공지 일정 기준 · 오픈 준비중 · 12/30 개장',
+      'slopes': [
+        {'name': '베이직'},
+      ],
+    });
+    expect([live.isPreSeason, live.isBySchedule, live.preSeasonLabel, live.upcomingOpenings], [true, true, '12/30 개장', '']);
   });
 
   testWidgets('지산 상세 화면: 운영 중 3, 전체 8 / 375px 오버플로우 없음', (tester) async {

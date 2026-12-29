@@ -344,13 +344,12 @@ const List<SkiResort> kSkiResorts = [
       DetailedSlope(name: '베이직', section: '초급 구역', difficulty: SlopeDifficulty.beginner, length: '587m', slopeDegree: '6.8°'),
       DetailedSlope(name: '메인', section: '초급 구역', difficulty: SlopeDifficulty.beginner, length: '454m', slopeDegree: '5.7°'),
       DetailedSlope(name: '쥬피터', section: '중급 구역', difficulty: SlopeDifficulty.intermediate, length: '1,023m', slopeDegree: '9.6°'),
-      DetailedSlope(name: '새턴', section: '중급 구역', difficulty: SlopeDifficulty.intermediate, length: '851m', slopeDegree: '12.4°'),
       DetailedSlope(name: '우라누스', section: '중급 구역', difficulty: SlopeDifficulty.intermediate, length: '1,495m', slopeDegree: '9.1°'),
       DetailedSlope(name: '비너스', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '862m', slopeDegree: '16.7°'),
       DetailedSlope(name: '머큐리', section: '상급 구역', difficulty: SlopeDifficulty.expert, length: '949m', slopeDegree: '15.1°'),
     ],
-    availableTimeSlots: ['주간 (09:30~16:30)', '오후 (13:00~16:30)', '야간 (18:30~23:00)', '심야 (21:30~01:00)'],
-    officialWebcamUrl: 'https://www.edenvalley.co.kr/ski/slope.asp',
+    availableTimeSlots: ['주간 (10:00~16:30)', '오후 (13:00~16:30)', '야간 (18:00~22:00)'],
+    officialWebcamUrl: 'https://golf.edenvalley.co.kr/Board/view.asp?location=04',
   ),
 ];
 

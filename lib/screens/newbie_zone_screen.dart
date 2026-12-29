@@ -2650,9 +2650,18 @@ class NewbieApplicationsSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      post.isAnonymous ? '신청 라이더' : app.applicantName,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            post.isAnonymous ? '신청 라이더' : app.applicantName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        RideCountText(uid: app.applicantUid, prefix: ' · '),
+                      ],
                     ),
                     Text(
                       '${app.discipline} · ${app.ability}',

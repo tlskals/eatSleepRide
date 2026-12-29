@@ -26,6 +26,7 @@ assert.equal(r.groups.length, 2, "아무도 남지 않는 조합을 찾음");
 const at = (s) => dueRound(DEFAULT_EVENT, Date.parse(s));
 assert.equal(at("2026-12-30T21:00:03+09:00"), 0);
 assert.equal(at("2026-12-30T23:00:03+09:00"), 1);
+for (const h of ["20", "22"]) assert.equal(at(`2026-12-30T${h}:00:03+09:00`), -1);
 assert.equal(at("2026-12-31T21:00:03+09:00"), 2);
 assert.equal(at("2026-12-30T22:00:03+09:00"), -1);
 assert.equal(at("2026-12-29T21:00:03+09:00"), -1);

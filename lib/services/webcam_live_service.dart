@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 class LiveWebcamItem {
   final String id;
   final String name;
-  final String type; // 'hls' | 'hls_dynamic' | 'youtube' | 'vivaldi_wesp'
+  final String type; // 'hls' | 'hls_dynamic' | 'youtube' | 'vivaldi_wesp' | 'official_page'
   final String url;
   final String resolveUrl;
   final String videoId;
@@ -30,6 +30,9 @@ class LiveWebcamItem {
 
   bool get isHls => type == 'hls' || type == 'hls_dynamic';
   bool get isYouTube => type == 'youtube';
+
+  /// 스트림을 따로 열 수 없어 리조트 공식 웹캠 페이지를 앱 안에서 그대로 여는 카메라 ([channel]번째 화면만 크게)
+  bool get isOfficialPage => type == 'official_page' && url.isNotEmpty;
   bool get isVivaldiWesp => type == 'vivaldi_wesp' && channel > 0 && serial.isNotEmpty && wespText.isNotEmpty;
 
   factory LiveWebcamItem.fromJson(Map<String, dynamic> json) {
@@ -132,6 +135,17 @@ class ResortWebcamsData {
   }
 }
 
+const String _edenvalleyWebcamPage = 'https://golf.edenvalley.co.kr/Customer/webcam.asp';
+
+/// 공식 페이지로 여는 웹캠. 수집 JSON 에 넣으면 이 방식을 모르는 예전 앱에서 재생 오류가 나므로 앱에만 둠
+/// (JSON 에 같은 스키장의 카메라가 생기면 그쪽을 우선)
+const Map<String, List<LiveWebcamItem>> kOfficialPageCams = {
+  'edenvalley': [
+    LiveWebcamItem(id: 'ev_1', name: '베이스 (캠 1)', type: 'official_page', url: _edenvalleyWebcamPage, channel: 1),
+    LiveWebcamItem(id: 'ev_2', name: '슬로프 (캠 2)', type: 'official_page', url: _edenvalleyWebcamPage, channel: 2),
+  ],
+};
+
 /// 📡 전국 스키장 공식 웹캠 스냅샷
 class WebcamLiveSnapshot {
   final DateTime? updatedAt;
@@ -158,6 +172,10 @@ class WebcamLiveSnapshot {
         }
       });
     }
+
+    kOfficialPageCams.forEach((id, cams) {
+      if (map[id]?.hasCams != true) map[id] = ResortWebcamsData(resortId: id, status: 'ok', cams: cams);
+    });
 
     return WebcamLiveSnapshot(updatedAt: parsedTime, resorts: map);
   }
@@ -311,6 +329,33 @@ class WebcamLiveService {
     final match = RegExp(r'''https?://[^\s'"<>]+\.m3u8[^\s'"<>]*''').firstMatch(html);
     return match?.group(0);
   }
+
+  /// 공식 웹캠 페이지에서 [index]번째 카메라만 화면에 꽉 차게 보이도록 하는 스크립트
+  /// (페이지 구조가 바뀌어 못 찾으면 아무것도 하지 않아 원래 페이지가 그대로 보임)
+  static String buildOfficialPageFocusJs(int index) => '''
+(function () {
+  var wraps = document.querySelectorAll('.cam-iframe-wrap');
+  var wrap = wraps[${index - 1}];
+  if (!wrap || wrap.dataset.appFocused) return;
+  wrap.dataset.appFocused = '1';
+  if (!document.querySelector('meta[name=viewport]')) {
+    var m = document.createElement('meta');
+    m.name = 'viewport';
+    m.content = 'width=device-width,initial-scale=1';
+    document.head.appendChild(m);
+  }
+  wraps.forEach(function (w) {
+    if (w !== wrap) { var f = w.querySelector('iframe'); if (f) f.remove(); }
+  });
+  for (var p = wrap.parentElement; p && p !== document.body; p = p.parentElement) {
+    p.style.transform = 'none';
+    p.style.transition = 'none';
+  }
+  document.documentElement.style.overflow = 'hidden';
+  document.body.style.background = '#000';
+  wrap.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;padding:0;z-index:9999;background:#000';
+})();
+''';
 
   /// 🎬 비발디파크 공식 WESP SDK 인앱 WebView HTML 생성
   static String buildVivaldiWespHtml(LiveWebcamItem cam) {

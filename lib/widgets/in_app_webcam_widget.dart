@@ -44,6 +44,29 @@ WebViewController createYouTubeWebViewController(LiveWebcamItem cam, String url)
   return ctrl;
 }
 
+/// 🏔️ 리조트 공식 웹캠 페이지를 열고, 고른 카메라만 크게 보여줌 (다른 사이트로는 이동하지 않음)
+WebViewController createOfficialPageWebViewController(LiveWebcamItem cam) {
+  final page = Uri.parse(cam.url);
+  final ctrl = createWebcamWebViewController();
+  Future<void> focus() async {
+    try {
+      await ctrl.runJavaScript(WebcamLiveService.buildOfficialPageFocusJs(cam.channel));
+    } catch (e) {
+      debugPrint('📹 [InAppWebcam] official page focus skipped: $e');
+    }
+  }
+
+  unawaited(ctrl.setNavigationDelegate(NavigationDelegate(
+    onProgress: (_) => unawaited(focus()),
+    onPageFinished: (_) => unawaited(focus()),
+    onNavigationRequest: (req) => !req.isMainFrame || Uri.tryParse(req.url)?.host == page.host || req.url == 'about:blank'
+        ? NavigationDecision.navigate
+        : NavigationDecision.prevent,
+  )));
+  unawaited(ctrl.loadRequest(page));
+  return ctrl;
+}
+
 /// 🎞️ 네이티브 플레이어가 거부한 HLS를 hls.js WebView 플레이어로 재생할 컨트롤러 생성
 Future<WebViewController> createHlsWebFallbackController(String streamUrl) async {
   final hlsJs = await WebcamLiveService.loadBundledHlsJs();
@@ -81,6 +104,10 @@ class InAppWebcamSection extends StatefulWidget {
 class _InAppWebcamSectionState extends State<InAppWebcamSection> {
   static const int _autoPauseSeconds = 45;
   static const int _wespAutoPauseSeconds = 35; // 영상 방식 채널은 첫 화면까지 6~9초 걸림
+  static const int _pageAutoPauseSeconds = 90; // 페이지 안에서 재생을 한 번 더 누르고 첫 화면까지 15초쯤 걸림
+
+  int _pauseSecondsFor(LiveWebcamItem cam) =>
+      cam.isVivaldiWesp ? _wespAutoPauseSeconds : (cam.isOfficialPage ? _pageAutoPauseSeconds : _autoPauseSeconds);
 
   int _selectedCamIndex = 0;
 
@@ -208,6 +235,16 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
           _isPlaying = true;
         });
         _startAutoPauseTimer(seconds: _wespAutoPauseSeconds);
+        return;
+      }
+
+      if (cam.isOfficialPage) {
+        setState(() {
+          _webViewController = createOfficialPageWebViewController(cam);
+          _isLoading = false;
+          _isPlaying = true;
+        });
+        _startAutoPauseTimer(seconds: _pageAutoPauseSeconds);
         return;
       }
 
@@ -389,7 +426,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               ),
               const SizedBox(height: 6),
               Text(
-                '모바일 데이터 절약을 위해 탭 시 재생되며 ${activeCam.isVivaldiWesp ? _wespAutoPauseSeconds : _autoPauseSeconds}초 후 자동 일시정지됩니다.',
+                '모바일 데이터 절약을 위해 탭 시 재생되며 ${_pauseSecondsFor(activeCam)}초 후 자동 일시정지됩니다.',
                 style: TextStyle(fontSize: 11, color: context.pal.sub),
               ),
               // 구역별 카메라 목록 (슬로프 / 베이스·정상 / 진입로·주변)
@@ -568,7 +605,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               ] else ...[
                 Text(
                   '카메라를 누르면 위 플레이어에서 바로 재생돼요 · 데이터 절약을 위해 '
-                  '${activeCam?.isVivaldiWesp == true ? _wespAutoPauseSeconds : _autoPauseSeconds}초 후 자동 일시정지',
+                  '${activeCam == null ? _autoPauseSeconds : _pauseSecondsFor(activeCam)}초 후 자동 일시정지',
                   style: TextStyle(fontSize: 11, color: context.pal.sub),
                 ),
                 const SizedBox(height: 6),
@@ -1006,7 +1043,9 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                 Text(
                   cam.isVivaldiWesp
                       ? '비발디 공식 WESP 실시간 스트리밍'
-                      : (cam.isYouTube ? 'YouTube Live 인앱 재생' : '공식 HLS 실시간 스트리밍'),
+                      : (cam.isOfficialPage
+                          ? '화면이 뜨면 가운데 재생 버튼을 한 번 더 눌러주세요'
+                          : (cam.isYouTube ? 'YouTube Live 인앱 재생' : '공식 HLS 실시간 스트리밍')),
                   style: const TextStyle(color: Colors.white70, fontSize: 11),
                 ),
               ],
@@ -1061,11 +1100,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
     );
   }
 
-  /// 공식 실시간 웹캠 자체를 운영하지 않는 스키장 (공식 홈페이지·참고 자료 모두 0대 확인, 2026-12-17)
-  static const Set<String> _resortsWithoutOfficialCam = {'edenvalley'};
-
   Widget _buildOfficialLinkFallbackCard() {
-    final noOfficialCam = _resortsWithoutOfficialCam.contains(widget.resort.id);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -1100,16 +1135,12 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      noOfficialCam
-                          ? '${widget.resort.shortName}는 공식 웹캠이 없어요'
-                          : '${widget.resort.shortName} 공식 실시간 웹캠',
+                      '${widget.resort.shortName} 공식 실시간 웹캠',
                       style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      noOfficialCam
-                          ? '리조트가 실시간 웹캠을 운영하지 않아 공식 홈페이지 소식으로 안내해 드려요.'
-                          : '리조트 공식 웹캠 뷰어로 슬로프 현장 영상을 확인합니다.',
+                      '리조트 공식 웹캠 뷰어로 슬로프 현장 영상을 확인합니다.',
                       style: TextStyle(fontSize: 11.5, color: context.pal.sub),
                     ),
                   ],
@@ -1130,7 +1161,7 @@ class _InAppWebcamSectionState extends State<InAppWebcamSection> {
               onPressed: widget.onOpenOfficialPage,
               icon: const Icon(Icons.open_in_new_rounded, size: 16),
               label: Text(
-                noOfficialCam ? '${widget.resort.shortName} 공식 홈페이지 보기' : '${widget.resort.shortName} 공식 웹캠 바로가기',
+                '${widget.resort.shortName} 공식 웹캠 바로가기',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
               ),
             ),
@@ -1193,6 +1224,14 @@ class _WebcamFullScreenPlayerState extends State<WebcamFullScreenPlayer> {
         if (!mounted) return;
         setState(() {
           _webViewController = ctrl;
+          _isLoading = false;
+        });
+        return;
+      }
+
+      if (widget.cam.isOfficialPage) {
+        setState(() {
+          _webViewController = createOfficialPageWebViewController(widget.cam);
           _isLoading = false;
         });
         return;

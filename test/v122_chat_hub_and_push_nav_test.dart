@@ -67,13 +67,13 @@ void main() {
     );
     gRidePosts = [];
     gUnreadCountByPostId.clear();
-    gActiveChatPostId = null;
+    gOpenChatPostIds.clear();
   });
 
   tearDown(() {
     gRidePosts = [];
     gUnreadCountByPostId.clear();
-    gActiveChatPostId = null;
+    gOpenChatPostIds.clear();
   });
 
   group('1. 푸시 알림 페이로드 직렬화·파싱·라우팅 검증', () {

@@ -57,6 +57,7 @@ class _MainScreenState extends State<MainScreen> {
     // 🛡️ Apple Guideline 1.2: 앱 최초 실행 시 EULA 및 커뮤니티 클린 가이드라인 명시적 동의 모달
     // 🎯 푸시 알림 클릭 핸들러 등록 (앱 종료 상태 콜드스타트 대기 페이로드 즉시 처리 포함)
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.getActiveChatRoomId = () => gActiveChatPostId;
       NotificationService.instance.registerNotificationTapHandler(_handleNotificationTap);
       _checkFirstLaunchEulaConsent();
       _checkDailyAttendance();
@@ -171,6 +172,15 @@ class _MainScreenState extends State<MainScreen> {
 
     if (routeType == 'chat_room') {
       if (gActiveChatPostId == post.id) return;
+      // 🪪 이 계정이 참여자가 아니면 방을 열지 않음 (방금 수락된 경우 목록이 늦을 수 있어 서버에서 한 번 더 확인)
+      if (!_isRoomMember(post)) {
+        post = await AppFirebaseService.instance.getRidePostById(target.postId) ?? post;
+        if (!mounted) return;
+        if (!_isRoomMember(post)) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kNotMyRoomNotice)));
+          return;
+        }
+      }
       final chatPost = post;
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => ChatRoomScreen(post: chatPost)),
@@ -186,6 +196,9 @@ class _MainScreenState extends State<MainScreen> {
       });
     }
   }
+
+  bool _isRoomMember(RidePost p) =>
+      p.isMyPost || isMemberByAccount(participantUids: p.participantUids, participantNames: p.participantNames);
 
   Future<void> _checkFirstLaunchEulaConsent() async {
     try {

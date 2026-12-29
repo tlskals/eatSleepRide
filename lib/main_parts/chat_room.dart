@@ -97,7 +97,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 110),
                   child: Text(
-                    msg.sender,
+                    _senderName(msg),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: context.pal.sub),
@@ -136,11 +136,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     }
   }
 
+  /// 메시지에는 보낼 때의 이름이 남아 있으므로, 닉네임을 바꾼 사람은 참여자 목록의 현재 이름으로 표시
+  /// (익명방·매칭방은 별명 그대로, 나간 사람은 보낼 때 이름)
+  String _senderName(ChatMessage msg) {
+    final uid = msg.senderUid ?? '';
+    final post = widget.post;
+    if (uid.isEmpty || msg.isSystem || roomHidesIdentity(post)) return msg.sender;
+    final i = post.participantUids.indexOf(uid);
+    if (i != -1 && post.participantUids.length == post.participantNames.length) return post.participantNames[i];
+    return uid == post.authorUid && post.authorName.isNotEmpty ? post.authorName : msg.sender;
+  }
+
   Widget _buildSenderAvatar(ChatMessage msg, bool isBlocked) {
     final profile = isBlocked ? null : _profiles[msg.senderUid];
     return Semantics(
       button: true,
-      label: '${msg.sender} 프로필 보기',
+      label: '${_senderName(msg)} 프로필 보기',
       child: GestureDetector(
         key: const ValueKey('chat_sender_avatar'),
         behavior: HitTestBehavior.opaque,
@@ -163,27 +174,28 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final profile = _profiles[uid];
     showPublicProfileSheet(
       context,
-      name: msg.sender,
+      name: _senderName(msg),
       profile: profile,
       hidePhoto: roomHidesIdentity(widget.post),
-      onBlock: canModerate ? () => _confirmBlockAndLeave(msg.sender, uid) : null,
-      onReport: canModerate ? () => _reportSender(msg, profile) : null,
+      uid: widget.post.isOperatorRoom ? null : uid,
+      onBlock: canModerate ? () => _confirmBlockAndLeave(_senderName(msg), uid) : null,
+      onReport: canModerate ? () => _reportMember(_senderName(msg), uid, profile) : null,
     );
   }
 
-  void _reportSender(ChatMessage msg, PublicProfile? profile) {
+  void _reportMember(String name, String uid, PublicProfile? profile) {
     showReportContentDialog(
       context: context,
       targetType: '참가자',
-      targetAuthor: msg.sender,
-      targetUid: msg.senderUid,
+      targetAuthor: name,
+      targetUid: uid,
       targetId: widget.post.id,
       onReportSuccess: (catId, catName, details) {
         AppFirebaseService.instance.submitReport(
           reporterUid: gCurrentUser?.id ?? '',
           reporterNickname: gCurrentUser?.nickname ?? '익명',
-          targetUid: msg.senderUid,
-          targetNickname: msg.sender,
+          targetUid: uid,
+          targetNickname: name,
           targetType: 'profile',
           targetId: widget.post.id,
           category: catId,
@@ -212,7 +224,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onChatScroll);
-    gActiveChatPostId = widget.post.id;
+    gOpenChatPostIds.add(widget.post.id);
     gUnreadCountByPostId[widget.post.id] = 0;
     widget.post.unreadCount = 0;
     for (final p in gRidePosts) {
@@ -240,6 +252,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         setState(() {
           widget.post.participantNames = pNames;
           widget.post.participantUids = pUids;
+          widget.post.authorName = data['authorName'] as String? ?? widget.post.authorName;
           widget.post.currentMembers = membersCount;
           widget.post.hasMemberLeft = memberLeft;
         });
@@ -249,9 +262,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   void dispose() {
-    if (gActiveChatPostId == widget.post.id) {
-      gActiveChatPostId = null;
-    }
+    gOpenChatPostIds.remove(widget.post.id);
     _postDocSub?.cancel();
     _msgController.dispose();
     _scrollController.dispose();
@@ -316,17 +327,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     _msgController.clear();
   }
 
+  /// 참여자 목록에서 내 계정(UID) 자리에 있는 이름
+  String? _myListedName() {
+    final i = widget.post.participantUids.indexOf(gCurrentUser?.id ?? '');
+    return i != -1 && i < widget.post.participantNames.length ? widget.post.participantNames[i] : null;
+  }
+
   /// 대화방 내 내 표시 이름 (익명방이면 익명 배정명)
   String _myChatNickname() {
+    final listed = _myListedName();
     // 🎉 이벤트 매칭 방: 이벤트 닉네임(참여자 목록의 내 이름)으로 표시
-    if (widget.post.id.startsWith('event_match_')) {
-      final i = widget.post.participantUids.indexOf(gCurrentUser?.id ?? '');
-      if (i != -1 && i < widget.post.participantNames.length) return widget.post.participantNames[i];
-    }
+    if (widget.post.id.startsWith('event_match_') && listed != null) return listed;
     if (widget.post.isAnonymous) {
       if (widget.post.isAuthor) {
         return '익명의라이더 A (방장)';
       }
+      if (listed != null && listed.startsWith('익명의라이더')) return listed;
       return widget.post.participantNames.firstWhere(
         (name) => name != widget.post.authorName && name.startsWith('익명의라이더'),
         orElse: () => '익명의라이더 B',
@@ -465,14 +481,35 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   /// 메시지 로컬 반영 + Firestore 저장 + 상대방 푸시 + 스크롤
-  void _deliverMessage(ChatMessage newMsg, String myNickname) {
+  Future<void> _deliverMessage(ChatMessage newMsg, String myNickname) async {
     setState(() {
       widget.post.chatMessages.add(newMsg);
     });
+    _scrollToLatest();
 
-    // 🚀 Firestore 실시간 메시지 전송
+    // 🚀 Firestore 실시간 메시지 전송 — 저장된 메시지만 상대에게 알림 (저장이 안 됐는데 알림만 가는 일 방지)
     if (widget.post.id.isNotEmpty) {
-      AppFirebaseService.instance.sendChatMessage(widget.post.id, newMsg);
+      try {
+        await AppFirebaseService.instance.sendChatMessage(widget.post.id, newMsg);
+      } catch (_) {
+        widget.post.chatMessages.remove(newMsg);
+        if (!mounted) return;
+        setState(() {
+          // 쓴 글을 다시 보낼 수 있게 입력창에 돌려놓음 (그 사이 새로 쓴 글이 있으면 그대로 둠)
+          if (newMsg.text.isNotEmpty && _msgController.text.isEmpty) _msgController.text = newMsg.text;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: context.pal.danger,
+            content: Text(
+              isMemberByAccount(participantUids: widget.post.participantUids, participantNames: widget.post.participantNames)
+                  ? '메시지를 보내지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'
+                  : kNotMyRoomNotice,
+            ),
+          ),
+        );
+        return;
+      }
     }
 
     // 🔔 대화방 참가자들에게 푸시 알림 전송 (발신자 본인 기기 제외, 상대방 기기들만 수신)
@@ -504,8 +541,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         postId: widget.post.id,
       );
     }
-
-    _scrollToLatest();
   }
 
   bool _isMessageFromBlockedUser(ChatMessage msg) {
@@ -513,7 +548,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final user = gCurrentUser;
     if (user == null) return false;
     if (msg.senderUid != null && msg.senderUid == user.id) return false;
-    if (msg.realSenderName != null && msg.realSenderName == user.nickname) return false;
+    if ((msg.senderUid ?? '').isEmpty && msg.realSenderName != null && msg.realSenderName == user.nickname) return false;
     if (msg.senderUid != null && msg.senderUid!.isNotEmpty) {
       if (user.isUserBlocked(msg.senderUid!, uid: msg.senderUid)) return true;
     }
@@ -526,6 +561,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     return false;
   }
 
+  /// 종료된 방에서 바로 차단·신고할 상대가 있는지 (운영자 방, 탈퇴한 사람만 남은 방은 제외)
+  bool get _hasOthersToModerate =>
+      !widget.post.isOperatorRoom &&
+      {...widget.post.participantUids, widget.post.authorUid ?? ''}.any((u) => u.isNotEmpty && u != gCurrentUser?.id);
+
   void _showBlockParticipantModal() {
     final myUid = gCurrentUser?.id ?? '';
     final String myAssignedName;
@@ -533,7 +573,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       if (widget.post.isAuthor) {
         myAssignedName = '익명의라이더 A';
       } else {
-        myAssignedName = widget.post.participantNames.firstWhere(
+        myAssignedName = _myListedName() ?? widget.post.participantNames.firstWhere(
           (name) => name != widget.post.authorName && (name.startsWith('익명의라이더') || name.startsWith('익명의 라이더')),
           orElse: () => '',
         );
@@ -542,13 +582,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       myAssignedName = gCurrentUser?.nickname ?? '';
     }
     final myRealName = gCurrentUser?.nickname ?? '';
+    // 🪪 나인지는 계정(UID)으로 판별, UID가 없는 옛 데이터만 이름으로 판별
+    bool isMe(String name, String uid) =>
+        uid.isNotEmpty ? uid == myUid : const ['나', '나 (방장)'].contains(name) || name == myAssignedName || name == myRealName;
 
     final otherParticipants = <Map<String, String>>[];
     if (!widget.post.isAuthor &&
         widget.post.authorName.isNotEmpty &&
-        widget.post.authorName != myAssignedName &&
-        widget.post.authorName != myRealName &&
-        (widget.post.authorUid == null || widget.post.authorUid != myUid)) {
+        // 탈퇴한 방장은 차단할 계정이 없음
+        !((widget.post.authorUid ?? '').isEmpty && widget.post.isClosed) &&
+        !isMe(widget.post.authorName, widget.post.authorUid ?? '')) {
       otherParticipants.add({
         'name': widget.post.authorName,
         'uid': widget.post.authorUid ?? '',
@@ -559,11 +602,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       final p = widget.post.participantNames[i];
       final pUid = (i < widget.post.participantUids.length) ? widget.post.participantUids[i] : '';
       if (p.isNotEmpty &&
-          p != myAssignedName &&
-          p != myRealName &&
-          p != '나' &&
-          p != '나 (방장)' &&
-          (pUid.isEmpty || pUid != myUid) &&
+          !isMe(p, pUid) &&
           !otherParticipants.any((item) => item['name'] == p && item['uid'] == pUid)) {
         otherParticipants.add({
           'name': p,
@@ -631,7 +670,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                         ),
                         title: Row(
                           children: [
-                            Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                            ),
                             if (isBlocked) ...[
                               const SizedBox(width: 6),
                               Container(
@@ -646,40 +692,62 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             ],
                           ],
                         ),
-                        trailing: ElevatedButton(
-                          onPressed: () {
-                            final blockTarget = targetUid.isNotEmpty ? targetUid : name;
-                            if (!isBlocked) {
-                              // 🚫 차단은 확인 후 차단 + 대화방 퇴장
-                              Navigator.pop(context);
-                              _confirmBlockAndLeave(name, blockTarget);
-                              return;
-                            }
-                            setState(() {
-                              if (isBlocked) {
-                                gCurrentUser?.unblockUser(blockTarget);
-                              } else {
-                                gCurrentUser?.blockUser(blockTarget);
-                              }
-                              if (gCurrentUser != null) {
-                                AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
-                              }
-                            });
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                backgroundColor: isBlocked ? context.pal.text : context.pal.danger,
-                                content: Text(isBlocked ? '\'$name\' 님 차단을 해제했습니다.' : '\'$name\' 님을 차단했습니다.'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // 신고는 계정을 알 수 있는 상대만 (UID가 없으면 제재할 대상이 없음)
+                            if (targetUid.isNotEmpty)
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _reportMember(name, targetUid, _profiles[targetUid]);
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: context.pal.sub,
+                                  minimumSize: const Size(48, 40),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                                ),
+                                child: const Text('신고'),
                               ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isBlocked ? context.pal.card2 : context.pal.dangerSoft,
-                            foregroundColor: isBlocked ? context.pal.text : context.pal.danger,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                          child: Text(isBlocked ? '차단 해제' : '차단하기', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ElevatedButton(
+                              onPressed: () {
+                                final blockTarget = targetUid.isNotEmpty ? targetUid : name;
+                                if (!isBlocked) {
+                                  // 🚫 차단은 확인 후 차단 + 대화방 퇴장
+                                  Navigator.pop(context);
+                                  _confirmBlockAndLeave(name, blockTarget);
+                                  return;
+                                }
+                                setState(() {
+                                  if (isBlocked) {
+                                    gCurrentUser?.unblockUser(blockTarget);
+                                  } else {
+                                    gCurrentUser?.blockUser(blockTarget);
+                                  }
+                                  if (gCurrentUser != null) {
+                                    AppFirebaseService.instance.saveUserProfile(gCurrentUser!);
+                                  }
+                                });
+                                Navigator.pop(context);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: isBlocked ? context.pal.text : context.pal.danger,
+                                    content: Text(isBlocked ? '\'$name\' 님 차단을 해제했습니다.' : '\'$name\' 님을 차단했습니다.'),
+                                  ),
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                minimumSize: const Size(56, 40),
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                backgroundColor: isBlocked ? context.pal.card2 : context.pal.dangerSoft,
+                                foregroundColor: isBlocked ? context.pal.text : context.pal.danger,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              child: Text(isBlocked ? '차단 해제' : '차단', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
                         ),
                       );
                     },
@@ -764,9 +832,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _executeLeave({String? blockedName}) {
-    final myNickname = gCurrentUser?.nickname ?? '익명의 라이더';
+    // 익명방에서는 익명 배정명으로 퇴장 안내 (실제 닉네임이 드러나지 않게)
+    final myNickname = _myListedName() ?? _myChatNickname();
+    final myIndex = widget.post.participantUids.indexOf(gCurrentUser?.id ?? '');
     setState(() {
-      widget.post.participantNames.remove(myNickname);
+      if (myIndex != -1) {
+        widget.post.participantUids.removeAt(myIndex);
+        if (myIndex < widget.post.participantNames.length) widget.post.participantNames.removeAt(myIndex);
+      } else {
+        widget.post.participantNames.remove(myNickname);
+      }
       widget.post.currentMembers = (widget.post.currentMembers - 1).clamp(1, 4);
       widget.post.isJoined = false;
 
@@ -1006,6 +1081,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           style: TextStyle(fontSize: 11.5, color: context.pal.text, fontWeight: FontWeight.w500),
                         ),
                       ),
+                      if (_hasOthersToModerate)
+                        TextButton(
+                          key: const ValueKey('ended_room_moderate'),
+                          onPressed: _showBlockParticipantModal,
+                          style: TextButton.styleFrom(
+                            foregroundColor: context.pal.danger,
+                            padding: const EdgeInsets.only(left: 12),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                          child: const Text('차단·신고'),
+                        ),
                     ],
                   ),
                 )
@@ -1114,7 +1202,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               Expanded(
                 // 아래쪽 기준 목록: 입장하면 바로 최신 메시지가 보이고, 사진이 늦게 떠도 맨 아래가 유지됨
                 // (메시지가 적을 때는 shrinkWrap + topCenter로 위에서부터 채움)
-                child: Stack(
+                // 엔터가 줄바꿈이라, 키보드는 대화 부분을 누르면 내려감
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                  child: Stack(
                   fit: StackFit.expand,
                   children: [
                 Align(
@@ -1233,7 +1325,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Text(
-                                          msg.sender,
+                                          _senderName(msg),
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.bold,
@@ -1267,13 +1359,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                       ],
                                     )
                                   else
-                                    Text(
-                                      msg.sender,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: context.pal.sub,
-                                      ),
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            _senderName(msg),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: context.pal.sub,
+                                            ),
+                                          ),
+                                        ),
+                                        if (!widget.post.isOperatorRoom) RideCountText(uid: msg.senderUid, prefix: ' · '),
+                                      ],
                                     ),
                                   const SizedBox(height: 4),
                                 ],
@@ -1298,6 +1399,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                         child: _buildNewMessageBanner(unseenMessage),
                       ),
                   ],
+                ),
                 ),
               ),
           _livePost.isRoomEnded
@@ -1352,6 +1454,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             ),
                           ),
                         Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         IconButton(
                           key: const ValueKey('chat_attach_media_btn'),
@@ -1365,8 +1468,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                         Expanded(
                           child: TextField(
                             controller: _msgController,
-                            onSubmitted: (_) => _sendMessage(),
+                            // 길게 쓰면 5줄까지 늘어나고, 그다음부터는 칸 안에서 스크롤. 엔터는 줄바꿈, 전송은 버튼으로
+                            minLines: 1,
+                            maxLines: 5,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
                             decoration: InputDecoration(
+                              hintMaxLines: 1,
                               hintText: widget.post.isOperatorRoom ? '메시지를 입력하세요' : '메시지를 입력하세요 (예: 검정 자켓/흰 헬멧입니다)',
                               hintStyle: TextStyle(fontSize: 14, color: context.pal.sub),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

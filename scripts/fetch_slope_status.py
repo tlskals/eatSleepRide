@@ -836,6 +836,75 @@ def parse_muju() -> dict:
     return build_resort_payload(url, slopes, day_hours=day_hours, night_hours=night_hours)
 
 
+# ---------------------------------------------------------------------------
+# 13. 에덴밸리 (edenvalley) — 실시간 현황판이 없어 직영 스키학교의 '슬로프 운영시간' 공지 일정으로 계산
+#     (예: "12월 30일(수) 오전 10시에 베이직 슬로프와 눈썰매장이 먼저 열려요. 우라누스 슬로프는 1월 1일(금), …")
+#     note 가 '공지 일정 기준'으로 시작하면 앱이 실시간이 아님을 함께 표시
+# ---------------------------------------------------------------------------
+EDEN_SLOPES = {"베이직": "베이직", "우라누스": "우라누스", "주피터": "쥬피터", "쥬피터": "쥬피터", "메인": "메인", "머큐리": "머큐리", "비너스": "비너스"}
+
+
+def eden_schedule(text: str, now: datetime.datetime) -> dict[str, datetime.date | bool]:
+    """공지 문장 → {슬로프: 오픈일 | True(운영 중) | False(닫힘)}. 알 수 없는 문장은 건너뜀"""
+    season_year = now.year if now.month >= 8 else now.year - 1
+    out: dict[str, datetime.date | bool] = {}
+    for clause in re.split(r"[,.!\n]|이고", text):
+        names = [app for word, app in EDEN_SLOPES.items() if word in clause]
+        if not names:
+            continue
+        m = re.search(r"(\d{1,2})월\s*(\d{1,2})일", clause)
+        state: datetime.date | bool
+        if re.search(r"중단|휴장|폐쇄|닫|미운영|운휴|마감|종료", clause):
+            state = False
+        elif m:
+            month, day = int(m.group(1)), int(m.group(2))
+            state = datetime.date(season_year if month >= 8 else season_year + 1, month, day)
+        elif re.search(r"운영 ?중|오픈했|열었|열려 ?있", clause):
+            state = True
+        else:
+            continue
+        for name in names:
+            out[name] = state
+    return out
+
+
+def eden_payload(html: str, now: datetime.datetime) -> dict:
+    url = "https://edenvalley-skischool.pages.dev/"
+    m = re.search(r'class="hours-bn-head".*?<p>(.*?)</p>', html, re.S)
+    if not m or 4 <= now.month <= 10:
+        raise RuntimeError("Eden Valley slope schedule not found")
+    schedule = eden_schedule(strip_tags(m.group(1)), now)
+    if not schedule:
+        raise RuntimeError("Eden Valley slope schedule not readable")
+
+    def hours(label: str) -> str:
+        h = re.search(rf"<span>{label}</span>\s*<b>\s*(\d{{1,2}}:\d{{2}})\s*[–~-]\s*(\d{{1,2}}:\d{{2}})", html)
+        return f"{h.group(1)}~{h.group(2)}" if h else ""
+
+    day_hours, night_hours = hours("주간"), hours("야간")
+    # 개장일에는 주간 시작 시각부터 열린 것으로 봄
+    start = datetime.time(*map(int, (day_hours.split("~")[0] or "09:00").split(":")))
+
+    def opened(state: datetime.date | bool) -> bool:
+        if isinstance(state, bool):
+            return state
+        return now >= datetime.datetime.combine(state, start, tzinfo=KST)
+
+    slopes = [{"name": n, "day": opened(s), "night": opened(s) and bool(night_hours)} for n, s in schedule.items()]
+    coming = [(s, n) for n, s in schedule.items() if not isinstance(s, bool) and not opened(s)]
+    note = "공지 일정 기준"
+    if coming and not any(s["day"] for s in slopes):
+        first = min(coming)[0]
+        note += f" · 오픈 준비중 · {first.month}/{first.day} 개장"
+    elif coming:
+        note += " · " + ", ".join(f"{n} {d.month}/{d.day}" for d, n in sorted(coming)) + " 오픈 예정"
+    return build_resort_payload(url, slopes, day_hours=day_hours, night_hours=night_hours, note=note)
+
+
+def parse_edenvalley() -> dict:
+    return eden_payload(fetch_text("https://edenvalley-skischool.pages.dev/"), datetime.datetime.now(KST))
+
+
 PARSERS = {
     "gonjiam": parse_gonjiam,
     "vivaldi": parse_vivaldi,
@@ -849,6 +918,7 @@ PARSERS = {
     "muju": parse_muju,
     "alpensia": parse_alpensia,
     "oakvalley": parse_oakvalley,
+    "edenvalley": parse_edenvalley,
 }
 
 

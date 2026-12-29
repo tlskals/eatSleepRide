@@ -4,8 +4,10 @@ import 'package:firebase_core_platform_interface/firebase_core_platform_interfac
 import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_t/core/theme/app_theme.dart';
 import 'package:project_t/main.dart';
 import 'package:project_t/screens/newbie_zone_screen.dart';
+import 'package:project_t/services/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeFirebase extends MockFirebaseApp {
@@ -137,7 +139,11 @@ void main() {
   });
 
   test('공개 프로필: 비공개면 라이딩 정보가 저장 값에 아예 없다', () {
-    final u = gCurrentUser!..photoUrl = 'https://firebasestorage.googleapis.com/a.jpg';
+    expect(UserProfile.fromJson({'id': 'x'}).profilePublic, isFalse); // 직접 켜기 전에는 비공개
+    expect(PublicProfile.of(gCurrentUser!).toMap(), {'isPublic': false});
+    final u = gCurrentUser!
+      ..profilePublic = true
+      ..photoUrl = 'https://firebasestorage.googleapis.com/a.jpg';
     expect(PublicProfile.of(u).toMap().keys, containsAll(['homeResort', 'level', 'ageGroup', 'preferredDiscipline']));
     u.profilePublic = false;
     expect(PublicProfile.of(u).toMap(), {'isPublic': false, 'photoUrl': u.photoUrl});
@@ -200,7 +206,7 @@ void main() {
       targetDate: _day(1),
       currentMembers: 2,
       messages: [m('5만원까지 주셔도', 51), m('저 밤에 거의 안자서', 51), m('편하실때', 53)],
-    );
+    )..participantNames = ['파이팅해야지'];
     await tester.pumpWidget(MaterialApp(home: ChatRoomScreen(post: post)));
     await tester.pump();
     expect(find.byKey(const ValueKey('chat_sender_avatar')), findsNWidgets(2));
@@ -215,13 +221,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('대화방: 닉네임을 바꾸면 예전 메시지도 현재 이름, 나간 사람은 그때 이름, 매칭방은 별명 그대로', (tester) async {
+    Future<void> open(String purpose) async {
+      final post = _post(id: '', authorUid: 'u_me', targetDate: _day(1), messages: [
+        ChatMessage(sender: '한결', senderUid: 'u_other', text: 'ㅋㅋ', time: DateTime(2026, 12, 28, 23, 1)),
+        ChatMessage(sender: '나간이', senderUid: 'u_gone', text: '안녕', time: DateTime(2026, 12, 28, 23, 2)),
+      ])
+        ..participantUids = ['u_me', 'u_other']
+        ..participantNames = ['나', '나도타자']
+        ..purpose = purpose;
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: ChatRoomScreen(post: post)));
+      await tester.pump();
+    }
+
+    await open('같이타요');
+    expect([find.text('나도타자').evaluate().length, find.text('한결').evaluate().length], [1, 0]);
+    expect(find.text('나간이'), findsOneWidget);
+    await open('이벤트 랜덤 2인 매칭');
+    expect(find.text('한결'), findsOneWidget);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('대화 입력창: 5줄까지 늘어나고 엔터는 줄바꿈 (다크: $dark)', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        home: ChatRoomScreen(post: _post(id: '', targetDate: _day(1))),
+      ));
+      await tester.pump();
+      final field = find.byType(TextField);
+      double h() => tester.getSize(field).height;
+      final one = h();
+      await tester.enterText(field, '가나다\n라마바\n사아자');
+      await tester.pump();
+      final three = h();
+      expect(three, greaterThan(one + 30));
+      await tester.enterText(field, List.filled(5, '줄').join('\n'));
+      await tester.pump();
+      final five = h();
+      await tester.enterText(field, List.filled(20, '줄').join('\n'));
+      await tester.pump();
+      expect(h(), five);
+      await tester.testTextInput.receiveAction(TextInputAction.newline);
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, isNotEmpty); // 보내지 않음
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  test('보고 있는 대화방의 메시지·참가 알림만 띄우지 않는다', () {
+    bool quiet(String type, String post, String? open) =>
+        NotificationService.isForOpenRoom(type: type, postId: post, openRoomId: open);
+    expect(quiet('chat_message', 'a', 'a'), isTrue);
+    expect(quiet('chat_message', 'b', 'a'), isFalse);
+    expect(quiet('chat_message', 'a', null), isFalse);
+    expect(quiet('chat_message', '', ''), isFalse);
+    expect(quiet('newbie_application', 'a', 'a'), isFalse);
+    // 다른 방이 겹쳐 열렸다 닫히면 원래 방으로 돌아옴
+    gOpenChatPostIds.addAll(['a', 'b']);
+    expect(gActiveChatPostId, 'b');
+    gOpenChatPostIds.remove('b');
+    expect(gActiveChatPostId, 'a');
+    gOpenChatPostIds.clear();
+  });
+
   testWidgets('프로필 창: 공개는 네 가지 정보, 비공개는 안내만', (tester) async {
     late BuildContext ctx;
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(builder: (c) {
       ctx = c;
       return const SizedBox();
     }))));
-    showPublicProfileSheet(ctx, name: '콩이', profile: PublicProfile.of(gCurrentUser!), hidePhoto: true);
+    showPublicProfileSheet(ctx, name: '콩이', profile: PublicProfile.of(gCurrentUser!..profilePublic = true), hidePhoto: true);
     await tester.pumpAndSettle();
     for (final t in ['홈 스키장', '주 종목', '라이딩 레벨', '연령대', '스노보드']) {
       expect(find.text(t), findsOneWidget);

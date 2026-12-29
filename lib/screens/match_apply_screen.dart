@@ -8,7 +8,7 @@ import '../services/notification_service.dart';
 import 'event_profile_screen.dart';
 
 // 🎉 신청형 이벤트 매칭 (신청을 모아 정해진 시각에 서버가 한 번에 매칭)
-//  - 신청은 한 번, 고른 날마다 전날 밤 9시에 매칭하고 11시에 재매칭
+//  - 신청은 한 번, 고른 날마다 전날 밤에 매칭하고 2시간 뒤 재매칭 (상시 매칭 8시·10시, 새해 이벤트 9시·11시)
 //  - 매칭은 functions/match_apply.js 가 처리. 앱은 신청서 작성·취소와 결과 표시만 담당
 //  - 일정은 Firestore app_config/match_apply (없으면 아래 기본값, 서버 기본값과 같아야 함)
 //
@@ -33,6 +33,9 @@ String dayLabel(String day) {
   final d = DateTime.parse(day);
   return '${d.month}월 ${d.day}일 (${_kWeekdays[d.weekday - 1]})';
 }
+
+/// 상시 매칭 시각 (한국 시각). 서버 functions/match_apply.js 의 dailyEvent 와 같아야 함
+const List<int> kDailyMatchHours = [20, 22];
 
 class MatchApplyEvent {
   final String id;
@@ -63,7 +66,7 @@ class MatchApplyEvent {
       days: days,
       rounds: [
         for (final d in days)
-          for (final hour in const [21, 23])
+          for (final hour in kDailyMatchHours)
             DateTime.parse('${d}T00:00:00+09:00').add(Duration(hours: hour - 24)),
       ],
     );
@@ -95,6 +98,14 @@ class MatchApplyEvent {
     final a = DateTime.parse(days.first);
     final b = DateTime.parse(days.last);
     return '${a.month}/${a.day} ~ ${b.month}/${b.day}';
+  }
+
+  /// 안내 문구용 첫 매칭 · 마지막 매칭 시각 ('8시' · '10시')
+  String get firstTime => _hourOf(rounds.first);
+  String get lastTime => _hourOf(rounds.last);
+  static String _hourOf(DateTime r) {
+    final h = r.toUtc().add(const Duration(hours: 9)).hour;
+    return '${h > 12 ? h - 12 : h}시';
   }
 
   static String roundLabel(DateTime r) {
@@ -890,7 +901,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
 
   /// 남은 사람에게 보낼 안내 (둘이 만난 방이고 재매칭이 남았으면 자동으로 다시 찾음)
   String _leftBody(String day) => _c.event!.nextRoundFor(day, _c.now()) != null
-      ? '혼자 남았다면 밤 11시에 새 메이트를 자동으로 찾아드려요.'
+      ? '혼자 남았다면 밤 ${_c.event!.lastTime}에 새 메이트를 자동으로 찾아드려요.'
       : '대화방과 모집글에서 같이 탈 사람을 찾아보세요.';
 
   Future<void> _cannotGo(String day, MatchDayResult r) async {
@@ -906,7 +917,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
   Future<void> _findAnother(String day, MatchDayResult r) async {
     if (!await _confirm(
       '다른 사람을 찾을까요?',
-      '지금 대화방에서 나가고 밤 11시에 새 메이트를 찾아드려요. 짝을 못 찾을 수도 있고, 지금 메이트와는 이날 다시 매칭되지 않아요.',
+      '지금 대화방에서 나가고 밤 ${_c.event!.lastTime}에 새 메이트를 찾아드려요. 짝을 못 찾을 수도 있고, 지금 메이트와는 이날 다시 매칭되지 않아요.',
       '다른 사람 찾기',
     )) {
       return;
@@ -915,11 +926,11 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
     final m = _c.mine;
     if (m == null) return _snack('신청이 남아 있지 않아요. 다시 신청해 주세요.');
     final ok = await _run(() async {
-      // 재매칭 표시를 먼저 남겨야 방에서 나간 뒤에도 밤 11시에 포함됨
+      // 재매칭 표시를 먼저 남겨야 방에서 나간 뒤에도 마지막 매칭에 포함됨
       await _c.submit(m.copyWith(rematch: {...m.rematch, day}.toList()));
       await _leaveRoom(day, r, title: '${dayLabel(day)} 메이트가 바뀌게 됐어요', body: _leftBody(day));
     });
-    if (ok && mounted) _snack('밤 11시에 새 메이트를 찾아볼게요.');
+    if (ok && mounted) _snack('밤 ${_c.event!.lastTime}에 새 메이트를 찾아볼게요.');
   }
 
   @override
@@ -1052,7 +1063,7 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
           ),
           const SizedBox(height: 6),
           Text(
-            '고른 날마다 전날 밤 9시에 매칭하고, 못 찾으면 밤 11시에 한 번 더 찾아요.',
+            '고른 날마다 전날 밤 ${event.firstTime}에 매칭하고, 못 찾으면 밤 ${event.lastTime}에 한 번 더 찾아요.',
             style: TextStyle(fontSize: 13.5, height: 1.5, color: pal.sub),
           ),
           _guideLink(event),
@@ -1139,12 +1150,12 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
     } else if (room == MatchRoomState.mateLeft) {
       state = '메이트가 못 오게 됐어요';
       detail = next != null && applied
-          ? '밤 11시에 새 메이트를 자동으로 찾아드려요.'
+          ? '밤 ${event.lastTime}에 새 메이트를 자동으로 찾아드려요.'
           : '같은 스키장 모집글에서 같이 탈 사람을 찾아보세요.';
       if (next != null && applied) actions.add(act('이날 빼기', () => _cannotGo(day, r!)));
     } else if (searching && next != null) {
       state = '새 메이트를 찾는 중';
-      detail = '밤 11시에 결과를 알려드려요.';
+      detail = '밤 ${event.lastTime}에 결과를 알려드려요.';
       actions.add(act('이날 빼기', () => _removeDay(day)));
     } else if (room == MatchRoomState.iLeft) {
       state = '취소했어요';
@@ -1252,15 +1263,15 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
           ),
           OutlinedButton(
             onPressed: () => show(rounds.first.add(five), {first: hit}),
-            child: const Text('9시 매칭됨'),
+            child: Text('${event.firstTime} 매칭됨'),
           ),
           OutlinedButton(
             onPressed: () => show(rounds.first.add(five), {first: const MatchDayResult(matched: false)}),
-            child: const Text('9시 못 찾음'),
+            child: Text('${event.firstTime} 못 찾음'),
           ),
           OutlinedButton(
             onPressed: () => show(rounds.last.add(five), {first: const MatchDayResult(matched: false)}),
-            child: const Text('11시도 못 찾음'),
+            child: Text('${event.lastTime}도 못 찾음'),
           ),
           OutlinedButton(
             onPressed: () => show(rounds.last.add(const Duration(hours: 12)), {first: hit}),
@@ -1333,8 +1344,8 @@ class _MatchApplyScreenState extends State<MatchApplyScreen> with AutomaticKeepA
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          step('전날 밤 9시', '메이트를 찾아 대화방을 열어드려요'),
-          step('전날 밤 11시', '못 찾았거나 바꾸고 싶으면 한 번 더 찾아요'),
+          step('전날 밤 ${event.firstTime}', '메이트를 찾아 대화방을 열어드려요'),
+          step('전날 밤 ${event.lastTime}', '못 찾았거나 바꾸고 싶으면 한 번 더 찾아요'),
           step('타는 날', '슬로프에서 만나 같이 타요'),
           _guideLink(event),
         ],
@@ -1832,12 +1843,12 @@ class _GuideDialog extends StatelessWidget {
                         ? '내일부터 3일 뒤까지 고를 수 있어요. 날짜마다 따로 매칭하고, 신청 횟수 제한은 없어요.'
                         : '날짜마다 따로 매칭해서 날마다 다른 메이트를 만날 수 있어요. 같은 스키장, 같은 나이대끼리만 만나요.',
                   ),
-                  step('전날 밤 9시', '첫 매칭', '메이트를 찾으면 알림을 보내고 대화방을 열어드려요.'),
-                  step('전날 밤 11시', '마지막 매칭', '9시에 못 찾았으면 자동으로 한 번 더 찾아요. 9시를 놓쳤어도 11시 전에 신청하면 돼요.'),
+                  step('전날 밤 ${event.firstTime}', '첫 매칭', '메이트를 찾으면 알림을 보내고 대화방을 열어드려요.'),
+                  step('전날 밤 ${event.lastTime}', '마지막 매칭', '${event.firstTime}에 못 찾았으면 자동으로 한 번 더 찾아요. ${event.firstTime}를 놓쳤어도 ${event.lastTime} 전에 신청하면 돼요.'),
                   group('이럴 땐 이렇게'),
-                  how(Icons.sync_rounded, '다른 사람을 찾고 싶어요', "밤 11시 전에 '다른 사람 찾기'를 누르면 대화방에서 나가고 11시에 새로 찾아요. 짝을 못 찾을 수도 있고, 지금 메이트와는 그날 다시 매칭되지 않아요."),
+                  how(Icons.sync_rounded, '다른 사람을 찾고 싶어요', "밤 ${event.lastTime} 전에 '다른 사람 찾기'를 누르면 대화방에서 나가고 ${event.lastTime}에 새로 찾아요. 짝을 못 찾을 수도 있고, 지금 메이트와는 그날 다시 매칭되지 않아요."),
                   how(Icons.event_busy_rounded, '못 가게 됐어요', "'못 가게 됐어요'를 누르면 메이트에게 바로 알려드려요. 다른 날 신청은 그대로예요."),
-                  how(Icons.person_search_rounded, '메이트가 못 오거나 안 왔어요', '밤 11시 전에 혼자 남으면 새 메이트를 자동으로 찾아드려요. 그 뒤나 당일에는 모집글에서 바로 찾아보세요.'),
+                  how(Icons.person_search_rounded, '메이트가 못 오거나 안 왔어요', '밤 ${event.lastTime} 전에 혼자 남으면 새 메이트를 자동으로 찾아드려요. 그 뒤나 당일에는 모집글에서 바로 찾아보세요.'),
                   if (event.daily)
                     how(Icons.today_rounded, '오늘 바로 타고 싶어요', '매칭은 전날 밤에 진행돼요. 오늘 같이 탈 사람은 모집글에서 찾아보세요.')
                   else

@@ -2,9 +2,15 @@ const functions = require("firebase-functions/v1");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { isLatestTokenOwner } = require("./push_token");
+const rideCountsLib = require("./ride_counts");
+const sanctionKeepLib = require("./sanction_keep");
+const nicknameSyncLib = require("./nickname_sync");
 
 admin.initializeApp();
 const db = admin.firestore();
+const rideCounts = rideCountsLib.create({ db, FieldValue, Timestamp });
+const sanctionKeep = sanctionKeepLib.create({ db, Timestamp });
 
 /**
  * 🔔 실시간 알림(notifications) 문서 생성 시 수신 대상자에게 크로스플랫폼(iOS APNs + Android FCM) 푸시 발송
@@ -169,6 +175,8 @@ exports.sendPushOnNotification = functions
       for (const nick of targetParticipants) {
         if (!nick) continue;
         const userQuery = await db.collection("users").where("nickname", "==", nick).get();
+        // 닉네임이 겹치면 누구에게 온 알림인지 알 수 없으므로 보내지 않음
+        if (userQuery.size !== 1) continue;
         userQuery.forEach((doc) => {
           if (doc.id !== senderUid && !targetUids.includes(doc.id)) {
             targetUids.push(doc.id);
@@ -212,6 +220,12 @@ exports.sendPushOnNotification = functions
         }
         const fcmToken = userData?.fcmToken;
         if (fcmToken && typeof fcmToken === "string" && fcmToken.length > 10) {
+          // 📴 같은 기기에서 다른 계정으로 다시 로그인했으면 이전 계정으로는 보내지 않음
+          const sameDevice = await db.collection("users").where("fcmToken", "==", fcmToken).limit(10).get();
+          if (!isLatestTokenOwner(uid, sameDevice.docs)) {
+            logger.info(`[Push Skip] 다른 계정으로 바뀐 기기 제외: uid=${uid}`);
+            continue;
+          }
           tokens.push(fcmToken);
           tokenUidMap.set(fcmToken, uid);
         }
@@ -621,7 +635,8 @@ exports.onReportCreated = functions
  *  - 자유게시판 글(댓글 포함)·사진, 댓글(답글 구조 유지를 위해 '탈퇴한 라이더'의 삭제된 댓글로 비움), 좋아요
  *  - 설질 후기·사진, 실시간 설질 한줄평, 내가 보내거나 받은 알림
  *  - Firebase 인증 계정
- * 보존: 신고 기록(reports)은 운영·분쟁 대응 목적으로 남기되 신고자 닉네임은 지움
+ * 보존: 제재·신고를 받은 회원은 재가입 확인용 기록(sanction_keep)을 1년 보관
+ *       신고 기록(reports)은 운영·분쟁 대응 목적으로 남기되 신고자 닉네임은 지움
  */
 async function deleteInChunks(docs, onDoc) {
   for (let i = 0; i < docs.length; i += 400) {
@@ -640,6 +655,14 @@ function storagePathFromUrl(url) {
   }
 }
 
+/** 로그인 계정 정보. 이미 삭제된 계정이면 null */
+async function getAuthUser(uid) {
+  return admin.auth().getUser(uid).catch((e) => {
+    if (e.code === "auth/user-not-found") return null;
+    throw e;
+  });
+}
+
 async function deleteUserData(uid) {
   const bucket = admin.storage().bucket();
   const userSnap = await db.collection("users").doc(uid).get();
@@ -647,9 +670,18 @@ async function deleteUserData(uid) {
   const mediaPaths = new Set();
   const summary = {};
 
-  // 1) 내가 만든 모집글: 하위 대화·신청서까지 통째로 삭제 + 대화방 미디어 폴더 삭제
+  // 0) 제재·신고를 받은 회원만: 다시 가입했을 때 이어갈 최소 기록 (탈퇴로 제재를 피하지 못하게)
+  summary.sanctionKept = await sanctionKeep.saveOnWithdrawal(uid, userSnap.data(), await getAuthUser(uid));
+
+  // 1) 내가 만든 모집글: 함께 있던 사람이 있으면 이름을 지우고 24시간 뒤 삭제, 아니면 바로 통째로 삭제
   const myPosts = await db.collection("gatherings").where("authorUid", "==", uid).get();
+  summary.closedRooms = 0;
   for (const doc of myPosts.docs) {
+    if (await rideCounts.closeRoomForWithdrawal(uid, doc)) {
+      await bucket.deleteFiles({ prefix: `chat_media/${doc.id}/${uid}_` }).catch(() => {});
+      summary.closedRooms++;
+      continue;
+    }
     await db.recursiveDelete(doc.ref);
     await bucket.deleteFiles({ prefix: `chat_media/${doc.id}/` }).catch(() => {});
   }
@@ -764,12 +796,39 @@ async function deleteUserData(uid) {
 
   // 13) 프로필 문서(하위 컬렉션 포함) → 인증 계정
   await db.collection("public_profiles").doc(uid).delete();
+  await rideCounts.deleteRideRecords(uid);
   await db.recursiveDelete(db.collection("users").doc(uid));
   await admin.auth().deleteUser(uid).catch((e) => {
     if (e.code !== "auth/user-not-found") throw e;
   });
   return summary;
 }
+
+/** ⚖️ 새 회원 가입: 탈퇴 전에 받은 제재·신고가 있으면 이어감 */
+exports.onUserCreated = functions
+  .region("asia-northeast3")
+  .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com", failurePolicy: true })
+  .firestore.document("users/{uid}")
+  .onCreate(async (snap, context) => {
+    // 오래 실패한 이벤트는 재시도를 멈춤
+    if (Date.now() - Date.parse(context.timestamp) > 60 * 60 * 1000) return;
+    if (!(await snap.ref.get()).exists) return; // 그사이 다시 탈퇴함
+    const uid = context.params.uid;
+    const restored = await sanctionKeep.restoreOnSignup(uid, await getAuthUser(uid));
+    if (restored) logger.info(`[onUserCreated] ${uid} 탈퇴 전 제재·신고 이어감 (제재 ${restored.sanctionCount || 0}회)`);
+  });
+
+/** 🪪 닉네임이 바뀌면 참여 중인 대화방의 이름도 맞춤 */
+exports.onNicknameChanged = functions
+  .region("asia-northeast3")
+  .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com", failurePolicy: true })
+  .firestore.document("users/{uid}")
+  .onUpdate(async (change, context) => {
+    if (change.before.data().nickname === change.after.data().nickname) return;
+    if (Date.now() - Date.parse(context.timestamp) > 60 * 60 * 1000) return;
+    const done = await nicknameSyncLib.create({ db: admin.firestore() }).syncNickname(context.params.uid);
+    logger.info(`[onNicknameChanged] ${context.params.uid} 대화방 ${done.rooms}개, 신청서 ${done.applications}개`);
+  });
 
 exports.deleteAccount = onRequest(
   {
@@ -849,6 +908,7 @@ async function cleanupOldData() {
   const cutoff = Timestamp.fromMillis(Date.now() - CLEANUP_DAYS * 24 * 3600 * 1000);
   const bucket = admin.storage().bucket();
   const summary = { gatherings: 0, notifications: 0 };
+  summary.expiredSanctionKeep = await sanctionKeep.deleteExpired();
 
   for (;;) {
     const snap = await db.collection("gatherings").where("createdAt", "<", cutoff).limit(100).get();
@@ -909,6 +969,23 @@ if (process.env.FUNCTIONS_EMULATOR === "true") {
   });
 }
 
+/** 🤝 매일 03:30 전날까지 탄 방의 동행 횟수 집계 (기준은 ride_counts.js) — 04:30 방 정리보다 먼저 */
+exports.countRides = onSchedule(
+  {
+    schedule: "30 3 * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    timeoutSeconds: 540,
+    memory: "256MiB",
+    maxInstances: 1,
+  },
+  async () => {
+    const summary = await rideCounts.countFinishedRides();
+    logger.info("[countRides] 동행 횟수 집계 완료", summary);
+  }
+);
+
 /**
  * 🌙 매일 03:00 랜덤 매칭 대기열 일괄 정리 (모든 스키장 — 리조트 목록을 코드에 고정하지 않음)
  * 예전에는 앱이 3개 스키장만 지웠으나, 서버가 전체 대기열(riders)을 정리
@@ -955,7 +1032,7 @@ const matchApply = matchApplyLib.create({ db, FieldValue, Timestamp, logger });
 
 exports.runMatchApply = onSchedule(
   {
-    schedule: "0 21,23 * * *",
+    schedule: "0 20-23 * * *", // 상시 매칭 8시·10시, 새해 이벤트 9시·11시 (회차가 아니면 아무것도 하지 않음)
     timeZone: "Asia/Seoul",
     region: "asia-northeast3",
     serviceAccount: "239117471945-compute@developer.gserviceaccount.com",

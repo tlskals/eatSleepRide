@@ -3,7 +3,7 @@
  *  - 신청서: match_applications/{eventId}/users/{uid}
  *  - 설정: app_config/match_apply (없으면 아래 기본값 사용, 앱의 기본값과 같아야 함)
  *  - 결과: match_applications/{eventId}/users/{uid}/results/{날짜} (서버만 기록)
- *  - 전날 밤 9시에 매칭, 11시에 재매칭 (못 찾은 사람 · 상대가 취소해 혼자 남은 사람 · '다른 사람 찾기'를 누른 사람 · 늦게 신청한 사람)
+ *  - 전날 밤에 매칭, 2시간 뒤 재매칭. 새해 이벤트 9시·11시, 상시 매칭 8시·10시 (못 찾은 사람 · 상대가 취소해 혼자 남은 사람 · '다른 사람 찾기'를 누른 사람 · 늦게 신청한 사람)
  *  - 신청은 한 번, 고른 날마다 전날 밤 회차에 새로 매칭. 되도록 전에 만나지 않은 사람과 이어줌
  *  - 같은 나이대 · 같은 날 · 같은 스키장은 항상 지킴. 성별 조건은 서로 맞아야 하고,
  *    '못 찾으면 조건 상관없이'(flexible)를 켠 사람끼리만 조건을 풀거나 3~4명으로 묶음
@@ -312,7 +312,7 @@ function matchParties(applicants, { day, isBlocked = () => false, hasMet = () =>
 
 const DAILY_ID = "daily";
 
-/** 상시 매칭의 오늘 일정: 오늘 밤 9시·11시에 내일 탈 사람을 매칭 */
+/** 상시 매칭의 오늘 일정: 오늘 밤 8시·10시에 내일 탈 사람을 매칭 */
 function dailyEvent(nowMs) {
   const DAY = 24 * 3600 * 1000;
   const today = kstDay(nowMs);
@@ -322,7 +322,7 @@ function dailyEvent(nowMs) {
     daily: true,
     // 지난 3일(다시 만나는 사이 확인용) + 내일부터 3일 뒤까지
     days: [-2, -1, 0, 1, 2, 3].map((n) => kstDay(nowMs + n * DAY)),
-    rounds: [`${today}T21:00:00+09:00`, `${today}T23:00:00+09:00`],
+    rounds: [`${today}T20:00:00+09:00`, `${today}T22:00:00+09:00`],
   };
 }
 
@@ -338,6 +338,8 @@ function dueRound(event, nowMs) {
 const roundDay = (event, round) => event.days.find((d) => d > kstDay(toMillis(event.rounds[round])));
 
 const kstDay = (ms) => new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
+/** 안내 문구용 시각 (밤 8시 → '8시') */
+const hourKo = (r) => `${new Date(toMillis(r) + 9 * 3600 * 1000).getUTCHours() % 12 || 12}시`;
 const dayKo = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`;
 
 module.exports = { DEFAULT_EVENT, DAILY_ID, RESORTS, matchApplicants, matchParties, dailyAccepts, dailyEvent, prefAccepts, dueRound, roundDay, toMillis, kstDay, dayKo };
@@ -571,10 +573,10 @@ module.exports.create = ({ db, FieldValue, Timestamp, logger }) => {
         createdAt: FieldValue.serverTimestamp(),
       });
     };
-    await notify("retry", retry, `${dayKo(day)} 아직 짝을 찾는 중이에요`, "밤 11시에 한 번 더 찾아볼게요. 스키장을 더 고르면 매칭이 잘 돼요!");
+    await notify("retry", retry, `${dayKo(day)} 아직 짝을 찾는 중이에요`, `밤 ${hourKo(event.rounds[retryRound])}에 한 번 더 찾아볼게요. 스키장을 더 고르면 매칭이 잘 돼요!`);
     await notify("again", again, `${dayKo(day)} 짝을 찾지 못했어요`, event.daily
-      ? "다른 날 신청은 그대로예요. 그 전날 밤 9시에 다시 찾아볼게요!"
-      : "다음 날 신청은 그대로예요. 내일 밤 9시에 다시 찾아볼게요!");
+      ? `다른 날 신청은 그대로예요. 그 전날 밤 ${hourKo(event.rounds[0])}에 다시 찾아볼게요!`
+      : `다음 날 신청은 그대로예요. 내일 밤 ${hourKo(event.rounds[0])}에 다시 찾아볼게요!`);
     await notify("ended", ended, `${dayKo(day)} 짝을 찾지 못했어요`, "같은 스키장 모집글을 둘러보거나 직접 글을 올려보세요.");
     summary.unmatched = rest.length;
 

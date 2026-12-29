@@ -94,6 +94,59 @@ class ProfileAvatar extends StatelessWidget {
   }
 }
 
+/// 익명이어도 '동행 n회'를 보여줄지. 끄면 앱 전체에서 숨김 (내 활동의 횟수는 그대로)
+const bool kShowRideCount = true;
+
+/// 🤝 성사된 동행 횟수. 불러오기 전이거나 못 읽으면 아무것도 보이지 않음
+class RideCountText extends StatefulWidget {
+  final String? uid;
+  final String prefix, suffix;
+  final TextStyle? style;
+  const RideCountText({super.key, required this.uid, this.prefix = '', this.suffix = '', this.style});
+
+  /// 테스트용
+  @visibleForTesting
+  static Future<int?> Function(String uid)? debugFetch;
+
+  @override
+  State<RideCountText> createState() => _RideCountTextState();
+}
+
+class _RideCountTextState extends State<RideCountText> {
+  Future<int?>? _count;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(RideCountText old) {
+    super.didUpdateWidget(old);
+    if (old.uid != widget.uid) _load();
+  }
+
+  void _load() {
+    final uid = widget.uid ?? '';
+    _count = !kShowRideCount || uid.isEmpty
+        ? null
+        : (RideCountText.debugFetch ?? AppFirebaseService.instance.fetchRideCount)(uid);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int?>(
+        future: _count,
+        builder: (context, snap) => snap.data == null
+            ? const SizedBox.shrink()
+            : Text(
+                '${widget.prefix}동행 ${snap.data}회${widget.suffix}',
+                maxLines: 1,
+                style: widget.style ?? TextStyle(fontSize: 12, color: context.pal.sub),
+              ),
+      );
+}
+
 /// 이름 대신 별칭을 쓰는 방(익명방·매칭방)인지. 이런 방에서는 프로필 사진을 보여주지 않음
 bool roomHidesIdentity(RidePost post) =>
     !post.isOperatorRoom && (post.isAnonymous || post.purpose.contains('매칭') || post.purpose.contains('랜덤'));
@@ -104,6 +157,7 @@ void showPublicProfileSheet(
   required String name,
   required PublicProfile? profile,
   required bool hidePhoto,
+  String? uid,
   VoidCallback? onBlock,
   VoidCallback? onReport,
 }) {
@@ -151,7 +205,9 @@ void showPublicProfileSheet(
               ),
               const SizedBox(height: 12),
               Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
-              const SizedBox(height: 14),
+              const SizedBox(height: 4),
+              RideCountText(uid: uid, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pal.sub)),
+              const SizedBox(height: 12),
               if (profile != null && profile.isPublic)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

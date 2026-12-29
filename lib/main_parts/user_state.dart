@@ -193,7 +193,7 @@ class UserProfile {
     this.level = '중급',
     this.ageGroup = '20대',
     this.photoUrl,
-    this.profilePublic = true,
+    this.profilePublic = false,
     required this.joinedAt,
     this.completedRidesCount = 0,
     this.taggedReviewsCount = 0,
@@ -365,7 +365,7 @@ class UserProfile {
       level: json['level'] ?? '중급',
       ageGroup: json['ageGroup'] ?? '20대',
       photoUrl: json['photoUrl'] as String?,
-      profilePublic: json['profilePublic'] ?? true,
+      profilePublic: json['profilePublic'] == true,
       joinedAt: json['joinedAt'] != null
           ? DateTime.tryParse(json['joinedAt']) ?? DateTime.now()
           : DateTime.now(),
@@ -448,6 +448,8 @@ Future<void> endRidePostRoom(RidePost post) async {
     // 확인 실패 시 지우지 않고 '종료' 처리 (24시간 열람 유예 후 서버가 정리)
     debugPrint('deleteRidePostIfAlone error: $e');
   }
+  // 종료 버튼이 두 번 눌려도 안내는 한 번만 남김
+  if (!await AppFirebaseService.instance.closeRidePost(post.id)) return;
   try {
     await AppFirebaseService.instance.sendChatMessage(
       post.id,
@@ -459,7 +461,6 @@ Future<void> endRidePostRoom(RidePost post) async {
       ),
     );
   } catch (_) {}
-  await AppFirebaseService.instance.closeRidePost(post.id);
 }
 
 void markRidePostDeleted(RidePost post) {

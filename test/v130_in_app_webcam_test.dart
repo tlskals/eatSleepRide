@@ -45,6 +45,26 @@ void main() {
       expect(vvCams.any((c) => c.name == '발라드'), isTrue);
     });
 
+    test('에덴밸리: 수집 JSON 에 없어도 공식 페이지 카메라 2대가 보이고, 수집본이 생기면 그쪽을 우선한다', () {
+      final cams = WebcamLiveSnapshot.fromJson({'resorts': <String, dynamic>{}}).resorts['edenvalley']!.cams;
+      expect(cams.map((c) => c.name), ['베이스 (캠 1)', '슬로프 (캠 2)']);
+      expect(cams.every((c) => c.isOfficialPage && !c.isHls && !c.isYouTube), isTrue);
+      expect(Uri.parse(cams.first.url).host, 'golf.edenvalley.co.kr');
+      expect(WebcamLiveService.buildOfficialPageFocusJs(2), contains('wraps[1]'));
+
+      final collected = WebcamLiveSnapshot.fromJson({
+        'resorts': {
+          'edenvalley': {
+            'status': 'ok',
+            'cams': [
+              {'id': 'x', 'name': '정상', 'type': 'hls', 'url': 'https://a.b/c.m3u8'},
+            ],
+          },
+        },
+      });
+      expect(collected.resorts['edenvalley']!.cams.single.name, '정상');
+    });
+
     test('비발디 WESP HTML 빌더가 공식 SDK 스크립트와 채널·시리얼을 정확히 주입한다', () {
       const cam = LiveWebcamItem(
         id: 'vv_2',

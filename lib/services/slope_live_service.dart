@@ -65,6 +65,12 @@ class ResortLiveSlopeData {
   bool get hasLiveSlopes => isOk && slopes.isNotEmpty;
   bool get isResortOperating => isOk && (openCount > 0 || dayOpen || nightOpen || lateOpen);
 
+  /// 실시간 현황판이 없어 리조트가 공지한 오픈 일정으로 계산한 정보 (scripts/fetch_slope_status.py 에서 표시)
+  bool get isBySchedule => note.startsWith('공지 일정 기준');
+
+  /// 공지에 적힌 다음 오픈 예정 (예: '우라누스 1/1, 쥬피터 1/8 오픈 예정')
+  String get upcomingOpenings => isBySchedule && note.endsWith('오픈 예정') ? note.split(' · ').last : '';
+
   /// 시즌 개장 전 (공식 페이지에 '오픈 준비중' 표기 + 운영 슬로프 0개)
   bool get isPreSeason => isOk && openCount == 0 && note.contains('준비');
 

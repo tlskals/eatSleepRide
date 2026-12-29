@@ -32,9 +32,10 @@ assert.deepEqual(sizes(run([P("a", { flexible: true }), P("b", { flexible: true,
 assert.deepEqual(sizes(run([P("a", { resorts: ["x", "y"] }), P("b", { resorts: ["y", "z"] }), P("c", { resorts: ["z", "x"] })])), [2]);
 
 // 일정
-const e = dailyEvent(Date.parse("2027-01-04T21:00:05+09:00"));
-assert.equal(dueRound(e, Date.parse("2027-01-04T21:00:05+09:00")), 0);
-assert.equal(dueRound(e, Date.parse("2027-01-04T23:00:05+09:00")), 1);
+const e = dailyEvent(Date.parse("2027-01-04T20:00:05+09:00"));
+assert.equal(dueRound(e, Date.parse("2027-01-04T20:00:05+09:00")), 0);
+assert.equal(dueRound(e, Date.parse("2027-01-04T22:00:05+09:00")), 1);
+for (const h of ["21", "23"]) assert.equal(dueRound(e, Date.parse(`2027-01-04T${h}:00:05+09:00`)), -1, "새해 이벤트 시각에는 상시 매칭을 돌리지 않음");
 assert.deepEqual([0, 1].map((r) => roundDay(e, r)), [DAY, DAY]);
 assert.equal(e.days[e.days.length - 1], "2027-01-07");
 

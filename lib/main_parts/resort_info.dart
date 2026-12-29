@@ -276,7 +276,12 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('오픈 슬로프', style: TextStyle(fontSize: 13, color: pal.sub)),
+          Text(
+            live != null && live.isBySchedule ? '오픈 슬로프 · 공지 기준' : '오픈 슬로프',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: pal.sub),
+          ),
           const SizedBox(height: 8),
           if (hasLive)
             Text.rich(
@@ -523,7 +528,7 @@ class _ResortInfoScreenState extends State<ResortInfoScreen> {
     if (live != null && live.isPreSeason) {
       statusLabel = live.preSeasonLabel;
     } else if (hasLive) {
-      statusLabel = '오픈 슬로프';
+      statusLabel = live.isBySchedule ? '공지 일정 기준' : '오픈 슬로프';
     } else {
       statusLabel = '오픈 미제공';
     }
@@ -2023,7 +2028,9 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
 
         final updated = snapshot?.formattedUpdatedTime ?? '';
         final String caption;
-        if (hasStatuses && updated.isNotEmpty) {
+        if (hasStatuses && live.isBySchedule) {
+          caption = '리조트 공지 일정 기준';
+        } else if (hasStatuses && updated.isNotEmpty) {
           caption = '${updated.replaceAll(' 기준', '')} 공식 홈페이지 기준';
         } else if (hasLiveInfo) {
           caption = '공식 사이트에 개별 오픈 정보 없음';
@@ -2084,6 +2091,16 @@ class _DetailedSlopeStatusWidgetState extends State<DetailedSlopeStatusWidget> {
                     ? '시즌 오픈 준비중이라 아직 운영하는 슬로프가 없어요.'
                     : '${live.preSeasonLabel} 예정이라 아직 운영하는 슬로프가 없어요.',
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: pal.warn),
+              ),
+            ],
+            if (hasStatuses && live.isBySchedule) ...[
+              const SizedBox(height: 6),
+              Text(
+                [
+                  if (live.upcomingOpenings.isNotEmpty) live.upcomingOpenings,
+                  '실시간 정보가 아니에요. 강풍이나 제설 상황에 따라 실제와 다를 수 있어요.',
+                ].join('\n'),
+                style: TextStyle(fontSize: 12.5, height: 1.45, color: pal.sub),
               ),
             ],
             const SizedBox(height: 14),

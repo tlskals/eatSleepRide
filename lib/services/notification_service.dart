@@ -91,7 +91,8 @@ class NotificationService {
   }) {
     // 1. 내가 보낸 알림은 절대 내 기기에 노출 금지
     if (myUid.isNotEmpty && senderUid == myUid) return false;
-    if (myNick.isNotEmpty && sender.isNotEmpty && sender == myNick && !myNick.startsWith('익명의라이더')) {
+    // 발신자 UID가 없는 옛 알림만 닉네임으로 판별 (닉네임이 같은 다른 사람의 알림을 버리지 않게)
+    if (senderUid.isEmpty && myNick.isNotEmpty && sender == myNick && !myNick.startsWith('익명의라이더')) {
       return false;
     }
 
@@ -131,6 +132,16 @@ class NotificationService {
         return canAccessChat ? 'chat_room' : 'post_detail';
     }
   }
+
+  /// 지금 화면에 열려 있는 대화방 ID
+  String? Function()? getActiveChatRoomId;
+
+  /// 지금 보고 있는 대화방 안에서 이미 보이는 소식인지 (메시지·참가). 이런 알림은 띄우지 않음
+  /// 앱을 내려둔 동안에는 OS가 푸시를 그대로 보여줌
+  static bool isForOpenRoom({required String type, required String postId, required String? openRoomId}) =>
+      postId.isNotEmpty &&
+      postId == openRoomId &&
+      const {'chat_message', 'ride_join', 'newbie_accepted', 'random_match_success', 'party_match'}.contains(type);
 
   void _emitNotificationTap(String? payload) {
     final normalized = (payload ?? '').trim();
@@ -298,12 +309,14 @@ class NotificationService {
           final title = notification.title ?? '같이타요 알림';
           final body = notification.body ?? '';
           final postId = message.data['postId']?.toString() ?? '';
+          final type = message.data['type']?.toString() ?? '';
+          if (isForOpenRoom(type: type, postId: postId, openRoomId: getActiveChatRoomId?.call())) return;
           showLocalNotification(
             title: title,
             body: body,
             payload: encodeTapPayload(
               postId: postId,
-              type: message.data['type']?.toString() ?? '',
+              type: type,
             ),
           );
         }
@@ -745,7 +758,7 @@ class NotificationService {
 
           // 🛡️ 내가 보낸 알림은 내 기기에 절대 띄우지 않음!
           if ((myUid.isNotEmpty && senderUid == myUid) ||
-              (myNick.isNotEmpty && sender == myNick)) {
+              (senderUid.isEmpty && myNick.isNotEmpty && sender == myNick)) {
             continue;
           }
 
@@ -820,7 +833,8 @@ class NotificationService {
             createdAt: createdAt is Timestamp ? createdAt.toDate() : null,
             lastResumedAt: _lastResumedAt,
           );
-          if (!shownByPush) {
+          final inOpenRoom = isForOpenRoom(type: notifType, postId: postId, openRoomId: getActiveChatRoomId?.call());
+          if (!shownByPush && !inOpenRoom) {
             final currentBadge = getUnreadBadgeCount?.call();
             showLocalNotification(
               title: title,

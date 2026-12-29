@@ -127,4 +127,9 @@ class MyApp extends StatelessWidget {
 
 final ValueNotifier<int> gUnreadChatCountNotifier = ValueNotifier<int>(0);
 final Map<String, int> gUnreadCountByPostId = <String, int>{};
-String? gActiveChatPostId;
+
+/// 열려 있는 대화방 (알림을 눌러 다른 방이 겹쳐 열릴 수 있어 순서대로 보관)
+final List<String> gOpenChatPostIds = <String>[];
+
+/// 지금 보고 있는 대화방
+String? get gActiveChatPostId => gOpenChatPostIds.isEmpty ? null : gOpenChatPostIds.last;

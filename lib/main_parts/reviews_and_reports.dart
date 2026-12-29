@@ -44,11 +44,7 @@ class RideReview {
   // 🛡️ 내가 작성한 후기 여부
   bool get isMyReview {
     if (isAuthor) return true;
-    final myUid = gCurrentUser?.id ?? '';
-    final myNick = gCurrentUser?.nickname ?? '';
-    if (myUid.isNotEmpty && authorUid != null && authorUid == myUid) return true;
-    if (myNick.isNotEmpty && authorName.isNotEmpty && authorName == myNick) return true;
-    return false;
+    return isMineByAccount(ownerUid: authorUid, ownerName: authorName);
   }
 
   // 🛡️ Apple Guideline 1.2: 로컬 피드 즉시 숨김(Immediate Removal) 및 신고 즉시 숨김
@@ -99,11 +95,7 @@ class LiveSnowComment {
 
   // 🛡️ 내가 작성한 한줄평 여부
   bool get isMyComment {
-    final myUid = gCurrentUser?.id ?? '';
-    final myNick = gCurrentUser?.nickname ?? '';
-    if (myUid.isNotEmpty && authorUid != null && authorUid == myUid) return true;
-    if (myNick.isNotEmpty && authorName.isNotEmpty && authorName == myNick) return true;
-    return false;
+    return isMineByAccount(ownerUid: authorUid, ownerName: authorName);
   }
 
   // 🛡️ Apple Guideline 1.2: 로컬 피드 즉시 숨김(Immediate Removal)

@@ -184,6 +184,7 @@ class AppFirebaseService {
       gCurrentUser = profile;
       listenBlockedBy();
       await saveUserProfile(profile);
+      unawaited(_loadCarriedSanction(profile.id));
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
     } catch (e) {
@@ -267,6 +268,7 @@ class AppFirebaseService {
       gCurrentUser = profile;
       listenBlockedBy();
       await saveUserProfile(profile);
+      unawaited(_loadCarriedSanction(profile.id));
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
     } catch (e) {
@@ -336,6 +338,7 @@ class AppFirebaseService {
       gCurrentUser = profile;
       listenBlockedBy();
       await saveUserProfile(profile);
+      unawaited(_loadCarriedSanction(profile.id));
       unawaited(NotificationService.instance.syncTokenForUser(profile.id));
       return profile;
     } catch (e) {
@@ -406,7 +409,7 @@ class AppFirebaseService {
           level: data['level'] ?? '초중급',
           ageGroup: data['ageGroup'] ?? '20대',
           photoUrl: data['photoUrl'] as String?,
-          profilePublic: data['profilePublic'] != false,
+          profilePublic: data['profilePublic'] == true,
           joinedAt: (data['joinedAt'] is Timestamp)
               ? (data['joinedAt'] as Timestamp).toDate()
               : DateTime.now(),
@@ -519,7 +522,7 @@ class AppFirebaseService {
           gCurrentUser!.level = data['level'] ?? gCurrentUser!.level;
           gCurrentUser!.ageGroup = data['ageGroup'] ?? gCurrentUser!.ageGroup;
           gCurrentUser!.photoUrl = data['photoUrl'] as String?;
-          gCurrentUser!.profilePublic = data['profilePublic'] != false;
+          gCurrentUser!.profilePublic = data['profilePublic'] == true;
           _profileSyncedUid = uid;
           gCurrentUser!.sanctionCount = data['sanctionCount'] ?? gCurrentUser!.sanctionCount;
           gCurrentUser!.sanctionUntil = (data['sanctionUntil'] is Timestamp)
@@ -528,7 +531,7 @@ class AppFirebaseService {
           gCurrentUser!.isPermanentlyBanned = data['isPermanentlyBanned'] ?? gCurrentUser!.isPermanentlyBanned;
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
-          gCurrentUser!.completedRidesCount = data['completedRidesCount'] ?? gCurrentUser!.completedRidesCount;
+          unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
           gCurrentUser!.lastSnowPointDate = (data['lastSnowPointDate'] is Timestamp)
               ? (data['lastSnowPointDate'] as Timestamp).toDate()
@@ -562,6 +565,29 @@ class AppFirebaseService {
   }
 
   /// 🔄 사용자 프로필 강제 최신화 (Firestore -> 로컬 캐시 & UI 즉시 갱신)
+  /// ⚖️ 새로 가입한 직후, 서버가 탈퇴 전 제재를 이어 붙였으면 앱을 다시 켜지 않아도 적용
+  Future<void> _loadCarriedSanction(String uid) async {
+    for (final wait in const [5, 20]) {
+      await Future<void>.delayed(Duration(seconds: wait));
+      final me = gCurrentUser;
+      if (me == null || me.id != uid) return;
+      try {
+        final data = (await _firestore.collection('users').doc(uid).get()).data();
+        final until = data?['sanctionUntil'];
+        if (((data?['sanctionCount'] as num?) ?? 0) > 0) {
+          me.sanctionCount = (data!['sanctionCount'] as num).toInt();
+          me.sanctionUntil = until is Timestamp ? until.toDate() : null;
+          me.isPermanentlyBanned = data['isPermanentlyBanned'] == true;
+          me.sanctionReason = data['sanctionReason'] as String?;
+          notifyCurrentUserChanged();
+          return;
+        }
+      } catch (e) {
+        debugPrint('제재 확인 실패: $e');
+      }
+    }
+  }
+
   Future<UserProfile?> refreshUserProfile(String uid) async {
     try {
       final doc = await _firestore.collection('users').doc(uid).get();
@@ -574,7 +600,7 @@ class AppFirebaseService {
           gCurrentUser!.level = data['level'] ?? gCurrentUser!.level;
           gCurrentUser!.ageGroup = data['ageGroup'] ?? gCurrentUser!.ageGroup;
           gCurrentUser!.photoUrl = data['photoUrl'] as String?;
-          gCurrentUser!.profilePublic = data['profilePublic'] != false;
+          gCurrentUser!.profilePublic = data['profilePublic'] == true;
           _profileSyncedUid = uid;
           gCurrentUser!.sanctionCount = data['sanctionCount'] ?? gCurrentUser!.sanctionCount;
           gCurrentUser!.sanctionUntil = (data['sanctionUntil'] is Timestamp)
@@ -583,7 +609,7 @@ class AppFirebaseService {
           gCurrentUser!.isPermanentlyBanned = data['isPermanentlyBanned'] ?? gCurrentUser!.isPermanentlyBanned;
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
-          gCurrentUser!.completedRidesCount = data['completedRidesCount'] ?? gCurrentUser!.completedRidesCount;
+          unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
           gCurrentUser!.lastSnowPointDate = (data['lastSnowPointDate'] is Timestamp)
               ? (data['lastSnowPointDate'] as Timestamp).toDate()
@@ -659,7 +685,6 @@ class AppFirebaseService {
         'level': profile.level,
         'ageGroup': profile.ageGroup,
         'joinedAt': Timestamp.fromDate(profile.joinedAt),
-        'completedRidesCount': profile.completedRidesCount,
         'taggedReviewsCount': profile.taggedReviewsCount,
         'snowPoints': profile.snowPoints,
         'riderTitle': profile.riderTitle,
@@ -764,6 +789,30 @@ class AppFirebaseService {
       debugPrint('프로필 사진 업로드 실패: $e');
       return null;
     }
+  }
+
+  /// 🤝 성사된 동행 횟수 (서버가 매일 새벽 집계, ride_counts/{uid}). 앱을 켜 둔 동안 사람마다 한 번만 조회
+  final Map<String, Future<int?>> _rideCounts = {};
+
+  /// 못 읽으면 null (표시하지 않음), 아직 기록이 없으면 0
+  Future<int?> fetchRideCount(String uid) => _rideCounts[uid] ??= () async {
+        try {
+          final data = (await _firestore.collection('ride_counts').doc(uid).get()).data();
+          return (data?['count'] as num?)?.toInt() ?? 0;
+        } catch (e) {
+          debugPrint('동행 횟수 조회 실패: $e');
+          unawaited(Future.microtask(() => _rideCounts.remove(uid)));
+          return null;
+        }
+      }();
+
+  Future<void> _applyMyRideCount(String uid) async {
+    _rideCounts.remove(uid);
+    final count = await fetchRideCount(uid);
+    final me = gCurrentUser;
+    if (count == null || me == null || me.id != uid || me.completedRidesCount == count) return;
+    me.completedRidesCount = count;
+    notifyCurrentUserChanged();
   }
 
   /// 대화 상대의 공개 프로필 (등록된 것이 없거나 읽지 못하면 null)
@@ -876,12 +925,29 @@ class AppFirebaseService {
     gBlockedByUids.clear();
   }
 
+  /// 📴 로그아웃하는 계정에서 이 기기의 푸시 주소를 뗌 (다른 계정으로 로그인한 뒤 이전 계정의 알림이 오지 않게)
+  Future<void> _detachPushToken() async {
+    final uid = gCurrentUser?.id ?? '';
+    if (uid.isEmpty) return;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .update({'fcmToken': FieldValue.delete()}).timeout(const Duration(seconds: 3));
+    } catch (e) {
+      debugPrint('detachPushToken error: $e');
+    }
+  }
+
   /// 🚪 로그아웃 (로컬 저장소 및 인증 세션 초기화)
   Future<void> signOut() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final provider = gCurrentUser?.provider;
+      if (provider != null) await prefs.setString(kLastLoginProviderKey, provider.name);
       await prefs.remove('saved_user_profile_json');
       await NotificationService.instance.clearBaseResortTopicSubscription();
+      await _detachPushToken();
       gCurrentUser = null;
       stopBlockedByListener();
       try {
@@ -965,6 +1031,7 @@ class AppFirebaseService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('saved_user_profile_json');
+      await prefs.remove(kLastLoginProviderKey);
       await NotificationService.instance.clearBaseResortTopicSubscription();
       await FirebaseMessaging.instance.unsubscribeFromTopic('all_users');
       await FirebaseMessaging.instance.unsubscribeFromTopic('events');
@@ -1004,7 +1071,6 @@ class AppFirebaseService {
         .map((snapshot) {
       return snapshot.docs.map((doc) {
         final data = doc.data();
-        final currentUserName = gCurrentUser?.nickname ?? '';
         final myUid = gCurrentUser?.id ?? '';
         final participants = List<String>.from(data['participantNames'] ?? []);
         final participantUids = List<String>.from(data['participantUids'] ?? []);
@@ -1013,8 +1079,8 @@ class AppFirebaseService {
         final isAnonymous = data['isAnonymous'] as bool? ?? true;
         final hasMemberLeft = data['hasMemberLeft'] as bool? ?? false;
         final isRandom = (data['purpose'] as String? ?? '').contains('랜덤');
-        final isAuthor = !isRandom && myUid.isNotEmpty && (authorUid == myUid || (author.isNotEmpty && author == currentUserName));
-        final isJoined = (myUid.isNotEmpty && participantUids.contains(myUid)) || (currentUserName.isNotEmpty && participants.contains(currentUserName)) || isAuthor;
+        final isAuthor = !isRandom && myUid.isNotEmpty && isMineByAccount(ownerUid: authorUid, ownerName: author);
+        final isJoined = isMemberByAccount(participantUids: participantUids, participantNames: participants) || isAuthor;
 
         DateTime? createdAt;
         if (data['createdAt'] != null && data['createdAt'] is Timestamp) {
@@ -1086,7 +1152,6 @@ class AppFirebaseService {
       final snapshot = await _recentGatheringsQuery().get();
       return snapshot.docs.map((doc) {
         final data = doc.data();
-        final currentUserName = gCurrentUser?.nickname ?? '';
         final myUid = gCurrentUser?.id ?? '';
         final participants = List<String>.from(data['participantNames'] ?? []);
         final participantUids = List<String>.from(data['participantUids'] ?? []);
@@ -1095,8 +1160,8 @@ class AppFirebaseService {
         final isAnonymous = data['isAnonymous'] as bool? ?? true;
         final hasMemberLeft = data['hasMemberLeft'] as bool? ?? false;
         final isRandom = (data['purpose'] as String? ?? '').contains('랜덤');
-        final isAuthor = !isRandom && myUid.isNotEmpty && (authorUid == myUid || (author.isNotEmpty && author == currentUserName));
-        final isJoined = (myUid.isNotEmpty && participantUids.contains(myUid)) || (currentUserName.isNotEmpty && participants.contains(currentUserName)) || isAuthor;
+        final isAuthor = !isRandom && myUid.isNotEmpty && isMineByAccount(ownerUid: authorUid, ownerName: author);
+        final isJoined = isMemberByAccount(participantUids: participantUids, participantNames: participants) || isAuthor;
 
         DateTime? createdAt;
         if (data['createdAt'] != null && data['createdAt'] is Timestamp) {
@@ -1171,7 +1236,6 @@ class AppFirebaseService {
       final doc = await _firestore.collection('gatherings').doc(postId).get();
       if (!doc.exists || doc.data() == null) return null;
       final data = doc.data()!;
-      final currentUserName = gCurrentUser?.nickname ?? '';
       final myUid = gCurrentUser?.id ?? '';
       final participants = List<String>.from(data['participantNames'] ?? []);
       final participantUids = List<String>.from(data['participantUids'] ?? []);
@@ -1180,8 +1244,8 @@ class AppFirebaseService {
       final isAnonymous = data['isAnonymous'] as bool? ?? true;
       final hasMemberLeft = data['hasMemberLeft'] as bool? ?? false;
       final isRandom = (data['purpose'] as String? ?? '').contains('랜덤');
-      final isAuthor = !isRandom && myUid.isNotEmpty && (authorUid == myUid || (author.isNotEmpty && author == currentUserName));
-      final isJoined = (myUid.isNotEmpty && participantUids.contains(myUid)) || (currentUserName.isNotEmpty && participants.contains(currentUserName)) || isAuthor;
+      final isAuthor = !isRandom && myUid.isNotEmpty && isMineByAccount(ownerUid: authorUid, ownerName: author);
+      final isJoined = isMemberByAccount(participantUids: participantUids, participantNames: participants) || isAuthor;
 
       DateTime? createdAt;
       if (data['createdAt'] != null && data['createdAt'] is Timestamp) {
@@ -1698,7 +1762,9 @@ class AppFirebaseService {
       final maxMembers = (data['maxMembers'] ?? 3) as int;
       final myUid = gCurrentUser?.id ?? currentUid;
 
-      if (participants.contains(userName) || (myUid.isNotEmpty && participantUids.contains(myUid))) {
+      // 🪪 이미 참여 중인지는 계정(UID)으로만 판별 — 닉네임이 같은 다른 참여자를 나로 착각해 내보내지 않도록
+      final alreadyIn = myUid.isNotEmpty ? participantUids.contains(myUid) : participants.contains(userName);
+      if (alreadyIn) {
         // 이미 참여 중이면 퇴장
         final uidIdx = myUid.isNotEmpty ? participantUids.indexOf(myUid) : -1;
         if (uidIdx != -1 && uidIdx < participants.length) {
@@ -1990,14 +2056,22 @@ class AppFirebaseService {
   ///  - 목록에서는 즉시 숨김, 참여자는 24시간 동안 대화 내용 열람 (새 메시지는 불가)
   ///  - isBlinded 도 함께 켜서 구버전 앱에서는 기존처럼 바로 사라지게 함
   ///  - 실제 삭제는 서버 cleanupOldData 가 처리
-  Future<void> closeRidePost(String postId) async {
+  /// 반환: 이번에 종료했으면 true, 이미 종료된(또는 없어진) 글이면 false
+  Future<bool> closeRidePost(String postId) async {
     try {
-      await _firestore.collection('gatherings').doc(postId).update({
-        'closedAt': FieldValue.serverTimestamp(),
-        'isBlinded': true,
-        'needsRefill': false,
+      final ref = _firestore.collection('gatherings').doc(postId);
+      final closedNow = await _firestore.runTransaction<bool>((tx) async {
+        final snap = await tx.get(ref);
+        if (!snap.exists || snap.data()?['closedAt'] != null) return false;
+        tx.update(ref, {
+          'closedAt': FieldValue.serverTimestamp(),
+          'isBlinded': true,
+          'needsRefill': false,
+        });
+        return true;
       });
-      debugPrint('Firebase closeRidePost success for: $postId');
+      debugPrint('Firebase closeRidePost success for: $postId ($closedNow)');
+      return closedNow;
     } catch (e) {
       debugPrint('Firebase closeRidePost error: $e');
       rethrow;
@@ -2045,8 +2119,6 @@ class AppFirebaseService {
         .limitToLast(kChatMessageLoadLimit)
         .snapshots()
         .map((snapshot) {
-      final currentUserName = gCurrentUser?.nickname ?? '';
-      final currentUserId = gCurrentUser?.id ?? '';
       return snapshot.docs.map((doc) {
         final data = doc.data();
         final sender = data['sender'] ?? '';
@@ -2054,9 +2126,7 @@ class AppFirebaseService {
         final realSenderName = data['realSenderName'] as String?;
         final isSystem = data['isSystem'] ?? false;
         final isMe = (!isSystem) &&
-            ((senderUid != null && currentUserId.isNotEmpty && senderUid == currentUserId) ||
-                (sender == currentUserName) ||
-                (realSenderName != null && currentUserName.isNotEmpty && realSenderName == currentUserName));
+            isMineByAccount(ownerUid: senderUid, ownerName: realSenderName ?? sender);
 
         DateTime messageTime = DateTime.now();
         if (data['time'] is Timestamp) {
@@ -2129,7 +2199,7 @@ class AppFirebaseService {
         final data = doc.data();
         final myUid = gCurrentUser?.id ?? '';
         final authorUid = data['authorUid'] ?? '';
-        final isAuthor = myUid.isNotEmpty && (authorUid == myUid || (data['authorName'] == gCurrentUser?.nickname));
+        final isAuthor = myUid.isNotEmpty && isMineByAccount(ownerUid: authorUid, ownerName: data['authorName'] ?? '');
         return RideReview(
           id: doc.id,
           authorName: data['authorName'] ?? '익명',
@@ -2165,7 +2235,7 @@ class AppFirebaseService {
         final data = doc.data();
         final myUid = gCurrentUser?.id ?? '';
         final authorUid = data['authorUid'] ?? '';
-        final isAuthor = myUid.isNotEmpty && (authorUid == myUid || (data['authorName'] == gCurrentUser?.nickname));
+        final isAuthor = myUid.isNotEmpty && isMineByAccount(ownerUid: authorUid, ownerName: data['authorName'] ?? '');
         return RideReview(
           id: doc.id,
           authorName: data['authorName'] ?? '익명',

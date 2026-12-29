@@ -17,12 +17,12 @@ void main() {
   test('내일부터 3일 뒤까지 신청', () {
     List<String> open(String at) => MatchApplyEvent.dailyAt(kst(at)).openDays(kst(at));
     expect(open('2027-01-10T12:00:00'), ['2027-01-11', '2027-01-12', '2027-01-13']);
-    expect(open('2027-01-10T22:59:00').first, '2027-01-11');
-    expect(open('2027-01-10T23:01:00'), ['2027-01-12', '2027-01-13'], reason: '밤 11시 이후 내일은 마감');
+    expect(open('2027-01-10T21:59:00').first, '2027-01-11');
+    expect(open('2027-01-10T22:01:00'), ['2027-01-12', '2027-01-13'], reason: '밤 10시 이후 내일은 마감');
     expect(open('2027-01-11T00:01:00'), ['2027-01-12', '2027-01-13', '2027-01-14']);
     expect(open('2027-02-27T12:00:00'), ['2027-02-28', '2027-03-01', '2027-03-02']);
-    final e = MatchApplyEvent.dailyAt(kst('2027-01-10T21:30:00'));
-    expect(e.nextRoundFor('2027-01-11', kst('2027-01-10T21:30:00'))!.isAtSameMomentAs(kst('2027-01-10T23:00:00')), true);
+    final e = MatchApplyEvent.dailyAt(kst('2027-01-10T20:30:00'));
+    expect(e.nextRoundFor('2027-01-11', kst('2027-01-10T20:30:00'))!.isAtSameMomentAs(kst('2027-01-10T22:00:00')), true);
     // 새벽 2시까지는 어제 결과도 보임
     expect(MatchApplyEvent.dailyAt(kst('2027-01-12T01:30:00')).days.first, '2027-01-11');
     expect(MatchApplyEvent.dailyAt(kst('2027-01-12T02:30:00')).days.first, '2027-01-12');
@@ -91,15 +91,15 @@ void main() {
       await tester.pump();
       expect(find.text('신청 완료'), findsOneWidget);
       expect(find.textContaining('20대, 30대 · 3명 (못 찾으면 조건 상관없이)'), findsOneWidget);
-      // 9시가 지나 처음 신청하면 '한 번 더'가 아니라 11시 매칭 안내, 9시에 못 찾았을 때만 '아직 찾는 중'
-      c.setPreview(app, at: kst('2027-01-10T21:40:00'));
+      // 8시가 지나 처음 신청하면 '한 번 더'가 아니라 10시 매칭 안내, 8시에 못 찾았을 때만 '아직 찾는 중'
+      c.setPreview(app, at: kst('2027-01-10T20:40:00'));
       await tester.pump();
       expect(find.text('신청 완료'), findsOneWidget);
-      expect(find.text('1월 10일 (일) 밤 11시에 매칭'), findsOneWidget);
+      expect(find.text('1월 10일 (일) 밤 10시에 매칭'), findsOneWidget);
       c.setPreview(app, results: {'2027-01-11': const MatchDayResult(matched: false)});
       await tester.pump();
       expect(find.text('아직 찾는 중'), findsOneWidget);
-      c.setPreview(app, at: kst('2027-01-10T23:05:00'), results: {'2027-01-11': const MatchDayResult(matched: false)});
+      c.setPreview(app, at: kst('2027-01-10T22:05:00'), results: {'2027-01-11': const MatchDayResult(matched: false)});
       await tester.pump();
       expect(find.text('짝을 찾지 못했어요'), findsOneWidget);
       await tester.tap(find.text('모집글 보기'));

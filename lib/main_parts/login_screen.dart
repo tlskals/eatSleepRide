@@ -3,6 +3,9 @@ part of '../main.dart';
 // -------------------------------------------------------------
 // OAuth 소셜 로그인 화면 (카카오 • Apple • Google 전용)
 // -------------------------------------------------------------
+/// 이 폰에서 마지막으로 로그인했던 방법 (로그아웃할 때 저장, 탈퇴하면 삭제)
+const String kLastLoginProviderKey = 'last_login_provider';
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -12,6 +15,55 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool _eulaAgreed = true;
+  SocialAuthProvider? _lastProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLastProvider();
+  }
+
+  Future<void> _loadLastProvider() async {
+    final name = (await SharedPreferences.getInstance()).getString(kLastLoginProviderKey);
+    if (!mounted || name == null) return;
+    setState(() => _lastProvider = SocialAuthProvider.values.asNameMap()[name]);
+  }
+
+  static String _providerLabel(SocialAuthProvider p) => switch (p) {
+        SocialAuthProvider.kakao => '카카오',
+        SocialAuthProvider.apple => 'Apple',
+        SocialAuthProvider.google => 'Google',
+      };
+
+  /// 전과 다른 방법을 고르면 새 계정이 생길 수 있음을 한 번 확인. 반환: 로그인할 방법 (닫으면 null)
+  Future<SocialAuthProvider?> _confirmProvider(SocialAuthProvider picked) async {
+    final last = _lastProvider;
+    if (last == null || last == picked) return picked;
+    return showDialog<SocialAuthProvider>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          '최근에 ${_providerLabel(last)}로 로그인했어요',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          '${_providerLabel(picked)}로 처음 로그인하면\n새 계정이 만들어져요.\n이전 대화와 글은 보이지 않아요.',
+          style: TextStyle(fontSize: 14, height: 1.5, color: ctx.pal.sub),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, picked),
+            child: Text('${_providerLabel(picked)}로 계속', style: TextStyle(color: ctx.pal.sub)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, last),
+            child: Text('${_providerLabel(last)}로 로그인'),
+          ),
+        ],
+      ),
+    );
+  }
 
   void _handleSocialLogin(BuildContext context, SocialAuthProvider provider) async {
     if (!_eulaAgreed) {
@@ -29,6 +81,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       return;
     }
+    final chosen = await _confirmProvider(provider);
+    if (chosen == null || !context.mounted) return;
+    provider = chosen;
     UserProfile? profile;
     if (provider == SocialAuthProvider.kakao) {
       profile = await AppFirebaseService.instance.signInWithKakao();
@@ -284,7 +339,7 @@ class _LoginScreenState extends State<LoginScreen> {
     required Widget iconWidget,
     Color? borderColor,
   }) {
-    return SizedBox(
+    final button = SizedBox(
       width: double.infinity,
       height: 52,
       child: ElevatedButton(
@@ -315,6 +370,33 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
       ),
+    );
+    if (provider != _lastProvider) return button;
+    final pal = context.pal;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        Positioned(
+          top: -9,
+          right: 14,
+          child: IgnorePointer(
+            child: Container(
+              key: const ValueKey('last_login_badge'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: pal.acc,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: pal.bg, width: 2),
+              ),
+              child: Text(
+                '최근 로그인',
+                style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: FontWeight.w700, color: pal.on),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

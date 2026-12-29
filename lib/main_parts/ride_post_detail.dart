@@ -512,7 +512,12 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                         ],
                       ],
                     ),
-                    Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: TextStyle(fontSize: 12, color: context.pal.sub)),
+                    Row(
+                      children: [
+                        RideCountText(uid: post.authorUid, suffix: ' · '),
+                        Text('모집현황: ${post.currentMembers}/${post.maxMembers + 1}명', style: TextStyle(fontSize: 12, color: context.pal.sub)),
+                      ],
+                    ),
                   ],
                 ),
                 const Spacer(),

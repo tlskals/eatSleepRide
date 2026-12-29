@@ -375,6 +375,26 @@ const String kOperatorUid = 'nvh8H0dTi6cCp4pqoVH6K5PqVnh1';
 const String kOperatorRoomPurpose = '운영자 메시지 (랜덤 2인 매칭 아님)';
 bool get isOperatorAccount => gCurrentUser?.id == kOperatorUid;
 
+/// 🪪 내가 쓴 것인지는 닉네임이 아니라 계정(UID)으로 판별. 작성자 UID가 없는 아주 오래된 데이터만 닉네임으로 판별
+/// (닉네임이 같은 다른 사람의 글·메시지가 내 것으로 보이지 않게 함)
+bool isMineByAccount({required String? ownerUid, required String ownerName}) {
+  final me = gCurrentUser;
+  if (me == null) return false;
+  if (ownerUid != null && ownerUid.isNotEmpty) return ownerUid == me.id;
+  return me.nickname.isNotEmpty && ownerName == me.nickname;
+}
+
+/// 다른 계정으로 로그인한 채 예전 계정의 대화방 알림을 눌렀을 때의 안내
+const String kNotMyRoomNotice = '지금 로그인한 계정으로 참여한 대화방이 아니에요. 참여했던 계정으로 다시 로그인해 주세요.';
+
+/// 🪪 대화방 참여 여부도 계정(UID)으로 판별. 참여자 UID가 없는 아주 오래된 방만 닉네임으로 판별
+bool isMemberByAccount({required List<String> participantUids, required List<String> participantNames}) {
+  final me = gCurrentUser;
+  if (me == null) return false;
+  if (participantUids.any((u) => u.isNotEmpty)) return participantUids.contains(me.id);
+  return me.nickname.isNotEmpty && participantNames.contains(me.nickname);
+}
+
 class RidePost {
   final String id;
   final String? authorUid;
@@ -390,7 +410,7 @@ class RidePost {
   String timeSlot;
   int maxMembers;
   int currentMembers;
-  final String authorName;
+  String authorName; // 작성자가 닉네임을 바꾸면 열려 있는 대화방에도 반영
   List<String> participantNames;
   List<String> participantUids;
   bool hasMemberLeft;
@@ -517,7 +537,10 @@ class RidePost {
   /// 화면 표시용 제목: 운영자에게는 상대 닉네임으로 보여 여러 방을 구분할 수 있게 함
   String get displayTitle {
     if (!isOperatorRoom || !isOperatorAccount) return title;
-    final others = participantNames.where((n) => n != gCurrentUser?.nickname).toList();
+    final others = [
+      for (int i = 0; i < participantNames.length; i++)
+        if (i >= participantUids.length || participantUids[i] != gCurrentUser?.id) participantNames[i],
+    ];
     return others.isEmpty ? '나간 사용자' : '${others.first}님과 1:1 대화';
   }
 
@@ -563,16 +586,12 @@ class RidePost {
   // 🛡️ 내가 작성한 모집글 여부
   bool get isMyPost {
     if (isAuthor) return true;
-    final myUid = gCurrentUser?.id ?? '';
-    final myNick = gCurrentUser?.nickname ?? '';
-    if (myUid.isNotEmpty && authorUid != null && authorUid == myUid) return true;
-    if (myNick.isNotEmpty && authorName.isNotEmpty && authorName == myNick) return true;
-    return false;
+    return isMineByAccount(ownerUid: authorUid, ownerName: authorName);
   }
 
   bool get canAccessChat =>
       gCurrentUser != null &&
-      (isMyPost || isJoined || (gCurrentUser?.nickname != null && participantNames.contains(gCurrentUser!.nickname))) &&
+      (isMyPost || isJoined || isMemberByAccount(participantUids: participantUids, participantNames: participantNames)) &&
       !isReportBlinded &&
       (!isRoomEnded || isRoomReadable);
 
