@@ -12,7 +12,7 @@ const d = (s) => new Date(at(s));
   const db = fakeDb();
   const svc = lib.create({ db, FieldValue, Timestamp });
   const count = (u) => db.store.get(`ride_counts/${u}`)?.count || 0;
-  for (const u of ["a", "b", "c", "x"]) await db.collection("users").doc(u).set({ nickname: u });
+  for (const u of ["a", "b", "c", "x", "k", "l"]) await db.collection("users").doc(u).set({ nickname: u });
   const room = async (id, day, uids, talk, o = {}) => {
     const ref = db.collection("gatherings").doc(id);
     await ref.set({ createdAt: d(`${day}T09:00:00`), targetDate: d(`${day}T00:00:00`), participantUids: uids, participantNames: uids.map((u) => `닉${u}`), purpose: "같이타요", ...o });
@@ -29,12 +29,15 @@ const d = (s) => new Date(at(s));
   await room("oper", "2026-12-30", ["a", "x"], ["a", "x"], { purpose: "운영자 메시지" });
   await room("before", "2026-12-29", ["a", "x"], ["a", "x"]);
   await room("later", "2026-12-31", ["c", "x"], ["c", "x"]);
+  const far = d("2099-12-31T00:00:00");
+  await room("forever", "2026-12-30", ["k", "l"], ["k", "l"], { targetDate: far, createdAt: far, rideDate: d("2026-12-30T00:00:00") });
 
   await svc.countFinishedRides(at("2026-12-30T23:00:00"));
   assert.strictEqual(count("a"), 0, "타는 날이 끝나기 전에는 세지 않음");
   await svc.countFinishedRides(at("2026-12-31T03:30:00"));
   await svc.countFinishedRides(at("2026-12-31T03:40:00")); // 다시 돌아도 그대로
   assert.deepStrictEqual(["a", "b", "c", "x"].map(count), [1, 1, 0, 0]);
+  assert.deepStrictEqual(["k", "l"].map(count), [1, 1], "기간 없이 열어둔 방도 탄 날 기준으로 셈");
   assert.strictEqual(db.store.get("users/a").completedRidesCount, 1);
   assert.strictEqual(db.store.get("users/a").nickname, "a");
   assert.strictEqual(db.store.get("users/a").snowPoints, 50, "동행 1회에 50P, 다시 돌아도 한 번만");

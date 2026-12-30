@@ -22,7 +22,8 @@ const LEFT_NAME = "탈퇴한 라이더";
 
 const toMs = (t) => (!t ? 0 : typeof t.toMillis === "function" ? t.toMillis() : +new Date(t));
 const kstDay = (ms) => new Date(ms + KST_MS).toISOString().slice(0, 10);
-const rideDay = (g) => kstDay(toMs(g.targetDate) || toMs(g.createdAt));
+// rideDate: 기간 없이 열어둔 방의 실제 탄 날 (이런 방은 targetDate·createdAt이 먼 미래)
+const rideDay = (g) => kstDay(toMs(g.rideDate) || toMs(g.targetDate) || toMs(g.createdAt));
 const dayEndMs = (day) => Date.parse(`${day}T00:00:00+09:00`) + DAY_MS;
 const pairId = (a, b) => crypto.createHash("sha1").update([a, b].sort().join("|")).digest("hex");
 const isOperatorRoom = (g) => /운영자/.test(g.purpose || "");
