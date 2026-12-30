@@ -6,7 +6,22 @@ part of '../main.dart';
 class PowderRankEntry {
   final int rank, points;
   final String name; // 이름을 숨긴 사람은 빈 문자열
-  const PowderRankEntry({required this.rank, required this.points, this.name = ''});
+  final int post, newbie, match, snow; // 같이 탄 횟수(모집글·뉴비존·매칭), 설질 한마디 쓴 횟수
+  const PowderRankEntry({
+    required this.rank,
+    required this.points,
+    this.name = '',
+    this.post = 0,
+    this.newbie = 0,
+    this.match = 0,
+    this.snow = 0,
+  });
+
+  /// '모집 3 · 설질 12' (0회는 빼고, 하나도 없으면 빈 문자열)
+  String get activity => [
+        for (final (label, n) in [('모집', post), ('뉴비존', newbie), ('매칭', match), ('설질', snow)])
+          if (n > 0) '$label\u00A0$n', // 항목 중간에서 줄이 바뀌지 않게
+      ].join('\u00A0· ');
 }
 
 class PowderRanking {
@@ -20,6 +35,10 @@ class PowderRanking {
             rank: (e['rank'] as num?)?.toInt() ?? 0,
             points: (e['points'] as num?)?.toInt() ?? 0,
             name: '${e['name'] ?? ''}',
+            post: (e['post'] as num?)?.toInt() ?? 0,
+            newbie: (e['newbie'] as num?)?.toInt() ?? 0,
+            match: (e['match'] as num?)?.toInt() ?? 0,
+            snow: (e['snow'] as num?)?.toInt() ?? 0,
           ),
       ];
 }
@@ -99,7 +118,7 @@ void showPowderRankingDialog(BuildContext context, {@visibleForTesting Future<Po
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
                         child: Text(
-                          '10분마다 갱신돼요. 내 이름은 설정의 \'랭킹에 내 이름 숨기기\'를 끄면 보여요.',
+                          '모집·뉴비존·매칭은 같이 탄 횟수, 설질은 한마디를 쓴 횟수예요.\n10분마다 갱신돼요. 내 이름은 설정의 \'랭킹에 내 이름 숨기기\'를 끄면 보여요.',
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 11.5, height: 1.4, color: pal.sub),
                         ),
@@ -133,11 +152,20 @@ Widget _row(AppPalette pal, PowderRankEntry e) {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(
-            hidden ? '이름을 숨긴 라이더' : e.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 14, fontWeight: hidden ? FontWeight.w400 : FontWeight.w700, color: hidden ? pal.sub : pal.text),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                hidden ? '이름을 숨긴 라이더' : e.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: hidden ? FontWeight.w400 : FontWeight.w700, color: hidden ? pal.sub : pal.text),
+              ),
+              if (e.activity.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(e.activity, style: TextStyle(fontSize: 12, color: pal.sub)),
+              ],
+            ],
           ),
         ),
         const SizedBox(width: 8),

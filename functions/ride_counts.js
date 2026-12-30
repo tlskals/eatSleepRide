@@ -26,6 +26,8 @@ const kstDay = (ms) => new Date(ms + KST_MS).toISOString().slice(0, 10);
 const rideDay = (g) => kstDay(toMs(g.rideDate) || toMs(g.targetDate) || toMs(g.createdAt));
 const dayEndMs = (day) => Date.parse(`${day}T00:00:00+09:00`) + DAY_MS;
 const pairId = (a, b) => crypto.createHash("sha1").update([a, b].sort().join("|")).digest("hex");
+/** 매칭으로 만들어진 방 (이름은 match_apply.js에서 정함). purpose 글자로 판단하지 않음 */
+const isMatchRoom = (id) => id.startsWith("event_match_");
 const isOperatorRoom = (g) => /운영자/.test(g.purpose || "");
 
 /** pending: 아직 셀 때가 아님 / skip: 세지 않는 방 / check: 대화 참여자 확인 필요 */
@@ -91,7 +93,8 @@ function create({ db, FieldValue, Timestamp }) {
       });
       for (const u of counted) {
         const stats = { count: FieldValue.increment(1), updatedAt: Timestamp.fromMillis(now) };
-        if (!room.isNewbiePost) stats.postCount = FieldValue.increment(1);
+        if (!room.isNewbiePost) stats.postCount = FieldValue.increment(1); // 모집글 + 매칭
+        if (isMatchRoom(ref.id)) stats.matchCount = FieldValue.increment(1);
         if (taught.has(u)) stats.teachCount = FieldValue.increment(1);
         const place = places[uids.indexOf(u)];
         const visited = place.exists ? place.data().resorts || [] : [];

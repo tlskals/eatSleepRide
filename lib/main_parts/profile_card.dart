@@ -124,13 +124,14 @@ class RiderBadgeChips extends StatelessWidget {
   final String? uid;
   final WrapAlignment alignment;
   final EdgeInsets padding;
-  const RiderBadgeChips({super.key, required this.uid, this.alignment = WrapAlignment.start, this.padding = EdgeInsets.zero});
+  final bool anonymous; // 익명 글·대화방이면 순위 뱃지를 숨김
+  const RiderBadgeChips({super.key, required this.uid, required this.anonymous, this.alignment = WrapAlignment.start, this.padding = EdgeInsets.zero});
 
   @override
   Widget build(BuildContext context) => RideStatsBuilder(
         uid: uid,
         builder: (context, stats) {
-          final badges = stats.topBadges;
+          final badges = stats.topBadgesFor(anonymous: anonymous);
           if (badges.isEmpty) return const SizedBox.shrink();
           final pal = context.pal;
           return Padding(
@@ -147,13 +148,17 @@ class RiderBadgeChips extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
-                        color: pal.card2,
+                        color: b.id == kPointRankBadgeId ? pal.acc : pal.card2,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: pal.line),
+                        border: Border.all(color: b.id == kPointRankBadgeId ? pal.acc : pal.line),
                       ),
                       child: Text(
                         '${b.emoji} ${b.title}',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: pal.text),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: b.id == kPointRankBadgeId ? pal.on : pal.text,
+                        ),
                       ),
                     ),
                   ),
@@ -263,7 +268,7 @@ void showPublicProfileSheet(
               Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
               const SizedBox(height: 4),
               RideCountText(uid: uid, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pal.sub)),
-              RiderBadgeChips(uid: uid, alignment: WrapAlignment.center, padding: const EdgeInsets.only(top: 10)),
+              RiderBadgeChips(uid: uid, anonymous: hidePhoto, alignment: WrapAlignment.center, padding: const EdgeInsets.only(top: 10)),
               const SizedBox(height: 12),
               if (profile != null && profile.isPublic)
                 Container(

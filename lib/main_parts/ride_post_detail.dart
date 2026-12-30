@@ -544,7 +544,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   Chip(label: Text('참가 중', style: TextStyle(fontSize: 11, color: context.pal.acc2))),
               ],
             ),
-            RiderBadgeChips(uid: post.authorUid, padding: const EdgeInsets.only(top: 12)),
+            RiderBadgeChips(uid: post.authorUid, anonymous: roomHidesIdentity(post), padding: const EdgeInsets.only(top: 12)),
 
             const SizedBox(height: 18),
             if (post.isNewbiePost) ...[

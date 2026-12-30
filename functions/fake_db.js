@@ -5,7 +5,7 @@ function fakeDb() {
   const store = new Map();
   const put = (path, v, merge) => {
     const next = merge ? { ...(store.get(path) || {}) } : {};
-    for (const [k, x] of Object.entries(v)) next[k] = x && x.inc ? (next[k] || 0) + x.inc : x;
+    for (const [k, x] of Object.entries(v)) if (x && x.del) delete next[k]; else next[k] = x && x.inc ? (next[k] || 0) + x.inc : x;
     store.set(path, next);
   };
   const doc = (path) => {
@@ -21,11 +21,15 @@ function fakeDb() {
   };
   const snap = (ref) => ({ id: ref.id, ref, exists: store.has(ref.path), data: () => (store.has(ref.path) ? { ...store.get(ref.path) } : undefined) });
   const cmp = { "==": (a, b) => a === b, ">": (a, b) => +a > +b, "<": (a, b) => a < b, "array-contains": (a, b) => (a || []).includes(b) };
-  const col = (path, test = () => true) => ({
+  const col = (path, test = () => true, shape = (docs) => docs) => ({
     doc: (id) => doc(`${path}/${id}`),
     where: (f, op, v) => col(path, (d) => d[f] !== undefined && cmp[op](d[f], v)),
+    orderBy: (f, dir) => col(path, (d) => test(d) && d[f] !== undefined, (docs) => shape(docs).sort((a, b) => (dir === "desc" ? -1 : 1) * (a.data()[f] - b.data()[f]))),
+    limit: (n) => col(path, test, (docs) => shape(docs).slice(0, n)),
+    select: () => col(path, test, shape),
+    count: () => ({ get: async () => { const { docs } = await col(path, test, shape).get(); return { data: () => ({ count: docs.length }) }; } }),
     get: async () => ({
-      docs: [...store.keys()].filter((k) => k.startsWith(`${path}/`) && !k.slice(path.length + 1).includes("/") && test(store.get(k))).map((k) => snap(doc(k))),
+      docs: shape([...store.keys()].filter((k) => k.startsWith(`${path}/`) && !k.slice(path.length + 1).includes("/") && test(store.get(k))).map((k) => snap(doc(k)))),
     }),
   });
   const batch = () => {

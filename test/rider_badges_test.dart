@@ -36,6 +36,20 @@ void main() {
     expect(const RideStats().badges.map((b) => b.id).toSet().length, 9);
   });
 
+  test('2,500P 뱃지는 1~3위인 동안 순위 뱃지로 바뀌고, 내려오면 돌아온다', () {
+    expect(_top(const RideStats(point2500: true)), ['파우더 레전드']);
+    expect(_top(const RideStats(point2500: true, pointRank: 2, postCount: 1)), ['포인트 2위', '첫 동행 성사']);
+    expect(_top(const RideStats(pointRank: 3)), ['포인트 3위']);
+    // 익명 글에서는 순위를 숨김
+    List<String> anon(RideStats s) => [for (final b in s.topBadgesFor(anonymous: true)) b.title];
+    expect(anon(const RideStats(point2500: true, pointRank: 1)), ['파우더 레전드']);
+    expect(anon(const RideStats(pointRank: 1)), isEmpty);
+    final mine = const RideStats(count: 4).withMyPoints(rank: 1, points: 1950);
+    expect([mine.pointRank, mine.point2500, mine.count], [1, false, 4]);
+    expect(mine.withMyPoints(rank: 7, points: 2600).topBadges.single.title, '파우더 레전드');
+    expect(RideStats.fromMap({'pointRank': 2, 'point2500': true}).pointRank, 2);
+  });
+
   test('서버 기록이 없거나 일부만 있어도 0으로 읽는다', () {
     expect(RideStats.fromMap(null).count, 0);
     final s = RideStats.fromMap({'count': 2, 'postCount': 1});

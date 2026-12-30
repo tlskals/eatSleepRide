@@ -39,6 +39,17 @@ void main() {
     expect(UserProfile.fromJson((u..rankingNamePublic = true).toJson()).rankingNamePublic, isTrue);
   });
 
+  test('활동 횟수는 0회를 빼고 보여주고, 예전 형식도 읽는다', () {
+    final top = PowderRanking.parse({
+      'top': [
+        {'rank': 1, 'points': 9, 'name': '', 'post': 3, 'newbie': 1, 'match': 2, 'snow': 12},
+        {'rank': 2, 'points': 8, 'name': '', 'post': 0, 'snow': 4},
+        {'rank': 3, 'points': 7, 'name': ''},
+      ],
+    });
+    expect([for (final e in top) e.activity.replaceAll('\u00A0', ' ')], ['모집 3 · 뉴비존 1 · 매칭 2 · 설질 12', '설질 4', '']);
+  });
+
   test('모집글 작성 포인트는 하루 한 번', () {
     final u = me();
     expect(u.hasEarnedPostPointToday, isFalse);

@@ -1072,7 +1072,7 @@ exports.checkStoreVersions = onSchedule(
 );
 
 /** ❄️ 10분마다 파우더 포인트 순위 갱신 (기준은 powder_ranking.js) */
-const updatePowderRanking = require("./powder_ranking").create({ db, Timestamp });
+const updatePowderRanking = require("./powder_ranking").create({ db, Timestamp, FieldValue });
 exports.updatePowderRanking = onSchedule(
   {
     schedule: "*/10 * * * *",

@@ -693,6 +693,10 @@ class AppFirebaseService {
             .get()
             .timeout(limit);
         myRank = (above.count ?? 0) + 1;
+        if (me.rideStats.withMyPoints(rank: myRank, points: me.snowPoints).pointRank != me.rideStats.pointRank) {
+          me.rideStats = me.rideStats.withMyPoints(rank: myRank, points: me.snowPoints);
+          notifyCurrentUserChanged();
+        }
       } catch (e) {
         debugPrint('내 순위 조회 실패: $e');
       }
@@ -851,24 +855,41 @@ class AppFirebaseService {
   final Map<String, Future<RideStats?>> _rideStats = {};
 
   /// 못 읽으면 null (표시하지 않음), 아직 기록이 없으면 0
-  Future<RideStats?> fetchRideStats(String uid) => _rideStats[uid] ??= () async {
-        try {
-          return RideStats.fromMap((await _firestore.collection('ride_counts').doc(uid).get()).data());
-        } catch (e) {
-          debugPrint('동행 횟수 조회 실패: $e');
-          unawaited(Future.microtask(() => _rideStats.remove(uid)));
-          return null;
-        }
-      }();
+  final Map<String, DateTime> _rideStatsAt = {};
+
+  /// 순위 뱃지가 10분마다 바뀌므로 10분이 지나면 다시 읽음
+  Future<RideStats?> fetchRideStats(String uid) {
+    final now = DateTime.now();
+    if (now.difference(_rideStatsAt[uid] ?? DateTime(2000)) > const Duration(minutes: 10)) {
+      _rideStats.remove(uid);
+      _rideStatsAt[uid] = now;
+    }
+    return _rideStats[uid] ??= _loadRideStats(uid);
+  }
+
+  Future<RideStats?> _loadRideStats(String uid) async {
+    try {
+      return RideStats.fromMap((await _firestore.collection('ride_counts').doc(uid).get()).data());
+    } catch (e) {
+      debugPrint('동행 횟수 조회 실패: $e');
+      unawaited(Future.microtask(() => _rideStats.remove(uid)));
+      return null;
+    }
+  }
 
   Future<void> _applyMyRideCount(String uid) async {
     _rideStats.remove(uid);
     final stats = await fetchRideStats(uid);
     final me = gCurrentUser;
     if (stats == null || me == null || me.id != uid) return;
-    me.rideStats = stats;
+    me.rideStats = stats.withMyPoints(rank: stats.pointRank, points: me.snowPoints);
     me.completedRidesCount = stats.count;
     notifyCurrentUserChanged();
+    try {
+      await fetchPowderRanking(); // 이름을 숨겼으면 서버 기록에 순위가 없으므로 순위표로 확인
+    } catch (e) {
+      debugPrint('내 순위 뱃지 확인 실패: $e');
+    }
   }
 
   /// 대화 상대의 공개 프로필 (등록된 것이 없거나 읽지 못하면 null)

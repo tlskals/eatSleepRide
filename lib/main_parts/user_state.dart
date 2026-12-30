@@ -65,13 +65,24 @@ class RiderBadge {
   });
 }
 
+const String kPointRankBadgeId = 'point_rank';
+
 /// 🤝 서버가 매일 새벽 집계한 동행 기록 (ride_counts/{uid}, 기준은 functions/ride_counts.js)
 class RideStats {
   final int count; // 전체
   final int postCount; // 모집글·매칭 (뉴비존 제외)
   final int teachCount; // 뉴비존에서 스승으로 탄 횟수
   final int resortCount; // 같이 탄 스키장 수
-  const RideStats({this.count = 0, this.postCount = 0, this.teachCount = 0, this.resortCount = 0});
+  final int pointRank; // 현재 파우더 포인트 순위 1~3 (아니면 0). 서버가 10분마다 갱신
+  final bool point2500; // 2,500P를 달성한 적 있음
+  const RideStats({
+    this.count = 0,
+    this.postCount = 0,
+    this.teachCount = 0,
+    this.resortCount = 0,
+    this.pointRank = 0,
+    this.point2500 = false,
+  });
 
   factory RideStats.fromMap(Map<String, dynamic>? d) {
     int n(String key) => (d?[key] as num?)?.toInt() ?? 0;
@@ -80,19 +91,45 @@ class RideStats {
       postCount: n('postCount'),
       teachCount: n('teachCount'),
       resortCount: n('resortCount'),
+      pointRank: n('pointRank'),
+      point2500: d?['point2500'] == true,
     );
   }
 
+  /// 내 화면용: 이름을 숨겨도 내 순위 뱃지는 나에게 보임
+  RideStats withMyPoints({required int rank, required int points}) => RideStats(
+        count: count,
+        postCount: postCount,
+        teachCount: teachCount,
+        resortCount: resortCount,
+        pointRank: rank >= 1 && rank <= 3 ? rank : 0,
+        point2500: point2500 || points >= 2500,
+      );
+
+  static RiderBadge _badge(String id, String emoji, String title, String description, bool done) => RiderBadge(
+        id: id,
+        emoji: emoji,
+        title: title,
+        description: description,
+        isUnlocked: done,
+        unlockedDate: done ? '조건 달성' : '미획득',
+      );
+
+  /// 포인트 뱃지: 2,500P 달성 → 1~3위인 동안에는 순위 뱃지 (내려오면 다시 2,500P 뱃지)
+  List<RiderBadge> get pointBadges => [
+        _badge('point_2500', '💎', '파우더 레전드', '파우더 포인트 2,500P 이상 달성 시 획득', point2500),
+        _badge(
+          kPointRankBadgeId,
+          const {1: '🥇', 2: '🥈', 3: '🥉'}[pointRank] ?? '🥇',
+          pointRank > 0 ? '포인트 $pointRank위' : '포인트 TOP 3',
+          '파우더 포인트 1~3위인 동안에만 받는 특별 뱃지예요. 순위가 바뀌면 함께 바뀌어요.',
+          pointRank > 0,
+        ),
+      ];
+
   /// 종류마다 낮은 단계부터. 이름·설명을 바꿔도 기록은 그대로
   List<List<RiderBadge>> get _badgeGroups {
-    RiderBadge badge(String id, String emoji, String title, String description, bool done) => RiderBadge(
-          id: id,
-          emoji: emoji,
-          title: title,
-          description: description,
-          isUnlocked: done,
-          unlockedDate: done ? '조건 달성' : '미획득',
-        );
+    const badge = _badge;
     return [
       [
         badge('first_ride', '⛷️', '첫 동행 성사', '모집글·매칭으로 같이타요 1회 완료 시 획득', postCount >= 1),
@@ -114,9 +151,15 @@ class RideStats {
 
   List<RiderBadge> get badges => [for (final g in _badgeGroups) ...g];
 
-  /// 다른 사람에게 보여줄 뱃지: 종류마다 가장 높은 단계 하나 (최대 3개)
-  List<RiderBadge> get topBadges => [
-        for (final g in _badgeGroups)
+  /// 다른 사람에게 보여줄 뱃지: 종류마다 가장 높은 단계 하나 (최대 4개)
+  List<RiderBadge> get topBadges => topBadgesFor(anonymous: false);
+
+  /// 익명으로 쓰는 곳에서는 순위 뱃지를 뺌 (순위표의 이름과 맞춰 보면 누구인지 알 수 있어서)
+  List<RiderBadge> topBadgesFor({required bool anonymous}) => [
+        for (final g in [
+          [for (final b in pointBadges) if (!anonymous || b.id != kPointRankBadgeId) b],
+          ..._badgeGroups,
+        ])
           ?g.where((b) => b.isUnlocked).lastOrNull,
       ];
 }
@@ -212,6 +255,7 @@ class UserProfile {
       isUnlocked: snowPoints >= 300,
       unlockedDate: snowPoints >= 300 ? '조건 달성' : '미획득',
     ),
+    ...rideStats.pointBadges,
   ];
 
   String get effectiveRiderTitle {
