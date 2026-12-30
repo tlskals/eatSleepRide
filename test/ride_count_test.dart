@@ -82,7 +82,7 @@ void main() {
     }
 
     testWidgets('익명방에서도 동행 횟수가 보이고 0회도 숨기지 않음 (다크: $dark)', (t) async {
-      RideCountText.debugFetch = (uid) async => uid == 'host' ? 3 : 0;
+      RideCountText.debugFetch = (uid) async => RideStats(count: uid == 'host' ? 3 : 0);
       await open(t, _room());
       expect(find.text(' · 동행 3회'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('chat_sender_avatar')));
@@ -91,7 +91,7 @@ void main() {
       expect(t.takeException(), isNull);
 
       await t.pumpWidget(const SizedBox());
-      RideCountText.debugFetch = (_) async => 0;
+      RideCountText.debugFetch = (_) async => const RideStats();
       await open(t, _room());
       expect(find.text(' · 동행 0회'), findsOneWidget);
     });
@@ -100,7 +100,7 @@ void main() {
       t.view.physicalSize = const Size(1125, 2436); // 폭 375
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
-      RideCountText.debugFetch = (_) async => 12;
+      RideCountText.debugFetch = (_) async => const RideStats(count: 12);
       for (final name in ['익명의라이더 A', '열글자를꽉채운닉네임']) {
         await t.pumpWidget(MaterialApp(
           key: UniqueKey(),

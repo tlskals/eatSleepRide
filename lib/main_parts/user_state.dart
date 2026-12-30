@@ -65,7 +65,64 @@ class RiderBadge {
   });
 }
 
+/// 🤝 서버가 매일 새벽 집계한 동행 기록 (ride_counts/{uid}, 기준은 functions/ride_counts.js)
+class RideStats {
+  final int count; // 전체
+  final int postCount; // 모집글·매칭 (뉴비존 제외)
+  final int teachCount; // 뉴비존에서 스승으로 탄 횟수
+  final int resortCount; // 같이 탄 스키장 수
+  const RideStats({this.count = 0, this.postCount = 0, this.teachCount = 0, this.resortCount = 0});
+
+  factory RideStats.fromMap(Map<String, dynamic>? d) {
+    int n(String key) => (d?[key] as num?)?.toInt() ?? 0;
+    return RideStats(
+      count: n('count'),
+      postCount: n('postCount'),
+      teachCount: n('teachCount'),
+      resortCount: n('resortCount'),
+    );
+  }
+
+  /// 종류마다 낮은 단계부터. 이름·설명을 바꿔도 기록은 그대로
+  List<List<RiderBadge>> get _badgeGroups {
+    RiderBadge badge(String id, String emoji, String title, String description, bool done) => RiderBadge(
+          id: id,
+          emoji: emoji,
+          title: title,
+          description: description,
+          isUnlocked: done,
+          unlockedDate: done ? '조건 달성' : '미획득',
+        );
+    return [
+      [
+        badge('first_ride', '⛷️', '첫 동행 성사', '모집글·매칭으로 같이타요 1회 완료 시 획득', postCount >= 1),
+        badge('ride_veteran', '🏂', '동행 베테랑', '모집글·매칭으로 같이타요 5회 이상 완료 시 획득', postCount >= 5),
+        badge('ride_master', '🏆', '슬로프 마스터', '모집글·매칭으로 같이타요 10회 이상 완료 시 획득', postCount >= 10),
+      ],
+      [
+        badge('teach_1', '🌱', '뉴비 키우기', '뉴비존에서 일일스승으로 1회 같이 타면 획득', teachCount >= 1),
+        badge('teach_5', '🧺', '뉴비 수집가', '뉴비존에서 일일스승으로 5회 이상 같이 타면 획득', teachCount >= 5),
+        badge('teach_10', '😈', '뉴비 학살자', '뉴비존에서 일일스승으로 10회 이상 같이 타면 획득', teachCount >= 10),
+      ],
+      [
+        badge('resort_3', '🧭', '원정 라이더', '서로 다른 스키장 3곳에서 같이 타면 획득', resortCount >= 3),
+        badge('resort_5', '🚠', '전국구 라이더', '서로 다른 스키장 5곳에서 같이 타면 획득', resortCount >= 5),
+        badge('resort_13', '🏔️', '전국 제패', '스키장 13곳 모두에서 같이 타면 획득', resortCount >= 13),
+      ],
+    ];
+  }
+
+  List<RiderBadge> get badges => [for (final g in _badgeGroups) ...g];
+
+  /// 다른 사람에게 보여줄 뱃지: 종류마다 가장 높은 단계 하나 (최대 3개)
+  List<RiderBadge> get topBadges => [
+        for (final g in _badgeGroups)
+          ?g.where((b) => b.isUnlocked).lastOrNull,
+      ];
+}
+
 class UserProfile {
+  RideStats rideStats = const RideStats();
   final String id;
   final SocialAuthProvider provider;
   final String email;
@@ -90,6 +147,8 @@ class UserProfile {
   bool eventNotification; // 🎁 시즌 이벤트 및 혜택 알림 수신 동의 여부 (정보통신망법)
   DateTime? eventConsentDate; // 수신 동의/변경 일시
   DateTime? lastSnowPointDate;
+  DateTime? lastPostPointDate; // ✍️ 모집글 작성 포인트를 마지막으로 받은 일시
+  bool rankingNamePublic; // ❄️ 파우더 순위에 내 이름 공개 여부 (기본: 숨김)
   DateTime? lastAttendanceDate; // 📅 매일 첫 접속 출석체크 일시
 
   // 🚨 신고 및 단계별 제재 (1회: 24h, 2회: 72h, 3회: 144h, 4회: 영구정지)
@@ -112,6 +171,12 @@ class UserProfile {
     return lastSnowPointDate!.isAfter(cutoff);
   }
 
+  /// 모집글 작성 포인트는 하루 한 번
+  bool get hasEarnedPostPointToday {
+    final last = lastPostPointDate, now = DateTime.now();
+    return last != null && last.year == now.year && last.month == now.month && last.day == now.day;
+  }
+
   bool get hasCheckedInToday {
     if (lastAttendanceDate == null) return false;
     final now = DateTime.now();
@@ -120,32 +185,9 @@ class UserProfile {
            lastAttendanceDate!.day == now.day;
   }
 
-  /// 🎖️ 동행 성사 횟수(completedRidesCount) 및 설질 포인트(snowPoints) 기준 실시간 자동 언락 뱃지
+  /// 🎖️ 동행 기록(rideStats) 및 설질 포인트(snowPoints) 기준 실시간 자동 언락 뱃지
   List<RiderBadge> get badges => [
-    RiderBadge(
-      id: 'first_ride',
-      title: '첫 동행 성사',
-      emoji: '⛷️',
-      description: '첫 같이타요 슬로프 동행 1회 완료 시 획득',
-      isUnlocked: completedRidesCount >= 1,
-      unlockedDate: completedRidesCount >= 1 ? '조건 달성' : '미획득',
-    ),
-    RiderBadge(
-      id: 'ride_veteran',
-      title: '동행 베테랑',
-      emoji: '🏂',
-      description: '슬로프 동행 3회 이상 완료 시 획득',
-      isUnlocked: completedRidesCount >= 3,
-      unlockedDate: completedRidesCount >= 3 ? '조건 달성' : '미획득',
-    ),
-    RiderBadge(
-      id: 'ride_master',
-      title: '슬로프 마스터',
-      emoji: '🏆',
-      description: '슬로프 동행 5회 이상 완료 시 획득',
-      isUnlocked: completedRidesCount >= 5,
-      unlockedDate: completedRidesCount >= 5 ? '조건 달성' : '미획득',
-    ),
+    ...rideStats.badges,
     RiderBadge(
       id: 'powder_sprout',
       title: '설질 새싹',
@@ -207,6 +249,8 @@ class UserProfile {
     this.eventNotification = true,
     this.eventConsentDate,
     this.lastSnowPointDate,
+    this.lastPostPointDate,
+    this.rankingNamePublic = false,
     this.lastAttendanceDate,
     this.sanctionCount = 0,
     this.sanctionUntil,
@@ -343,6 +387,8 @@ class UserProfile {
       'eventNotification': eventNotification,
       'eventConsentDate': eventConsentDate?.toIso8601String(),
       'lastSnowPointDate': lastSnowPointDate?.toIso8601String(),
+      'lastPostPointDate': lastPostPointDate?.toIso8601String(),
+      'rankingNamePublic': rankingNamePublic,
       'lastAttendanceDate': lastAttendanceDate?.toIso8601String(),
       'sanctionCount': sanctionCount,
       'sanctionUntil': sanctionUntil?.toIso8601String(),
@@ -394,6 +440,8 @@ class UserProfile {
       lastSnowPointDate: json['lastSnowPointDate'] != null
           ? DateTime.tryParse(json['lastSnowPointDate'])
           : null,
+      lastPostPointDate: DateTime.tryParse('${json['lastPostPointDate'] ?? ''}'),
+      rankingNamePublic: json['rankingNamePublic'] == true,
       lastAttendanceDate: json['lastAttendanceDate'] != null
           ? DateTime.tryParse(json['lastAttendanceDate'])
           : null,

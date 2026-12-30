@@ -3,6 +3,7 @@ const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { groupChatPush } = require("./chat_push");
+const { resortKey } = require("./resort_key");
 const { isLatestTokenOwner } = require("./push_token");
 const rideCountsLib = require("./ride_counts");
 const sanctionKeepLib = require("./sanction_keep");
@@ -47,29 +48,7 @@ exports.sendPushOnNotification = functions
     // 🏔️ 내 베이스 스키장 새 글 알림 (같이타요 · 뉴비존 대상, 4인 파티/랜덤 매칭 제외)
     // FCM 토픽 방식(resort_<id>)으로 단 1회 발송 -> Firestore users 읽기 0건, 비용 $0 (요금 폭탄 원천 차단!)
     if (type === "base_resort_post") {
-      const resolveResortTopic = (s) => {
-        const norm = String(s || "")
-          .replace(/\([^)]*\)/g, "")
-          .replace(/\s+/g, "")
-          .replace(/(리조트|파크|스키장)/g, "")
-          .trim()
-          .toLowerCase();
-        if (!norm) return "";
-        if (norm.includes("곤지암") || norm === "gonjiam") return "resort_gonjiam";
-        if (norm.includes("비발디") || norm === "vivaldi") return "resort_vivaldi";
-        if (norm.includes("용평") || norm === "yongpyong") return "resort_yongpyong";
-        if (norm.includes("휘닉스") || norm === "phoenix") return "resort_phoenix";
-        if (norm.includes("하이원") || norm === "high1") return "resort_high1";
-        if (norm.includes("웰리힐리") || norm === "wellihilli") return "resort_wellihilli";
-        if (norm.includes("지산") || norm === "jisan") return "resort_jisan";
-        if (norm.includes("오투") || norm === "o2") return "resort_o2";
-        if (norm.includes("엘리시안") || norm === "elysian") return "resort_elysian";
-        if (norm.includes("무주") || norm === "muju") return "resort_muju";
-        if (norm.includes("알펜시아") || norm === "alpensia") return "resort_alpensia";
-        if (norm.includes("오크밸리") || norm === "oakvalley") return "resort_oakvalley";
-        if (norm.includes("에덴밸리") || norm === "edenvalley") return "resort_edenvalley";
-        return "";
-      };
+      const resolveResortTopic = (s) => (resortKey(s) ? `resort_${resortKey(s)}` : "");
 
       const resortTopic =
         (typeof data.resortTopic === "string" && data.resortTopic.startsWith("resort_"))
@@ -1089,5 +1068,21 @@ exports.checkStoreVersions = onSchedule(
   },
   async () => {
     await storeVersion.checkStores({ db, FieldValue, logger });
+  }
+);
+
+/** ❄️ 10분마다 파우더 포인트 순위 갱신 (기준은 powder_ranking.js) */
+const updatePowderRanking = require("./powder_ranking").create({ db, Timestamp });
+exports.updatePowderRanking = onSchedule(
+  {
+    schedule: "*/10 * * * *",
+    timeZone: "Asia/Seoul",
+    region: "asia-northeast3",
+    serviceAccount: "239117471945-compute@developer.gserviceaccount.com",
+    memory: "256MiB",
+    maxInstances: 1,
+  },
+  async () => {
+    await updatePowderRanking();
   }
 );

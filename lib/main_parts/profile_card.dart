@@ -98,7 +98,7 @@ class ProfileAvatar extends StatelessWidget {
 const bool kShowRideCount = true;
 
 /// 🤝 성사된 동행 횟수. 불러오기 전이거나 못 읽으면 아무것도 보이지 않음
-class RideCountText extends StatefulWidget {
+class RideCountText extends StatelessWidget {
   final String? uid;
   final String prefix, suffix;
   final TextStyle? style;
@@ -106,14 +106,76 @@ class RideCountText extends StatefulWidget {
 
   /// 테스트용
   @visibleForTesting
-  static Future<int?> Function(String uid)? debugFetch;
+  static Future<RideStats?> Function(String uid)? debugFetch;
 
   @override
-  State<RideCountText> createState() => _RideCountTextState();
+  Widget build(BuildContext context) => RideStatsBuilder(
+        uid: uid,
+        builder: (context, stats) => Text(
+          '$prefix동행 ${stats.count}회$suffix',
+          maxLines: 1,
+          style: style ?? TextStyle(fontSize: 12, color: context.pal.sub),
+        ),
+      );
 }
 
-class _RideCountTextState extends State<RideCountText> {
-  Future<int?>? _count;
+/// 🎖️ 획득한 동행 뱃지 (종류마다 가장 높은 단계). 없으면 아무것도 보이지 않음
+class RiderBadgeChips extends StatelessWidget {
+  final String? uid;
+  final WrapAlignment alignment;
+  final EdgeInsets padding;
+  const RiderBadgeChips({super.key, required this.uid, this.alignment = WrapAlignment.start, this.padding = EdgeInsets.zero});
+
+  @override
+  Widget build(BuildContext context) => RideStatsBuilder(
+        uid: uid,
+        builder: (context, stats) {
+          final badges = stats.topBadges;
+          if (badges.isEmpty) return const SizedBox.shrink();
+          final pal = context.pal;
+          return Padding(
+            padding: padding,
+            child: Wrap(
+              alignment: alignment,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final b in badges)
+                  Tooltip(
+                    message: b.description,
+                    triggerMode: TooltipTriggerMode.tap,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: pal.card2,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: pal.line),
+                      ),
+                      child: Text(
+                        '${b.emoji} ${b.title}',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: pal.text),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+}
+
+/// 동행 기록을 한 번만 불러와 그림. 불러오기 전이거나 못 읽으면 아무것도 보이지 않음
+class RideStatsBuilder extends StatefulWidget {
+  final String? uid;
+  final Widget Function(BuildContext context, RideStats stats) builder;
+  const RideStatsBuilder({super.key, required this.uid, required this.builder});
+
+  @override
+  State<RideStatsBuilder> createState() => _RideStatsBuilderState();
+}
+
+class _RideStatsBuilderState extends State<RideStatsBuilder> {
+  Future<RideStats?>? _stats;
 
   @override
   void initState() {
@@ -122,28 +184,22 @@ class _RideCountTextState extends State<RideCountText> {
   }
 
   @override
-  void didUpdateWidget(RideCountText old) {
+  void didUpdateWidget(RideStatsBuilder old) {
     super.didUpdateWidget(old);
     if (old.uid != widget.uid) _load();
   }
 
   void _load() {
     final uid = widget.uid ?? '';
-    _count = !kShowRideCount || uid.isEmpty
+    _stats = !kShowRideCount || uid.isEmpty
         ? null
-        : (RideCountText.debugFetch ?? AppFirebaseService.instance.fetchRideCount)(uid);
+        : (RideCountText.debugFetch ?? AppFirebaseService.instance.fetchRideStats)(uid);
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<int?>(
-        future: _count,
-        builder: (context, snap) => snap.data == null
-            ? const SizedBox.shrink()
-            : Text(
-                '${widget.prefix}동행 ${snap.data}회${widget.suffix}',
-                maxLines: 1,
-                style: widget.style ?? TextStyle(fontSize: 12, color: context.pal.sub),
-              ),
+  Widget build(BuildContext context) => FutureBuilder<RideStats?>(
+        future: _stats,
+        builder: (context, snap) => snap.data == null ? const SizedBox.shrink() : widget.builder(context, snap.data!),
       );
 }
 
@@ -207,6 +263,7 @@ void showPublicProfileSheet(
               Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
               const SizedBox(height: 4),
               RideCountText(uid: uid, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pal.sub)),
+              RiderBadgeChips(uid: uid, alignment: WrapAlignment.center, padding: const EdgeInsets.only(top: 10)),
               const SizedBox(height: 12),
               if (profile != null && profile.isPublic)
                 Container(

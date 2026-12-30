@@ -163,19 +163,18 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
 
   Future<void> _executeJoinRide() async {
     if (_isJoining) return;
-    final String myAssignedName;
-    if (widget.post.isAnonymous) {
-      myAssignedName = widget.post.getNextAnonymousName();
-    } else {
-      myAssignedName = gCurrentUser?.nickname ?? '익명의 라이더';
-    }
+    var myAssignedName = widget.post.isAnonymous
+        ? RidePost.nextAnonymousName(widget.post.participantNames)
+        : gCurrentUser?.nickname ?? '익명의 라이더';
 
     // 🚀 서버에 먼저 반영하고, 성공했을 때만 참여한 것으로 표시 (그 사이 마감·승인제로 바뀌었을 수 있음)
     if (widget.post.id.isNotEmpty) {
       setState(() => _isJoining = true);
       String? error;
       try {
-        await AppFirebaseService.instance.toggleJoinRidePost(widget.post.id, myAssignedName);
+        // 익명 이름은 서버의 최신 참여자 목록으로 정해짐 (그 사이 다른 사람이 참여했을 수 있음)
+        myAssignedName =
+            await AppFirebaseService.instance.toggleJoinRidePost(widget.post.id, myAssignedName) ?? myAssignedName;
       } on RideJoinException catch (e) {
         error = e.message;
       } catch (_) {
@@ -194,6 +193,10 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
       widget.post.currentMembers += 1;
       if (!widget.post.participantNames.contains(myAssignedName)) {
         widget.post.participantNames.add(myAssignedName);
+      }
+      final myUid = gCurrentUser?.id ?? '';
+      if (myUid.isNotEmpty && !widget.post.participantUids.contains(myUid)) {
+        widget.post.participantUids.add(myUid);
       }
       widget.post.chatMessages.add(
         ChatMessage(
@@ -541,6 +544,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   Chip(label: Text('참가 중', style: TextStyle(fontSize: 11, color: context.pal.acc2))),
               ],
             ),
+            RiderBadgeChips(uid: post.authorUid, padding: const EdgeInsets.only(top: 12)),
 
             const SizedBox(height: 18),
             if (post.isNewbiePost) ...[

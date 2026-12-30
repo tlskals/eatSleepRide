@@ -141,7 +141,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   String _senderName(ChatMessage msg) {
     final uid = msg.senderUid ?? '';
     final post = widget.post;
-    if (uid.isEmpty || msg.isSystem || roomHidesIdentity(post)) return msg.sender;
+    if (uid.isEmpty || msg.isSystem) return msg.sender;
+    // 익명방은 배정된 이름으로 표시 (구버전 앱이 남의 이름(B)으로 저장한 메시지도 바로잡음)
+    if (roomHidesIdentity(post)) return post.assignedAnonymousName(uid) ?? msg.sender;
     final i = post.participantUids.indexOf(uid);
     if (i != -1 && post.participantUids.length == post.participantNames.length) return post.participantNames[i];
     return uid == post.authorUid && post.authorName.isNotEmpty ? post.authorName : msg.sender;
@@ -216,8 +218,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   String _mediaUploadLabel = '';
 
   /// 동영상 첨부 제한 (데이터·저장공간 보호)
-  static const Duration kChatVideoMaxDuration = Duration(seconds: 60);
-  static const int kChatVideoMaxBytes = 50 * 1024 * 1024;
   StreamSubscription<Map<String, dynamic>?>? _postDocSub;
 
   @override
@@ -225,6 +225,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     super.initState();
     _scrollController.addListener(_onChatScroll);
     gOpenChatPostIds.add(widget.post.id);
+    unawaited(NotificationService.instance.clearChatRoomNotification(widget.post.id));
     gUnreadCountByPostId[widget.post.id] = 0;
     widget.post.unreadCount = 0;
     for (final p in gRidePosts) {
@@ -343,10 +344,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         return '익명의라이더 A (방장)';
       }
       if (listed != null && listed.startsWith('익명의라이더')) return listed;
-      return widget.post.participantNames.firstWhere(
-        (name) => name != widget.post.authorName && name.startsWith('익명의라이더'),
-        orElse: () => '익명의라이더 B',
-      );
+      return '익명의라이더'; // 내 자리를 아직 모르면 다른 사람 이름을 쓰지 않음
     }
     return gCurrentUser?.nickname ?? '익명의 라이더';
   }
@@ -389,7 +387,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               key: const ValueKey('chat_attach_gallery_video'),
               leading: Icon(Icons.video_library_outlined, color: context.pal.acct),
               title: const Text('앨범에서 동영상 보내기'),
-              subtitle: Text('최대 ${kChatVideoMaxDuration.inSeconds}초 · 50MB', style: const TextStyle(fontSize: 12)),
+              subtitle: Text('원본 화질 그대로 · 큰 영상은 와이파이 권장', style: const TextStyle(fontSize: 12)),
               onTap: () => Navigator.pop(ctx, 'gallery_video'),
             ),
             const SizedBox(height: 8),
@@ -403,10 +401,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final isVideo = choice == 'gallery_video';
     try {
       if (isVideo) {
-        picked = await _mediaPicker.pickVideo(
-          source: ImageSource.gallery,
-          maxDuration: kChatVideoMaxDuration,
-        );
+        picked = await _mediaPicker.pickVideo(source: ImageSource.gallery);
       } else {
         picked = await _mediaPicker.pickImage(
           source: choice == 'camera_photo' ? ImageSource.camera : ImageSource.gallery,
@@ -424,18 +419,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       return;
     }
     if (picked == null || !mounted) return;
-
-    if (isVideo) {
-      final size = await picked.length();
-      if (size > kChatVideoMaxBytes) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('동영상은 50MB 이하만 보낼 수 있어요.')),
-          );
-        }
-        return;
-      }
-    }
 
     await _uploadAndSendMedia(picked.path, isVideo: isVideo);
   }
@@ -456,10 +439,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       },
     );
 
-    if (!mounted) return;
-    setState(() => _mediaUploadProgress = null);
+    if (mounted) setState(() => _mediaUploadProgress = null);
 
     if (url == null) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(isVideo ? '동영상 전송에 실패했어요. 다시 시도해주세요.' : '사진 전송에 실패했어요. 다시 시도해주세요.')),
       );
@@ -477,15 +460,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       mediaUrl: url,
       mediaType: isVideo ? 'video' : 'image',
     );
+    // 큰 영상은 오래 걸리므로, 올리는 동안 대화방을 나갔어도 메시지는 보냄
     _deliverMessage(mediaMsg, myNickname);
   }
 
   /// 메시지 로컬 반영 + Firestore 저장 + 상대방 푸시 + 스크롤
   Future<void> _deliverMessage(ChatMessage newMsg, String myNickname) async {
-    setState(() {
-      widget.post.chatMessages.add(newMsg);
-    });
-    _scrollToLatest();
+    widget.post.chatMessages.add(newMsg);
+    if (mounted) {
+      setState(() {});
+      _scrollToLatest();
+    }
 
     // 🚀 Firestore 실시간 메시지 전송 — 저장된 메시지만 상대에게 알림 (저장이 안 됐는데 알림만 가는 일 방지)
     if (widget.post.id.isNotEmpty) {
@@ -1373,6 +1358,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                             ),
                                           ),
                                         ),
+                                        if (msg.senderUid != null && msg.senderUid == widget.post.teacherUid)
+                                          Text(
+                                            ' · 🎓 스승',
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.pal.acct),
+                                          ),
                                         if (!widget.post.isOperatorRoom) RideCountText(uid: msg.senderUid, prefix: ' · '),
                                       ],
                                     ),

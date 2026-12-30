@@ -41,6 +41,7 @@ part 'main_parts/resort_info.dart';
 part 'main_parts/settings_screen.dart';
 part 'main_parts/login_screen.dart';
 part 'main_parts/ride_post_detail.dart';
+part 'main_parts/powder_ranking.dart';
 part 'main_parts/profile_card.dart';
 part 'main_parts/chat_room.dart';
 part 'main_parts/write_ride_post.dart';

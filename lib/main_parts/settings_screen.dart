@@ -393,17 +393,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                 Text('포인트 적립 방법', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: context.pal.text)),
                 const SizedBox(height: 10),
                 _buildPointEarnRow(emoji: '📅', title: '매일 첫 앱 접속 (출석체크)', points: '+10P', desc: '하루 1회 앱 접속 시 자동 적립'),
-                _buildPointEarnRow(emoji: '🏂', title: '같이타요 모집글 동행 성사', points: '+50P', desc: '모집글 작성 또는 참가 완료 시'),
-                _buildPointEarnRow(emoji: '👤', title: '홈 스키장/프로필 설정', points: '+100P', desc: '최초 가입 및 라이딩 성향 등록 (1회)'),
+                _buildPointEarnRow(emoji: '✍️', title: '모집글 작성', points: '+50P', desc: '같이타요·뉴비존 글, 하루 1회'),
+                _buildPointEarnRow(emoji: '🏂', title: '동행 성사', points: '+50P', desc: '같이 탄 다음 날 새벽 적립 (같은 사람과는 30일에 1회)'),
+                _buildPointEarnRow(emoji: '❄️', title: '설질 한마디', points: '+50P', desc: '라운지 오늘 설질, 하루 1회'),
                 const SizedBox(height: 18),
                 const Divider(height: 1),
                 const SizedBox(height: 14),
-                Text('포인트 혜택 및 등급 안내', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: context.pal.text)),
+                Text('라이더 칭호 안내', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: context.pal.text)),
                 const SizedBox(height: 8),
                 Text(
-                  '• 1,000P 달성 시 [골드 라이더] 칭호 및 한정판 슬로프 배지 해금\n'
-                  '• 2,500P 달성 시 [플래티넘 마스터] 최고 등급 승급\n'
-                  '• 2,500P 초과 시 시즌 파우더 랭킹 (명예의 전당 Top 100) 실시간 순위 경쟁 진입',
+                  '• 슬로프 라이더: 50P 또는 동행 1회\n'
+                  '• 실버 라이더: 150P 또는 동행 3회\n'
+                  '• 골드 마스터: 300P 또는 동행 5회',
                   style: TextStyle(fontSize: 12.5, color: context.pal.sub, height: 1.5),
                 ),
                 const SizedBox(height: 20),
@@ -1281,7 +1282,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   iconColor: context.pal.acct,
                   label: '라이더 칭호',
                   value: user.effectiveRiderTitle,
-                  subText: '상위 15% 라이더',
+                  subText: '포인트·동행으로 승급',
                 ),
               ),
             ],
@@ -1292,37 +1293,25 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           Row(
             children: [
               Expanded(
-                child: InkWell(
-                  onTap: _showPowderPointGuide,
-                  borderRadius: BorderRadius.circular(10),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildStatItem(
+                      icon: Icons.ac_unit_rounded,
+                      iconColor: context.pal.acct,
+                      label: '파우더 포인트',
+                      value: '${user.snowPoints}P',
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        Row(
-                          children: [
-                            Icon(Icons.ac_unit_rounded, size: 16, color: context.pal.acct),
-                            const SizedBox(width: 6),
-                            Text('파우더 포인트', style: TextStyle(fontSize: 12, color: context.pal.sub)),
-                            const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: context.pal.acct.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text('적립방법 >', style: TextStyle(fontSize: 9.5, color: context.pal.acct, fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text('${user.snowPoints}P', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text)),
-                        const SizedBox(height: 2),
-                        Text('터치하여 적립 방법 확인', style: TextStyle(fontSize: 10.5, color: context.pal.acct, fontWeight: FontWeight.w500)),
+                        _buildPointButton('적립방법', _showPowderPointGuide),
+                        _buildPointButton('순위', () => showPowderRankingDialog(context)),
                       ],
                     ),
-                  ),
+                  ],
                 ),
               ),
               Container(width: 1, height: 48, color: context.pal.card2),
@@ -1342,12 +1331,28 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     );
   }
 
+  Widget _buildPointButton(String label, VoidCallback onTap) => Padding(
+        padding: const EdgeInsets.only(left: 2),
+        child: Material(
+          color: context.pal.soft,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.pal.acct)),
+            ),
+          ),
+        ),
+      );
+
   Widget _buildStatItem({
     required IconData icon,
     required Color iconColor,
     required String label,
     required String value,
-    required String subText,
+    String? subText,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1363,8 +1368,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const SizedBox(height: 4),
           Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.pal.text)),
-          const SizedBox(height: 2),
-          Text(subText, style: TextStyle(fontSize: 10.5, color: context.pal.sub)),
+          if (subText != null) ...[
+            const SizedBox(height: 2),
+            Text(subText, style: TextStyle(fontSize: 10.5, color: context.pal.sub)),
+          ],
         ],
       ),
     );
@@ -1373,6 +1380,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   // -------------------------------------------------------------
   // 위젯 3: 나의 슬로프 배지 보관함
   // -------------------------------------------------------------
+  bool _badgesOpen = false;
+
   Widget _buildBadgeCollectionCard(UserProfile user) {
     final unlockedCount = user.badges.where((b) => b.isUnlocked).length;
 
@@ -1387,10 +1396,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          InkWell(
+            key: const ValueKey('badge_toggle'),
+            onTap: () => setState(() => _badgesOpen = !_badgesOpen),
+            borderRadius: BorderRadius.circular(8),
+            child: Row(
             children: [
-              const Text('획득한 슬로프 배지', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+              const Expanded(child: Text('획득한 슬로프 배지', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold))),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -1402,10 +1414,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: context.pal.acct),
                 ),
               ),
+              const SizedBox(width: 6),
+              Icon(_badgesOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: context.pal.sub),
             ],
           ),
-          const SizedBox(height: 14),
-          GridView.builder(
+          ),
+          if (_badgesOpen) const SizedBox(height: 14),
+          if (_badgesOpen) GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: user.badges.length,
@@ -2179,6 +2194,25 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   ),
                 ),
               );
+            },
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          SwitchListTile(
+            key: const ValueKey('ranking_name_switch'),
+            secondary: const Icon(Icons.leaderboard_rounded, color: Color(0xFF0EA5E9)),
+            title: const Text('랭킹에 내 이름 숨기기', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              '파우더 포인트 순위에 이름 대신 \'이름을 숨긴 라이더\'로 표시 (최대 10분 뒤 반영)',
+              style: TextStyle(fontSize: 11.5, color: context.pal.sub),
+            ),
+            value: !(gCurrentUser?.rankingNamePublic ?? false),
+            onChanged: (hide) async {
+              final saving = AppFirebaseService.instance.updateRankingNamePublic(!hide);
+              setState(() {});
+              final ok = await saving;
+              if (!mounted) return;
+              setState(() {});
+              if (!ok) _showProfileSaveError();
             },
           ),
           const Divider(height: 1, indent: 16, endIndent: 16),

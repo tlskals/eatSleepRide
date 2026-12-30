@@ -37,6 +37,7 @@ const d = (s) => new Date(at(s));
   assert.deepStrictEqual(["a", "b", "c", "x"].map(count), [1, 1, 0, 0]);
   assert.strictEqual(db.store.get("users/a").completedRidesCount, 1);
   assert.strictEqual(db.store.get("users/a").nickname, "a");
+  assert.strictEqual(db.store.get("users/a").snowPoints, 50, "동행 1회에 50P, 다시 돌아도 한 번만");
 
   // 같은 두 사람은 30일에 한 번, 새로운 사람이 있으면 셈
   await room("again", "2027-01-05", ["a", "b"], ["a", "b"]);
@@ -46,6 +47,28 @@ const d = (s) => new Date(at(s));
   await room("month", "2027-01-29", ["a", "b"], ["a", "b"]);
   await svc.countFinishedRides(at("2027-01-30T03:30:00"));
   assert.strictEqual(count("a"), 3, "30일이 지나면 다시 셈");
+
+  // 배지: 모집글 / 뉴비존 스승 / 스키장 수를 따로 셈
+  const stat = (u) => { const s = db.store.get(`ride_counts/${u}`) || {}; return [s.count || 0, s.postCount || 0, s.teachCount || 0, s.resortCount || 0]; };
+  for (const u of ["t", "s1", "s2", "m", "p", "q"]) await db.collection("users").doc(u).set({ nickname: u });
+  const nb = (mode, authorUid, resortName) => ({ isNewbiePost: true, newbieMode: mode, authorUid, resortName });
+  await room("mentor", "2027-02-01", ["t", "s1", "s2"], ["t", "s1", "s2"], nb("mentor", "t", "하이원리조트 (정선)"));
+  await room("mentee", "2027-02-01", ["m", "p"], ["m", "p"], nb("mentee", "m", "지산리조트 (이천)"));
+  await room("buddy", "2027-02-01", ["t", "p"], ["t", "p"], nb("buddy", "t", "하이원 리조트"));
+  await room("post", "2027-02-02", ["t", "q"], ["t", "q"], { authorUid: "q", resortName: "지산포레스트 (이천)" });
+  await svc.countFinishedRides(at("2027-02-03T03:30:00"));
+  assert.deepStrictEqual(stat("t"), [3, 1, 1, 2], "하이원 두 번은 한 곳, 뉴비끼리는 스승 아님");
+  assert.deepStrictEqual(stat("s1"), [1, 0, 0, 1]);
+  assert.deepStrictEqual(stat("m"), [1, 0, 0, 1], "일일제자 글쓴이는 스승이 아님");
+  assert.deepStrictEqual(stat("p"), [2, 0, 1, 2]);
+  assert.deepStrictEqual(stat("q"), [1, 1, 0, 1]);
+  assert.deepStrictEqual(db.store.get("ride_resorts/t").resorts.sort(), ["high1", "jisan"]);
+  assert.deepStrictEqual(lib.teachersOf({ ...nb("mentee", "m"), participantUids: ["m", "p", "q"] }), []);
+
+  // 스키장 이름 표기가 달라도 같은 곳, 13곳을 모두 앎
+  const { resortKey, RESORTS } = require("./resort_key");
+  assert.strictEqual(RESORTS.length, 13);
+  assert.deepStrictEqual(["모나용평 (평창)", "지산리조트 (이천)", "지산포레스트 (이천)", "O2", "휘닉스파크 (평창)", "같이타요", ""].map(resortKey), ["yongpyong", "jisan", "jisan", "o2", "phoenix", "", ""]);
 
   // 방장 탈퇴: 남은 사람은 24시간 볼 수 있고, 방장 정보는 남지 않음
   const now = at("2027-02-01T12:00:00");
@@ -72,6 +95,8 @@ const d = (s) => new Date(at(s));
   }
   await svc.deleteRideRecords("a");
   assert(!db.store.has("ride_counts/a"));
+  await svc.deleteRideRecords("t");
+  assert(!db.store.has("ride_resorts/t"), "탈퇴하면 스키장 기록도 삭제");
   assert(![...db.store.values()].some((v) => (v.uids || []).includes("a")));
   console.log("ride_counts ok");
 })().catch((e) => { console.error(e); process.exit(1); });

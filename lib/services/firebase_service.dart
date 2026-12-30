@@ -427,6 +427,8 @@ class AppFirebaseService {
           eventConsentDate: (data['eventConsentDate'] is Timestamp)
               ? (data['eventConsentDate'] as Timestamp).toDate()
               : null,
+          rankingNamePublic: data['rankingNamePublic'] == true,
+          lastPostPointDate: (data['lastPostPointDate'] as Timestamp?)?.toDate(),
           lastSnowPointDate: (data['lastSnowPointDate'] is Timestamp)
               ? (data['lastSnowPointDate'] as Timestamp).toDate()
               : null,
@@ -531,6 +533,8 @@ class AppFirebaseService {
           gCurrentUser!.isPermanentlyBanned = data['isPermanentlyBanned'] ?? gCurrentUser!.isPermanentlyBanned;
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
+          gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
+          gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
           gCurrentUser!.lastSnowPointDate = (data['lastSnowPointDate'] is Timestamp)
@@ -609,6 +613,8 @@ class AppFirebaseService {
           gCurrentUser!.isPermanentlyBanned = data['isPermanentlyBanned'] ?? gCurrentUser!.isPermanentlyBanned;
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
+          gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
+          gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
           gCurrentUser!.lastSnowPointDate = (data['lastSnowPointDate'] is Timestamp)
@@ -659,15 +665,64 @@ class AppFirebaseService {
       }
     }
 
-    user.snowPoints += 10;
     user.lastAttendanceDate = now;
-    await saveUserProfile(user);
+    await _earnPoints(user, 10);
     notifyCurrentUserChanged();
     debugPrint('🎉 [출석체크] +10P 적립 성공! 총 보유: ${user.snowPoints}P');
     return true;
   }
 
-  Future<void> saveUserProfile(UserProfile profile) async {
+  /// [earned]: 방금 받은 파우더 포인트. 서버(동행 집계)도 점수를 더하므로 전체 값을 덮어쓰지 않고 더하기만 함
+  Future<void> _earnPoints(UserProfile user, int earned) {
+    user.snowPoints += earned;
+    return saveUserProfile(user, earned: earned);
+  }
+
+  /// ❄️ 파우더 포인트 순위 (1~50위는 서버 집계, 내 순위는 나보다 점수가 높은 사람 수 + 1)
+  Future<PowderRanking> fetchPowderRanking() async {
+    const limit = Duration(seconds: 12);
+    final doc = await _firestore.collection('app_config').doc('powder_ranking').get().timeout(limit);
+    final me = gCurrentUser;
+    int? myRank;
+    if (me != null && me.id.isNotEmpty && me.snowPoints > 0) {
+      try {
+        final above = await _firestore
+            .collection('users')
+            .where('snowPoints', isGreaterThan: me.snowPoints)
+            .count()
+            .get()
+            .timeout(limit);
+        myRank = (above.count ?? 0) + 1;
+      } catch (e) {
+        debugPrint('내 순위 조회 실패: $e');
+      }
+    }
+    return PowderRanking(top: PowderRanking.parse(doc.data()), myRank: myRank);
+  }
+
+  /// ❄️ 순위에 내 이름 공개·숨김. 실패하면 되돌리고 false
+  /// (saveUserProfile에는 넣지 않음: 다른 기기의 옛 값으로 다시 공개되는 일을 막음)
+  Future<bool> updateRankingNamePublic(bool isPublic) async {
+    final user = gCurrentUser;
+    if (user == null || user.id.isEmpty) return false;
+    final old = user.rankingNamePublic;
+    user.rankingNamePublic = isPublic;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user.id)
+          .set({'rankingNamePublic': isPublic}, SetOptions(merge: true)).timeout(const Duration(seconds: 12));
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('saved_user_profile_json', jsonEncode(user.toJson()));
+      return true;
+    } catch (e) {
+      debugPrint('순위 이름 설정 저장 실패: $e');
+      user.rankingNamePublic = old;
+      return false;
+    }
+  }
+
+  Future<void> saveUserProfile(UserProfile profile, {int earned = 0}) async {
     try {
       // 1. 기기 로컬 캐시 저장 (자동 로그인 유지)
       final prefs = await SharedPreferences.getInstance();
@@ -686,7 +741,8 @@ class AppFirebaseService {
         'ageGroup': profile.ageGroup,
         'joinedAt': Timestamp.fromDate(profile.joinedAt),
         'taggedReviewsCount': profile.taggedReviewsCount,
-        'snowPoints': profile.snowPoints,
+        if (earned > 0) 'snowPoints': FieldValue.increment(earned),
+        if (profile.lastPostPointDate != null) 'lastPostPointDate': Timestamp.fromDate(profile.lastPostPointDate!),
         'riderTitle': profile.riderTitle,
         'blockedUsers': profile.blockedUsers,
         'matchNotification': profile.matchNotification,
@@ -792,26 +848,26 @@ class AppFirebaseService {
   }
 
   /// 🤝 성사된 동행 횟수 (서버가 매일 새벽 집계, ride_counts/{uid}). 앱을 켜 둔 동안 사람마다 한 번만 조회
-  final Map<String, Future<int?>> _rideCounts = {};
+  final Map<String, Future<RideStats?>> _rideStats = {};
 
   /// 못 읽으면 null (표시하지 않음), 아직 기록이 없으면 0
-  Future<int?> fetchRideCount(String uid) => _rideCounts[uid] ??= () async {
+  Future<RideStats?> fetchRideStats(String uid) => _rideStats[uid] ??= () async {
         try {
-          final data = (await _firestore.collection('ride_counts').doc(uid).get()).data();
-          return (data?['count'] as num?)?.toInt() ?? 0;
+          return RideStats.fromMap((await _firestore.collection('ride_counts').doc(uid).get()).data());
         } catch (e) {
           debugPrint('동행 횟수 조회 실패: $e');
-          unawaited(Future.microtask(() => _rideCounts.remove(uid)));
+          unawaited(Future.microtask(() => _rideStats.remove(uid)));
           return null;
         }
       }();
 
   Future<void> _applyMyRideCount(String uid) async {
-    _rideCounts.remove(uid);
-    final count = await fetchRideCount(uid);
+    _rideStats.remove(uid);
+    final stats = await fetchRideStats(uid);
     final me = gCurrentUser;
-    if (count == null || me == null || me.id != uid || me.completedRidesCount == count) return;
-    me.completedRidesCount = count;
+    if (stats == null || me == null || me.id != uid) return;
+    me.rideStats = stats;
+    me.completedRidesCount = stats.count;
     notifyCurrentUserChanged();
   }
 
@@ -1464,9 +1520,10 @@ class AppFirebaseService {
       });
 
       // 파우더 포인트 50P 적립 (1일 1회 첫 개설 보상)
-      if (gCurrentUser != null) {
-        gCurrentUser!.snowPoints += 50;
-        await saveUserProfile(gCurrentUser!);
+      final me = gCurrentUser;
+      if (me != null && !me.hasEarnedPostPointToday) {
+        me.lastPostPointDate = DateTime.now();
+        await _earnPoints(me, 50);
       }
 
       // 🔔 내 베이스 스키장 새 글 알림 트리거 (같이타요 · 뉴비존 대상, 4인 파티/랜덤 매칭 제외)
@@ -1651,13 +1708,7 @@ class AppFirebaseService {
         return '모집 정원이 이미 마감되었습니다.';
       }
 
-      String displayName;
-      if (isAnonymous) {
-        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
-        displayName = '익명의라이더 ${letters[participants.length % letters.length]}';
-      } else {
-        displayName = app.applicantName;
-      }
+      final displayName = isAnonymous ? RidePost.nextAnonymousName(participants) : app.applicantName;
 
       participants.add(displayName);
       participantUids.add(app.applicantUid);
@@ -1750,16 +1801,16 @@ class AppFirebaseService {
     }
   }
 
-  Future<void> toggleJoinRidePost(String postId, String userName) async {
+  /// 참여 중이면 퇴장, 아니면 참여. 새로 참여했으면 방에서 쓰는 내 이름을 돌려줌
+  Future<String?> toggleJoinRidePost(String postId, String userName) async {
     try {
       final docRef = _firestore.collection('gatherings').doc(postId);
       final doc = await docRef.get();
-      if (!doc.exists) return;
+      if (!doc.exists) return null;
 
       final data = doc.data()!;
       List<String> participants = List<String>.from(data['participantNames'] ?? []);
       List<String> participantUids = List<String>.from(data['participantUids'] ?? []);
-      final maxMembers = (data['maxMembers'] ?? 3) as int;
       final myUid = gCurrentUser?.id ?? currentUid;
 
       // 🪪 이미 참여 중인지는 계정(UID)으로만 판별 — 닉네임이 같은 다른 참여자를 나로 착각해 내보내지 않도록
@@ -1812,21 +1863,30 @@ class AppFirebaseService {
         // 새로 참여
         final appRef = myUid.isEmpty ? null : docRef.collection('applications').doc(myUid);
         final appStatus = (await appRef?.get())?.data()?['status'] as String?;
-        final blocked = directJoinBlockReason(data, appStatus);
-        if (blocked != null) throw RideJoinException(blocked);
-        if (participants.length >= maxMembers + 1) throw const RideJoinException('모집 정원이 마감되었습니다.');
-        participants.add(userName);
-        if (myUid.isNotEmpty && !participantUids.contains(myUid)) {
-          participantUids.add(myUid);
-        }
-        await docRef.update({
-          'participantNames': participants,
-          'participantUids': participantUids,
-          'currentMembers': participants.length,
+        // 두 사람이 동시에 참여해도 자리와 익명 이름이 겹치지 않게 한 번에 처리
+        final joinedName = await _firestore.runTransaction<String>((tx) async {
+          final fresh = (await tx.get(docRef)).data();
+          if (fresh == null) throw const RideJoinException('삭제된 모집글이에요.');
+          final names = List<String>.from(fresh['participantNames'] ?? []);
+          final uids = List<String>.from(fresh['participantUids'] ?? []);
+          final blocked = directJoinBlockReason(fresh, appStatus);
+          if (blocked != null) throw RideJoinException(blocked);
+          if (names.length >= ((fresh['maxMembers'] ?? 3) as int) + 1) {
+            throw const RideJoinException('모집 정원이 마감되었습니다.');
+          }
+          final name = (fresh['isAnonymous'] as bool? ?? true) ? RidePost.nextAnonymousName(names) : userName;
+          names.add(name);
+          if (myUid.isNotEmpty && !uids.contains(myUid)) uids.add(myUid);
+          tx.update(docRef, {
+            'participantNames': names,
+            'participantUids': uids,
+            'currentMembers': names.length,
+          });
+          return name;
         });
         await docRef.collection('messages').add({
           'sender': '시스템',
-          'text': '🏂 [$userName]님이 슬로프 동행에 참여했습니다! 반갑게 인사해주세요.',
+          'text': '🏂 [$joinedName]님이 슬로프 동행에 참여했습니다! 반갑게 인사해주세요.',
           'time': FieldValue.serverTimestamp(),
           'isMe': false,
           'isSystem': true,
@@ -1840,7 +1900,9 @@ class AppFirebaseService {
             debugPrint('Firebase toggleJoinRidePost application cleanup error: $e');
           }
         }
+        return joinedName;
       }
+      return null;
     } catch (e) {
       debugPrint('Firebase toggleJoinRidePost error: $e');
       rethrow;
@@ -2285,9 +2347,8 @@ class AppFirebaseService {
 
       // 파우더 포인트 100P 지급
       if (gCurrentUser != null) {
-        gCurrentUser!.snowPoints += 100;
         gCurrentUser!.taggedReviewsCount += 1;
-        await saveUserProfile(gCurrentUser!);
+        await _earnPoints(gCurrentUser!, 100);
       }
     } catch (e) {
       debugPrint('Firebase createReview error: $e');
@@ -2448,9 +2509,8 @@ class AppFirebaseService {
       bool awardedPoint = false;
       if (gCurrentUser != null) {
         if (!gCurrentUser!.hasEarnedSnowPointToday) {
-          gCurrentUser!.snowPoints += 50;
           gCurrentUser!.lastSnowPointDate = DateTime.now();
-          await saveUserProfile(gCurrentUser!);
+          await _earnPoints(gCurrentUser!, 50);
           awardedPoint = true;
         }
       }

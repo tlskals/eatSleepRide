@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'android_chat_notification.dart';
 import 'firebase_service.dart';
 
 /// 🎯 푸시 알림 클릭 시 이동 대상 메타데이터
@@ -26,6 +27,27 @@ class NotificationTapTarget {
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   debugPrint('🔔 [FCM Background] 수신: ${message.messageId} / ${message.notification?.title}');
+  if (!AndroidChatNotification.isSupported) return;
+  final payload = NotificationService.encodeTapPayload(
+    postId: message.data['postId']?.toString() ?? '',
+    type: message.data['type']?.toString() ?? '',
+  );
+  final chatKey = NotificationService.chatGroupKey(payload);
+  if (chatKey == null) return;
+  try {
+    // 시스템이 서버 푸시를 먼저 띄운 뒤에 덮어쓰도록 잠깐 기다림
+    await Future.delayed(const Duration(milliseconds: 700));
+    await AndroidChatNotification.show(
+      FlutterLocalNotificationsPlugin(),
+      chatKey: chatKey,
+      title: message.notification?.title ?? message.data['title']?.toString() ?? '같이타요 알림',
+      body: message.notification?.body ?? message.data['body']?.toString() ?? '',
+      payload: payload,
+      quiet: true,
+    );
+  } catch (e) {
+    debugPrint('🔔 [FCM Background] 대화 알림 묶기 실패: $e');
+  }
 }
 
 class NotificationService {
@@ -600,10 +622,23 @@ class NotificationService {
       return;
     }
 
-    // 💬 같은 대화방 알림은 한 묶음으로 정리: iOS는 접힘·펼침, 안드로이드는 최신 1개 (서버 푸시와 같은 이름: functions/chat_push.js)
+    // 💬 같은 대화방 알림은 한 묶음으로 정리: iOS는 접힘·펼침, 안드로이드는 여러 줄 알림 1개 (서버 푸시와 같은 이름: functions/chat_push.js)
     final chatKey = chatGroupKey(payload);
+    if (chatKey != null && AndroidChatNotification.isSupported) {
+      try {
+        HapticFeedback.lightImpact();
+      } catch (_) {}
+      await AndroidChatNotification.show(
+        _localNotifications,
+        chatKey: chatKey,
+        title: title,
+        body: body,
+        payload: payload,
+      );
+      return;
+    }
 
-    final androidDetails = AndroidNotificationDetails(
+    const androidDetails = AndroidNotificationDetails(
       'eatsleepride_high_channel',
       '같이타요 실시간 알림',
       channelDescription: '동행 참여 신청 및 채팅 메시지 실시간 알림',
@@ -612,7 +647,6 @@ class NotificationService {
       showWhen: true,
       enableVibration: true,
       playSound: true,
-      tag: chatKey,
     );
 
     final darwinDetails = DarwinNotificationDetails(
@@ -635,9 +669,7 @@ class NotificationService {
       HapticFeedback.lightImpact();
     } catch (_) {}
 
-    // 안드로이드 서버 푸시는 번호 0 + tag로 표시되므로, 대화 알림은 같은 번호를 써야 서로 교체됨
-    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    final id = chatKey != null && isAndroid ? 0 : (title.hashCode ^ body.hashCode) & 0x7FFFFFFF;
+    final id = (title.hashCode ^ body.hashCode) & 0x7FFFFFFF;
     await _localNotifications.show(
       id,
       title,
@@ -673,10 +705,21 @@ class NotificationService {
     unawaited(syncAppIconBadge());
   }
 
+  /// 🧹 대화방을 열었을 때 그 방의 알림만 제거 (안드로이드)
+  Future<void> clearChatRoomNotification(String postId) async {
+    if (postId.isEmpty || !AndroidChatNotification.isSupported) return;
+    try {
+      await AndroidChatNotification.clearRoom(_localNotifications, 'chat_$postId');
+    } catch (e) {
+      debugPrint('🔔 [Chat Notification Clear Error]: $e');
+    }
+  }
+
   /// 🧹 모든 알림 내역 제거 및 앱 아이콘 빨간 배지 숫자 0으로 초기화
   Future<void> clearAllNotificationsAndBadge() async {
     try {
       await _localNotifications.cancelAll();
+      if (AndroidChatNotification.isSupported) await AndroidChatNotification.clearAll();
     } catch (e) {
       debugPrint('🔔 [Badge Error]: $e');
     }

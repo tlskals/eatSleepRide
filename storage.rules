@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // 🔐 같이타요 Storage 보안 규칙
-// - 업로드는 로그인한 본인만, 본인 폴더(또는 참여 중인 대화방 폴더)에만, 사진·영상만, 크기 제한 적용
+// - 업로드는 로그인한 본인만, 본인 폴더(또는 참여 중인 대화방 폴더)에만, 사진·영상만 (사진은 크기 제한 적용)
 // - 앱은 다운로드 URL(토큰 포함)로 표시하므로 읽기는 그대로 허용
 service firebase.storage {
   match /b/{bucket}/o {
@@ -15,9 +15,9 @@ service firebase.storage {
         && request.resource.size < mb * 1024 * 1024;
     }
 
-    function isVideoUnder(mb) {
-      return request.resource.contentType.matches('video/.*')
-        && request.resource.size < mb * 1024 * 1024;
+    // 동영상은 원본 그대로 보내므로 크기 제한 없음
+    function isVideo() {
+      return request.resource.contentType.matches('video/.*');
     }
 
     // 설질 후기 사진: review_photos/{uid}/...
@@ -47,7 +47,7 @@ service firebase.storage {
       allow read: if true;
       allow create: if signedIn()
         && fileName.matches(request.auth.uid + '_.*')
-        && (isImageUnder(15) || isVideoUnder(60))
+        && (isImageUnder(15) || isVideo())
         && (
           firestore.get(/databases/(default)/documents/gatherings/$(postId)).data.get('authorUid', '') == request.auth.uid
           || firestore.get(/databases/(default)/documents/gatherings/$(postId)).data.get('participantUids', []).hasAny([request.auth.uid])

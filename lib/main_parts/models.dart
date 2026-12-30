@@ -515,12 +515,33 @@ class RidePost {
         reportedUserIds = reportedUserIds ?? [],
         matchFilterAgeGroups = matchFilterAgeGroups ?? [];
 
-  static const List<String> kAnonymousLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  static final RegExp _anonymousLetter = RegExp(r'^익명의\s?라이더 ([A-Z])');
 
-  String getNextAnonymousName() {
-    final nextIndex = participantNames.length;
-    final letter = kAnonymousLetters[nextIndex % kAnonymousLetters.length];
-    return '익명의라이더 $letter';
+  /// 🛡️ 새 참여자의 익명 이름: 지금 쓰이는 가장 뒤 글자의 다음 글자 (중간에 누가 나가도 겹치지 않게)
+  static String nextAnonymousName(List<String> names) {
+    final used = {
+      for (final n in names)
+        if (_anonymousLetter.firstMatch(n) case final m?) m.group(1)!.codeUnitAt(0) - 65,
+    };
+    var next = used.isEmpty ? names.length : used.reduce((a, b) => a > b ? a : b) + 1;
+    if (next > 25) next = List.generate(26, (i) => i).firstWhere((i) => !used.contains(i), orElse: () => 25);
+    return '익명의라이더 ${String.fromCharCode(65 + next)}';
+  }
+
+  /// 🎓 뉴비존 방의 스승 (서버 집계 functions/ride_counts.js의 teachersOf와 같은 기준). 없거나 알 수 없으면 null
+  String? get teacherUid {
+    if (!isNewbiePost) return null;
+    final members = participantUids.where((u) => u.isNotEmpty).toSet();
+    if (newbieMode == 'mentor') return members.contains(authorUid) ? authorUid : null;
+    if (newbieMode != 'mentee' || members.length != 2 || !members.contains(authorUid)) return null;
+    return members.firstWhere((u) => u != authorUid);
+  }
+
+  /// 익명방에서 [uid]에게 배정된 이름 (방장이거나 목록에 없으면 null)
+  String? assignedAnonymousName(String uid) {
+    if (!isAnonymous || uid.isEmpty || uid == authorUid || participantUids.length != participantNames.length) return null;
+    final i = participantUids.indexOf(uid);
+    return i != -1 && participantNames[i].startsWith('익명의라이더') ? participantNames[i] : null;
   }
 
   DateTime get expiresAt {
