@@ -2,6 +2,7 @@ const functions = require("firebase-functions/v1");
 const logger = require("firebase-functions/logger");
 const admin = require("firebase-admin");
 const { FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { groupChatPush } = require("./chat_push");
 const { isLatestTokenOwner } = require("./push_token");
 const rideCountsLib = require("./ride_counts");
 const sanctionKeepLib = require("./sanction_keep");
@@ -285,7 +286,8 @@ exports.sendPushOnNotification = functions
     };
 
     try {
-      const response = await admin.messaging().sendEachForMulticast(message);
+      // 💬 같은 대화방 알림은 한 묶음으로 정리
+      const response = await admin.messaging().sendEachForMulticast(groupChatPush(message, { type, postId }));
       logger.info(`[Push Result] 성공: ${response.successCount}건, 실패: ${response.failureCount}건`);
 
       // 만료되거나 유효하지 않은 토큰 정리

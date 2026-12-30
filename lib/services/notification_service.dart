@@ -568,6 +568,13 @@ class NotificationService {
     return '${title.trim()}|${body.trim()}|$postKey';
   }
 
+  /// 💬 대화 알림이면 방별 묶음 이름, 그 밖의 알림이면 null
+  static String? chatGroupKey(String? payload) {
+    final target = parseTapPayload(payload);
+    if (target == null || target.type != 'chat_message' || target.postId.isEmpty) return null;
+    return 'chat_${target.postId}';
+  }
+
   bool _shouldSkipDuplicateNotification(String dedupeKey, {int windowMs = 10000}) {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     _recentShownKeys.removeWhere((_, ts) => (nowMs - ts) >= windowMs);
@@ -593,7 +600,10 @@ class NotificationService {
       return;
     }
 
-    const androidDetails = AndroidNotificationDetails(
+    // 💬 같은 대화방 알림은 한 묶음으로 정리: iOS는 접힘·펼침, 안드로이드는 최신 1개 (서버 푸시와 같은 이름: functions/chat_push.js)
+    final chatKey = chatGroupKey(payload);
+
+    final androidDetails = AndroidNotificationDetails(
       'eatsleepride_high_channel',
       '같이타요 실시간 알림',
       channelDescription: '동행 참여 신청 및 채팅 메시지 실시간 알림',
@@ -602,6 +612,7 @@ class NotificationService {
       showWhen: true,
       enableVibration: true,
       playSound: true,
+      tag: chatKey,
     );
 
     final darwinDetails = DarwinNotificationDetails(
@@ -611,6 +622,7 @@ class NotificationService {
       badgeNumber: badgeCount,
       interruptionLevel: InterruptionLevel.timeSensitive,
       sound: 'default',
+      threadIdentifier: chatKey,
     );
 
     final notificationDetails = NotificationDetails(
@@ -623,7 +635,9 @@ class NotificationService {
       HapticFeedback.lightImpact();
     } catch (_) {}
 
-    final id = (title.hashCode ^ body.hashCode) & 0x7FFFFFFF;
+    // 안드로이드 서버 푸시는 번호 0 + tag로 표시되므로, 대화 알림은 같은 번호를 써야 서로 교체됨
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final id = chatKey != null && isAndroid ? 0 : (title.hashCode ^ body.hashCode) & 0x7FFFFFFF;
     await _localNotifications.show(
       id,
       title,
