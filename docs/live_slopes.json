@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T09:39:24+09:00",
+  "updatedAt": "2026-12-30T10:09:26+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -1022,16 +1022,16 @@
     "edenvalley": {
       "status": "ok",
       "sourceUrl": "https://edenvalley-skischool.pages.dev/",
-      "openCount": 0,
+      "openCount": 1,
       "totalCount": 3,
-      "dayOpen": false,
-      "nightOpen": false,
+      "dayOpen": true,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
           "name": "베이직",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -1049,7 +1049,7 @@
       ],
       "dayHours": "10:00~16:30",
       "nightHours": "18:00~22:00",
-      "note": "공지 일정 기준 · 오픈 준비중 · 12/30 개장"
+      "note": "공지 일정 기준 · 우라누스 1/1, 쥬피터 1/8 오픈 예정"
     }
   }
 }
