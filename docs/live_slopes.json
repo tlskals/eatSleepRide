@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:09:22+09:00",
+  "updatedAt": "2026-12-31T08:39:26+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -298,7 +298,7 @@
     "high1": {
       "status": "ok",
       "sourceUrl": "https://www.high1.com/ski/slopeView.do?key=748&mode=p",
-      "openCount": 6,
+      "openCount": 7,
       "totalCount": 20,
       "dayOpen": true,
       "nightOpen": true,
@@ -312,8 +312,8 @@
         },
         {
           "name": "제우스2",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
@@ -624,19 +624,19 @@
       "openCount": 4,
       "totalCount": 13,
       "dayOpen": true,
-      "nightOpen": false,
+      "nightOpen": true,
       "lateOpen": false,
       "slopes": [
         {
           "name": "드림1",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
           "name": "드림2",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
@@ -660,7 +660,7 @@
         {
           "name": "글로리2",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
