@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:39:23+09:00",
+  "updatedAt": "2026-12-31T00:09:38+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -122,19 +122,19 @@
           "name": "펑키",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "테크노Ⅰ",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "테크노Ⅱ",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "락",
@@ -750,7 +750,7 @@
           "name": "디어",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "퓨마",
@@ -769,11 +769,11 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 6,
+      "openCount": 9,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
-      "lateOpen": false,
+      "lateOpen": true,
       "slopes": [
         {
           "name": "이스턴 하단",
@@ -790,14 +790,14 @@
         {
           "name": "서역기행하단",
           "day": false,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "스피츠하단",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "이스턴 상단",
@@ -808,8 +808,8 @@
         {
           "name": "웨스턴",
           "day": false,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "실크로드상단",
@@ -827,19 +827,19 @@
           "name": "루키힐",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "터보",
           "day": false,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         },
         {
           "name": "커넥션",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "미뉴에트",
@@ -869,7 +869,7 @@
           "name": "레이더스하단",
           "day": true,
           "night": true,
-          "late": false
+          "late": true
         },
         {
           "name": "왈츠",
@@ -1017,7 +1017,8 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00"
+      "nightHours": "18:30~22:00",
+      "carriedSince": "2026-12-30T23:39:23+09:00"
     },
     "edenvalley": {
       "status": "ok",
