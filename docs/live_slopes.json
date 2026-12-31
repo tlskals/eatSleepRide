@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T11:09:23+09:00",
+  "updatedAt": "2026-12-31T11:39:28+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -926,7 +926,7 @@
     "alpensia": {
       "status": "ok",
       "sourceUrl": "https://www.alpensia.com/ski/slope-now.do",
-      "openCount": 3,
+      "openCount": 4,
       "totalCount": 6,
       "dayOpen": true,
       "nightOpen": true,
@@ -952,8 +952,8 @@
         },
         {
           "name": "델타",
-          "day": false,
-          "night": false,
+          "day": true,
+          "night": true,
           "late": false
         },
         {
