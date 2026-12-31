@@ -75,6 +75,8 @@ class RideStats {
   final int resortCount; // 같이 탄 스키장 수
   final int pointRank; // 현재 파우더 포인트 순위 1~3 (아니면 0). 서버가 10분마다 갱신
   final bool point2500; // 2,500P를 달성한 적 있음
+  final int snowTier; // 설질 뱃지 단계 0~3
+  final String titleId; // 칭호로 고른 뱃지 id (없으면 빈 값)
   const RideStats({
     this.count = 0,
     this.postCount = 0,
@@ -82,6 +84,8 @@ class RideStats {
     this.resortCount = 0,
     this.pointRank = 0,
     this.point2500 = false,
+    this.snowTier = 0,
+    this.titleId = '',
   });
 
   factory RideStats.fromMap(Map<String, dynamic>? d) {
@@ -93,18 +97,32 @@ class RideStats {
       resortCount: n('resortCount'),
       pointRank: n('pointRank'),
       point2500: d?['point2500'] == true,
+      snowTier: n('snowTier'),
+      titleId: '${d?['title'] ?? ''}',
     );
   }
 
   /// 내 화면용: 이름을 숨겨도 내 순위 뱃지는 나에게 보임
-  RideStats withMyPoints({required int rank, required int points}) => RideStats(
+  RideStats withMyPoints({required int rank, required int points}) => _copy(
+        pointRank: rank >= 1 && rank <= 3 ? rank : 0,
+        point2500: point2500 || points >= 2500,
+        snowTier: snowTierOf(points),
+      );
+
+  RideStats withTitle(String id) => _copy(titleId: id);
+
+  RideStats _copy({int? pointRank, bool? point2500, int? snowTier, String? titleId}) => RideStats(
         count: count,
         postCount: postCount,
         teachCount: teachCount,
         resortCount: resortCount,
-        pointRank: rank >= 1 && rank <= 3 ? rank : 0,
-        point2500: point2500 || points >= 2500,
+        pointRank: pointRank ?? this.pointRank,
+        point2500: point2500 ?? this.point2500,
+        snowTier: snowTier ?? this.snowTier,
+        titleId: titleId ?? this.titleId,
       );
+
+  static int snowTierOf(int points) => const [50, 150, 300].where((p) => points >= p).length;
 
   static RiderBadge _badge(String id, String emoji, String title, String description, bool done) => RiderBadge(
         id: id,
@@ -114,6 +132,12 @@ class RideStats {
         isUnlocked: done,
         unlockedDate: done ? '조건 달성' : '미획득',
       );
+
+  static List<RiderBadge> snowBadges(int tier) => [
+        _badge('powder_sprout', '❄️', '설질 새싹', '설질 포인트 50P 이상 달성 시 획득', tier >= 1),
+        _badge('powder_collector', '✨', '파우더 수집가', '설질 포인트 150P 이상 달성 시 획득', tier >= 2),
+        _badge('powder_ambassador', '👑', '설질 앰버서더', '설질 포인트 300P 이상 달성 시 획득', tier >= 3),
+      ];
 
   /// 포인트 뱃지: 2,500P 달성 → 1~3위인 동안에는 순위 뱃지 (내려오면 다시 2,500P 뱃지)
   List<RiderBadge> get pointBadges => [
@@ -151,17 +175,21 @@ class RideStats {
 
   List<RiderBadge> get badges => [for (final g in _badgeGroups) ...g];
 
-  /// 다른 사람에게 보여줄 뱃지: 종류마다 가장 높은 단계 하나 (최대 4개)
-  List<RiderBadge> get topBadges => topBadgesFor(anonymous: false);
-
-  /// 익명으로 쓰는 곳에서는 순위 뱃지를 뺌 (순위표의 이름과 맞춰 보면 누구인지 알 수 있어서)
-  List<RiderBadge> topBadgesFor({required bool anonymous}) => [
-        for (final g in [
-          [for (final b in pointBadges) if (!anonymous || b.id != kPointRankBadgeId) b],
-          ..._badgeGroups,
-        ])
-          ?g.where((b) => b.isUnlocked).lastOrNull,
+  /// 이름 아래에 나열할 획득 뱃지 전부. 포인트 → 종류마다 높은 단계부터
+  /// 1~3위인 동안에는 순위 뱃지가 2,500P 뱃지를 대신하고, 익명으로 쓰는 곳에서는 순위 뱃지를 뺌
+  /// (순위표의 이름과 맞춰 보면 누구인지 알 수 있어서)
+  List<RiderBadge> earnedBadges({required bool anonymous}) => [
+        ?[for (final b in pointBadges) if (b.isUnlocked && (!anonymous || b.id != kPointRankBadgeId)) b].lastOrNull,
+        for (final g in [..._badgeGroups, snowBadges(snowTier)])
+          for (final b in g.reversed)
+            if (b.isUnlocked) b,
       ];
+
+  /// 칭호로 고른 뱃지. 획득하지 않은 뱃지면 null, 익명으로 쓰는 곳에서는 순위 칭호도 숨김
+  RiderBadge? titleBadge({required bool anonymous}) {
+    if (titleId.isEmpty || (anonymous && titleId == kPointRankBadgeId)) return null;
+    return [...badges, ...snowBadges(snowTier), ...pointBadges].where((b) => b.id == titleId && b.isUnlocked).firstOrNull;
+  }
 }
 
 class UserProfile {
@@ -183,6 +211,7 @@ class UserProfile {
   int taggedReviewsCount; // 태그/작성된 후기 개수
   int snowPoints; // 슬로프 파우더 포인트
   String riderTitle; // 라이더 등급/칭호
+  String titleBadgeId; // 🎖️ 칭호로 고른 뱃지 id (없으면 빈 값)
   List<String> blockedUsers; // 차단한 사용자 닉네임 목록
   bool matchNotification; // 🌱 뉴비존 신청·수락 및 동행·파티 매칭 알림 수신 여부
   bool chatNotification; // 💬 대화방 새 채팅 메시지 알림 수신 여부
@@ -231,32 +260,12 @@ class UserProfile {
   /// 🎖️ 동행 기록(rideStats) 및 설질 포인트(snowPoints) 기준 실시간 자동 언락 뱃지
   List<RiderBadge> get badges => [
     ...rideStats.badges,
-    RiderBadge(
-      id: 'powder_sprout',
-      title: '설질 새싹',
-      emoji: '❄️',
-      description: '설질 포인트 50P 이상 달성 시 획득',
-      isUnlocked: snowPoints >= 50,
-      unlockedDate: snowPoints >= 50 ? '조건 달성' : '미획득',
-    ),
-    RiderBadge(
-      id: 'powder_collector',
-      title: '파우더 수집가',
-      emoji: '✨',
-      description: '설질 포인트 150P 이상 달성 시 획득',
-      isUnlocked: snowPoints >= 150,
-      unlockedDate: snowPoints >= 150 ? '조건 달성' : '미획득',
-    ),
-    RiderBadge(
-      id: 'powder_ambassador',
-      title: '설질 앰버서더',
-      emoji: '👑',
-      description: '설질 포인트 300P 이상 달성 시 획득',
-      isUnlocked: snowPoints >= 300,
-      unlockedDate: snowPoints >= 300 ? '조건 달성' : '미획득',
-    ),
+    ...RideStats.snowBadges(RideStats.snowTierOf(snowPoints)),
     ...rideStats.pointBadges,
   ];
+
+  /// 내가 고른 칭호 (획득한 뱃지만)
+  RiderBadge? get titleBadge => badges.where((b) => b.id == titleBadgeId && b.isUnlocked).firstOrNull;
 
   String get effectiveRiderTitle {
     if (completedRidesCount >= 5 || snowPoints >= 300) {
@@ -295,6 +304,7 @@ class UserProfile {
     this.lastSnowPointDate,
     this.lastPostPointDate,
     this.rankingNamePublic = false,
+    this.titleBadgeId = '',
     this.lastAttendanceDate,
     this.sanctionCount = 0,
     this.sanctionUntil,
@@ -433,6 +443,7 @@ class UserProfile {
       'lastSnowPointDate': lastSnowPointDate?.toIso8601String(),
       'lastPostPointDate': lastPostPointDate?.toIso8601String(),
       'rankingNamePublic': rankingNamePublic,
+      'titleBadge': titleBadgeId,
       'lastAttendanceDate': lastAttendanceDate?.toIso8601String(),
       'sanctionCount': sanctionCount,
       'sanctionUntil': sanctionUntil?.toIso8601String(),
@@ -486,6 +497,7 @@ class UserProfile {
           : null,
       lastPostPointDate: DateTime.tryParse('${json['lastPostPointDate'] ?? ''}'),
       rankingNamePublic: json['rankingNamePublic'] == true,
+      titleBadgeId: '${json['titleBadge'] ?? ''}',
       lastAttendanceDate: json['lastAttendanceDate'] != null
           ? DateTime.tryParse(json['lastAttendanceDate'])
           : null,

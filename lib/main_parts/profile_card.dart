@@ -119,7 +119,7 @@ class RideCountText extends StatelessWidget {
       );
 }
 
-/// 🎖️ 획득한 동행 뱃지 (종류마다 가장 높은 단계). 없으면 아무것도 보이지 않음
+/// 🎖️ 획득한 뱃지를 모두 나열. 없으면 아무것도 보이지 않음
 class RiderBadgeChips extends StatelessWidget {
   final String? uid;
   final WrapAlignment alignment;
@@ -131,22 +131,22 @@ class RiderBadgeChips extends StatelessWidget {
   Widget build(BuildContext context) => RideStatsBuilder(
         uid: uid,
         builder: (context, stats) {
-          final badges = stats.topBadgesFor(anonymous: anonymous);
+          final badges = stats.earnedBadges(anonymous: anonymous);
           if (badges.isEmpty) return const SizedBox.shrink();
           final pal = context.pal;
           return Padding(
             padding: padding,
             child: Wrap(
               alignment: alignment,
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 5,
+              runSpacing: 5,
               children: [
                 for (final b in badges)
                   Tooltip(
                     message: b.description,
                     triggerMode: TooltipTriggerMode.tap,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: b.id == kPointRankBadgeId ? pal.acc : pal.card2,
                         borderRadius: BorderRadius.circular(20),
@@ -155,7 +155,7 @@ class RiderBadgeChips extends StatelessWidget {
                       child: Text(
                         '${b.emoji} ${b.title}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: b.id == kPointRankBadgeId ? pal.on : pal.text,
                         ),
@@ -168,6 +168,36 @@ class RiderBadgeChips extends StatelessWidget {
         },
       );
 }
+
+/// 🏷️ 본인이 고른 칭호. 고르지 않았으면 아무것도 보이지 않음
+class RiderTitleText extends StatelessWidget {
+  final String? uid;
+  final bool anonymous;
+  final TextAlign? textAlign;
+  const RiderTitleText({super.key, required this.uid, required this.anonymous, this.textAlign});
+
+  @override
+  Widget build(BuildContext context) => RideStatsBuilder(
+        uid: uid,
+        builder: (context, stats) {
+          final title = stats.titleBadge(anonymous: anonymous);
+          if (title == null) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(
+              '${title.emoji} ${title.title}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: textAlign,
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: context.pal.acct),
+            ),
+          );
+        },
+      );
+}
+
+/// 내 칭호가 바뀌면 이미 떠 있는 목록·상세도 다시 그림
+final ValueNotifier<int> myRideStatsRevision = ValueNotifier(0);
 
 /// 동행 기록을 한 번만 불러와 그림. 불러오기 전이거나 못 읽으면 아무것도 보이지 않음
 class RideStatsBuilder extends StatefulWidget {
@@ -186,6 +216,17 @@ class _RideStatsBuilderState extends State<RideStatsBuilder> {
   void initState() {
     super.initState();
     _load();
+    myRideStatsRevision.addListener(_onMyStatsChanged);
+  }
+
+  @override
+  void dispose() {
+    myRideStatsRevision.removeListener(_onMyStatsChanged);
+    super.dispose();
+  }
+
+  void _onMyStatsChanged() {
+    if (widget.uid != null && widget.uid == gCurrentUser?.id) setState(_load);
   }
 
   @override
@@ -196,9 +237,14 @@ class _RideStatsBuilderState extends State<RideStatsBuilder> {
 
   void _load() {
     final uid = widget.uid ?? '';
-    _stats = !kShowRideCount || uid.isEmpty
-        ? null
-        : (RideCountText.debugFetch ?? AppFirebaseService.instance.fetchRideStats)(uid);
+    try {
+      _stats = !kShowRideCount || uid.isEmpty
+          ? null
+          : (RideCountText.debugFetch ?? AppFirebaseService.instance.fetchRideStats)(uid);
+    } catch (e) {
+      _stats = null; // 파이어베이스를 켜지 못했어도 목록은 보여야 함
+      debugPrint('동행 기록을 불러오지 못함: $e');
+    }
   }
 
   @override
@@ -265,6 +311,7 @@ void showPublicProfileSheet(
                 child: ProfileAvatar(photoUrl: photo, discipline: profile?.preferredDiscipline ?? '', size: 92),
               ),
               const SizedBox(height: 12),
+              RiderTitleText(uid: uid, anonymous: hidePhoto, textAlign: TextAlign.center),
               Text(name, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: pal.text)),
               const SizedBox(height: 4),
               RideCountText(uid: uid, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: pal.sub)),

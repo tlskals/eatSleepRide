@@ -127,6 +127,14 @@ class RidePostCardFooter extends StatelessWidget {
               children: [
                 Icon(Icons.person_rounded, size: 13, color: post.isAnonymous ? pal.sub : pal.acct),
                 const SizedBox(width: 2),
+                // 칭호는 자리가 좁아 그림만 (이름은 상세에서)
+                RideStatsBuilder(
+                  uid: post.authorUid,
+                  builder: (_, stats) {
+                    final title = stats.titleBadge(anonymous: roomHidesIdentity(post));
+                    return title == null ? const SizedBox.shrink() : Text('${title.emoji} ', style: const TextStyle(fontSize: 11.5));
+                  },
+                ),
                 Flexible(
                   child: Text(
                     post.authorName,

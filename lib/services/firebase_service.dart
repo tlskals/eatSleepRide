@@ -428,6 +428,7 @@ class AppFirebaseService {
               ? (data['eventConsentDate'] as Timestamp).toDate()
               : null,
           rankingNamePublic: data['rankingNamePublic'] == true,
+          titleBadgeId: '${data['titleBadge'] ?? ''}',
           lastPostPointDate: (data['lastPostPointDate'] as Timestamp?)?.toDate(),
           lastSnowPointDate: (data['lastSnowPointDate'] is Timestamp)
               ? (data['lastSnowPointDate'] as Timestamp).toDate()
@@ -534,6 +535,7 @@ class AppFirebaseService {
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
           gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
+          gCurrentUser!.titleBadgeId = '${data['titleBadge'] ?? ''}';
           gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
@@ -614,6 +616,7 @@ class AppFirebaseService {
           gCurrentUser!.sanctionReason = data['sanctionReason'] ?? gCurrentUser!.sanctionReason;
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
           gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
+          gCurrentUser!.titleBadgeId = '${data['titleBadge'] ?? ''}';
           gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
@@ -702,6 +705,30 @@ class AppFirebaseService {
       }
     }
     return PowderRanking(top: PowderRanking.parse(doc.data()), myRank: myRank);
+  }
+
+  /// 🎖️ 칭호 바꾸기 (빈 값이면 해제). 실패하면 되돌리고 false. 다른 사람에게는 서버가 ride_counts로 옮겨 보여줌
+  Future<bool> updateTitleBadge(String badgeId) async {
+    final user = gCurrentUser;
+    if (user == null || user.id.isEmpty) return false;
+    final old = user.titleBadgeId;
+    user.titleBadgeId = badgeId;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user.id)
+          .set({'titleBadge': badgeId}, SetOptions(merge: true)).timeout(const Duration(seconds: 12));
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('saved_user_profile_json', jsonEncode(user.toJson()));
+      final stats = await fetchRideStats(user.id);
+      if (stats != null) _rideStats[user.id] = Future.value(stats.withTitle(badgeId));
+      myRideStatsRevision.value++;
+      return true;
+    } catch (e) {
+      debugPrint('칭호 저장 실패: $e');
+      user.titleBadgeId = old;
+      return false;
+    }
   }
 
   /// ❄️ 순위에 내 이름 공개·숨김. 실패하면 되돌리고 false

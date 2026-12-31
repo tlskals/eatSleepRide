@@ -492,6 +492,7 @@ class _RidePostDetailScreenState extends State<RidePostDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      RiderTitleText(uid: post.authorUid, anonymous: roomHidesIdentity(post)),
                       Row(
                         children: [
                           Flexible(

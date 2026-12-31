@@ -8,6 +8,7 @@ const { isLatestTokenOwner } = require("./push_token");
 const rideCountsLib = require("./ride_counts");
 const sanctionKeepLib = require("./sanction_keep");
 const nicknameSyncLib = require("./nickname_sync");
+const badgeSyncLib = require("./badge_sync");
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -809,6 +810,17 @@ exports.onNicknameChanged = functions
     if (Date.now() - Date.parse(context.timestamp) > 60 * 60 * 1000) return;
     const done = await nicknameSyncLib.create({ db: admin.firestore() }).syncNickname(context.params.uid);
     logger.info(`[onNicknameChanged] ${context.params.uid} 대화방 ${done.rooms}개, 신청서 ${done.applications}개`);
+  });
+
+/** 🎖️ 설질 포인트 단계나 칭호가 바뀌면 다른 사람에게 보이는 뱃지 기록에 반영 */
+exports.onUserBadgeChanged = functions
+  .region("asia-northeast3")
+  .runWith({ serviceAccount: "239117471945-compute@developer.gserviceaccount.com", failurePolicy: true })
+  .firestore.document("users/{uid}")
+  .onWrite(async (change, context) => {
+    if (!change.after.exists || !badgeSyncLib.badgeChanged(change.before.data(), change.after.data())) return;
+    if (Date.now() - Date.parse(context.timestamp) > 60 * 60 * 1000) return;
+    await badgeSyncLib.create({ db: admin.firestore() })(context.params.uid);
   });
 
 exports.deleteAccount = onRequest(

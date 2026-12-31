@@ -1281,8 +1281,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                   icon: Icons.military_tech_rounded,
                   iconColor: context.pal.acct,
                   label: '라이더 칭호',
-                  value: user.effectiveRiderTitle,
-                  subText: '포인트·동행으로 승급',
+                  value: user.titleBadge == null ? user.effectiveRiderTitle : '${user.titleBadge!.emoji} ${user.titleBadge!.title}',
+                  subText: '배지를 눌러 변경',
                 ),
               ),
             ],
@@ -1440,7 +1440,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                     color: badge.isUnlocked ? context.pal.card2 : context.pal.card2,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: badge.isUnlocked ? context.pal.acct.withValues(alpha: 0.3) : context.pal.line,
+                      color: badge.isUnlocked ? context.pal.acct.withValues(alpha: user.titleBadge?.id == badge.id ? 1 : 0.3) : context.pal.line,
+                      width: user.titleBadge?.id == badge.id ? 1.8 : 1,
                     ),
                   ),
                   child: Column(
@@ -1464,8 +1465,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        badge.isUnlocked ? badge.unlockedDate : '미획득',
-                        style: TextStyle(fontSize: 9.5, color: context.pal.sub),
+                        user.titleBadge?.id == badge.id ? '내 칭호' : (badge.isUnlocked ? badge.unlockedDate : '미획득'),
+                        style: user.titleBadge?.id == badge.id
+                            ? TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: context.pal.acct)
+                            : TextStyle(fontSize: 9.5, color: context.pal.sub),
                       ),
                     ],
                   ),
@@ -1476,6 +1479,22 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         ],
       ),
     );
+  }
+
+  Future<void> _changeTitleBadge(RiderBadge badge) async {
+    final remove = gCurrentUser?.titleBadge?.id == badge.id;
+    final ok = await AppFirebaseService.instance.updateTitleBadge(remove ? '' : badge.id);
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(!ok
+          ? '칭호를 바꾸지 못했어요. 잠시 후 다시 시도해주세요.'
+          : remove
+              ? '칭호를 해제했어요.'
+              : badge.id == kPointRankBadgeId
+                  ? '칭호를 바꿨어요. 순위 칭호는 익명 글에서는 보이지 않아요.'
+                  : '\'${badge.title}\' 칭호를 달았어요!'),
+    ));
   }
 
   void _showBadgeDetailDialog(RiderBadge badge) {
@@ -1528,8 +1547,20 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('확인', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text('닫기', style: TextStyle(color: context.pal.sub)),
             ),
+            if (badge.isUnlocked)
+              TextButton(
+                key: const ValueKey('badge_title_button'),
+                onPressed: () {
+                  Navigator.pop(context);
+                  _changeTitleBadge(badge);
+                },
+                child: Text(
+                  gCurrentUser?.titleBadge?.id == badge.id ? '칭호 해제' : '칭호로 쓰기',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
           ],
         );
       },
