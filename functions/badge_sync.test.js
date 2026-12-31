@@ -14,11 +14,17 @@ assert.strictEqual(badgeChanged({ titleBadge: "teach_1" }, { titleBadge: "" }), 
   await db.collection("users").doc("a").set({ snowPoints: 160, titleBadge: "teach_1", email: "x@x" });
   await db.collection("ride_counts").doc("a").set({ count: 3, pointRank: 1 });
   assert.strictEqual(await run("a"), true);
-  assert.deepStrictEqual(db.store.get("ride_counts/a"), { count: 3, pointRank: 1, snowTier: 2, title: "teach_1" });
+  assert.deepStrictEqual(db.store.get("ride_counts/a"), { count: 3, pointRank: 1, snowTier: 2, title: "teach_1", badgesHidden: false });
   assert.strictEqual(await run("a"), false, "바뀐 게 없으면 쓰지 않음");
   await db.collection("users").doc("a").set({ snowPoints: 160, titleBadge: "" });
   await run("a");
   assert.strictEqual(db.store.get("ride_counts/a").title, "");
+  await db.collection("users").doc("a").set({ snowPoints: 160, titleBadge: "teach_1", badgesHidden: true });
+  await run("a");
+  assert.deepStrictEqual(db.store.get("ride_counts/a"), { count: 3, pointRank: 1, snowTier: 0, title: "", badgesHidden: true }, "숨기면 칭호와 단계를 비움");
+  await db.collection("users").doc("a").set({ snowPoints: 160, titleBadge: "teach_1", badgesHidden: false });
+  await run("a");
+  assert.deepStrictEqual(db.store.get("ride_counts/a"), { count: 3, pointRank: 1, snowTier: 2, title: "teach_1", badgesHidden: false }, "다시 켜면 돌아옴");
   assert.strictEqual(await run("gone"), false);
   assert(!db.store.has("ride_counts/gone"), "탈퇴한 회원은 만들지 않음");
   console.log("badge_sync ok");

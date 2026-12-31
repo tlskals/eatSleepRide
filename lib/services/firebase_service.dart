@@ -429,6 +429,7 @@ class AppFirebaseService {
               : null,
           rankingNamePublic: data['rankingNamePublic'] == true,
           titleBadgeId: '${data['titleBadge'] ?? ''}',
+          badgesHidden: data['badgesHidden'] == true,
           lastPostPointDate: (data['lastPostPointDate'] as Timestamp?)?.toDate(),
           lastSnowPointDate: (data['lastSnowPointDate'] is Timestamp)
               ? (data['lastSnowPointDate'] as Timestamp).toDate()
@@ -536,6 +537,7 @@ class AppFirebaseService {
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
           gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
           gCurrentUser!.titleBadgeId = '${data['titleBadge'] ?? ''}';
+          gCurrentUser!.badgesHidden = data['badgesHidden'] == true;
           gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
@@ -617,6 +619,7 @@ class AppFirebaseService {
           gCurrentUser!.snowPoints = data['snowPoints'] ?? gCurrentUser!.snowPoints;
           gCurrentUser!.rankingNamePublic = data['rankingNamePublic'] == true;
           gCurrentUser!.titleBadgeId = '${data['titleBadge'] ?? ''}';
+          gCurrentUser!.badgesHidden = data['badgesHidden'] == true;
           gCurrentUser!.lastPostPointDate = (data['lastPostPointDate'] as Timestamp?)?.toDate() ?? gCurrentUser!.lastPostPointDate;
           unawaited(_applyMyRideCount(uid));
           gCurrentUser!.taggedReviewsCount = data['taggedReviewsCount'] ?? gCurrentUser!.taggedReviewsCount;
@@ -707,26 +710,29 @@ class AppFirebaseService {
     return PowderRanking(top: PowderRanking.parse(doc.data()), myRank: myRank);
   }
 
-  /// 🎖️ 칭호 바꾸기 (빈 값이면 해제). 실패하면 되돌리고 false. 다른 사람에게는 서버가 ride_counts로 옮겨 보여줌
-  Future<bool> updateTitleBadge(String badgeId) async {
+  /// 🎖️ 칭호 바꾸기 (빈 값이면 해제) / 칭호·뱃지 숨기기. 실패하면 되돌리고 false
+  /// 다른 사람에게는 서버(onUserBadgeChanged)가 ride_counts로 옮겨 보여줌
+  Future<bool> updateBadgeSettings({String? titleId, bool? hidden}) async {
     final user = gCurrentUser;
     if (user == null || user.id.isEmpty) return false;
-    final old = user.titleBadgeId;
-    user.titleBadgeId = badgeId;
+    final oldTitle = user.titleBadgeId, oldHidden = user.badgesHidden;
+    user.titleBadgeId = titleId ?? oldTitle;
+    user.badgesHidden = hidden ?? oldHidden;
     try {
-      await _firestore
-          .collection('users')
-          .doc(user.id)
-          .set({'titleBadge': badgeId}, SetOptions(merge: true)).timeout(const Duration(seconds: 12));
+      await _firestore.collection('users').doc(user.id).set({
+        'titleBadge': ?titleId,
+        'badgesHidden': ?hidden,
+      }, SetOptions(merge: true)).timeout(const Duration(seconds: 12));
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('saved_user_profile_json', jsonEncode(user.toJson()));
       final stats = await fetchRideStats(user.id);
-      if (stats != null) _rideStats[user.id] = Future.value(stats.withTitle(badgeId));
+      if (stats != null) _rideStats[user.id] = Future.value(stats.withMySettings(user));
       myRideStatsRevision.value++;
       return true;
     } catch (e) {
-      debugPrint('칭호 저장 실패: $e');
-      user.titleBadgeId = old;
+      debugPrint('칭호·뱃지 설정 저장 실패: $e');
+      user.titleBadgeId = oldTitle;
+      user.badgesHidden = oldHidden;
       return false;
     }
   }

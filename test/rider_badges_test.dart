@@ -66,6 +66,18 @@ void main() {
     expect(UserProfile.fromJson(me.toJson()).titleBadge?.title, '설질 새싹');
   });
 
+  test('숨기면 칭호와 뱃지가 다른 사람에게 보이지 않고, 다시 켜면 돌아온다', () {
+    const s = RideStats(count: 5, postCount: 5, pointRank: 1, titleId: 'ride_veteran');
+    final me = UserProfile(id: 'me', provider: SocialAuthProvider.kakao, email: '', nickname: 'n', snowPoints: 160, joinedAt: DateTime(2026), titleBadgeId: 'ride_veteran', badgesHidden: true);
+    final hidden = s.withMySettings(me);
+    expect([hidden.earnedBadges(anonymous: false), hidden.titleBadge(anonymous: false), hidden.count], [isEmpty, isNull, 5]);
+    expect(RideStats.fromMap({'postCount': 5, 'badgesHidden': true}).earnedBadges(anonymous: false), isEmpty);
+    expect(UserProfile.fromJson(me.toJson()).badgesHidden, isTrue);
+    me.badgesHidden = false;
+    final shown = RideStats.fromMap({'postCount': 5, 'badgesHidden': true}).withMySettings(me);
+    expect([shown.titleBadge(anonymous: false)?.title, shown.snowTier], ['동행 베테랑', 2]);
+  });
+
   test('서버 기록이 없거나 일부만 있어도 0으로 읽는다', () {
     expect(RideStats.fromMap(null).count, 0);
     final s = RideStats.fromMap({'count': 2, 'postCount': 1});

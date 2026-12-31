@@ -1483,7 +1483,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
 
   Future<void> _changeTitleBadge(RiderBadge badge) async {
     final remove = gCurrentUser?.titleBadge?.id == badge.id;
-    final ok = await AppFirebaseService.instance.updateTitleBadge(remove ? '' : badge.id);
+    final ok = await AppFirebaseService.instance.updateBadgeSettings(titleId: remove ? '' : badge.id);
     if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -1491,6 +1491,8 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ? '칭호를 바꾸지 못했어요. 잠시 후 다시 시도해주세요.'
           : remove
               ? '칭호를 해제했어요.'
+              : gCurrentUser?.badgesHidden == true
+                  ? '칭호를 바꿨어요. 지금은 칭호와 뱃지를 숨긴 상태예요.'
               : badge.id == kPointRankBadgeId
                   ? '칭호를 바꿨어요. 순위 칭호는 익명 글에서는 보이지 않아요.'
                   : '\'${badge.title}\' 칭호를 달았어요!'),
@@ -2239,6 +2241,25 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             value: !(gCurrentUser?.rankingNamePublic ?? false),
             onChanged: (hide) async {
               final saving = AppFirebaseService.instance.updateRankingNamePublic(!hide);
+              setState(() {});
+              final ok = await saving;
+              if (!mounted) return;
+              setState(() {});
+              if (!ok) _showProfileSaveError();
+            },
+          ),
+          const Divider(height: 1, indent: 16, endIndent: 16),
+          SwitchListTile(
+            key: const ValueKey('badges_hidden_switch'),
+            secondary: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFF59E0B)),
+            title: const Text('내 칭호와 뱃지 숨기기', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              '모집글과 프로필에서 다른 사람에게 보이지 않아요 (최대 10분 뒤 반영)',
+              style: TextStyle(fontSize: 11.5, color: context.pal.sub),
+            ),
+            value: gCurrentUser?.badgesHidden ?? false,
+            onChanged: (hide) async {
+              final saving = AppFirebaseService.instance.updateBadgeSettings(hidden: hide);
               setState(() {});
               final ok = await saving;
               if (!mounted) return;

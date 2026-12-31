@@ -77,6 +77,7 @@ class RideStats {
   final bool point2500; // 2,500P를 달성한 적 있음
   final int snowTier; // 설질 뱃지 단계 0~3
   final String titleId; // 칭호로 고른 뱃지 id (없으면 빈 값)
+  final bool badgesHidden; // 본인이 칭호와 뱃지를 숨김
   const RideStats({
     this.count = 0,
     this.postCount = 0,
@@ -86,6 +87,7 @@ class RideStats {
     this.point2500 = false,
     this.snowTier = 0,
     this.titleId = '',
+    this.badgesHidden = false,
   });
 
   factory RideStats.fromMap(Map<String, dynamic>? d) {
@@ -99,6 +101,7 @@ class RideStats {
       point2500: d?['point2500'] == true,
       snowTier: n('snowTier'),
       titleId: '${d?['title'] ?? ''}',
+      badgesHidden: d?['badgesHidden'] == true,
     );
   }
 
@@ -109,9 +112,11 @@ class RideStats {
         snowTier: snowTierOf(points),
       );
 
-  RideStats withTitle(String id) => _copy(titleId: id);
+  /// 내 칭호·숨기기 설정을 서버 반영을 기다리지 않고 바로 적용
+  RideStats withMySettings(UserProfile me) =>
+      _copy(titleId: me.titleBadgeId, badgesHidden: me.badgesHidden, snowTier: snowTierOf(me.snowPoints));
 
-  RideStats _copy({int? pointRank, bool? point2500, int? snowTier, String? titleId}) => RideStats(
+  RideStats _copy({int? pointRank, bool? point2500, int? snowTier, String? titleId, bool? badgesHidden}) => RideStats(
         count: count,
         postCount: postCount,
         teachCount: teachCount,
@@ -120,6 +125,7 @@ class RideStats {
         point2500: point2500 ?? this.point2500,
         snowTier: snowTier ?? this.snowTier,
         titleId: titleId ?? this.titleId,
+        badgesHidden: badgesHidden ?? this.badgesHidden,
       );
 
   static int snowTierOf(int points) => const [50, 150, 300].where((p) => points >= p).length;
@@ -178,7 +184,7 @@ class RideStats {
   /// 이름 아래에 나열할 획득 뱃지 전부. 포인트 → 종류마다 높은 단계부터
   /// 1~3위인 동안에는 순위 뱃지가 2,500P 뱃지를 대신하고, 익명으로 쓰는 곳에서는 순위 뱃지를 뺌
   /// (순위표의 이름과 맞춰 보면 누구인지 알 수 있어서)
-  List<RiderBadge> earnedBadges({required bool anonymous}) => [
+  List<RiderBadge> earnedBadges({required bool anonymous}) => badgesHidden ? const [] : [
         ?[for (final b in pointBadges) if (b.isUnlocked && (!anonymous || b.id != kPointRankBadgeId)) b].lastOrNull,
         for (final g in [..._badgeGroups, snowBadges(snowTier)])
           for (final b in g.reversed)
@@ -187,7 +193,7 @@ class RideStats {
 
   /// 칭호로 고른 뱃지. 획득하지 않은 뱃지면 null, 익명으로 쓰는 곳에서는 순위 칭호도 숨김
   RiderBadge? titleBadge({required bool anonymous}) {
-    if (titleId.isEmpty || (anonymous && titleId == kPointRankBadgeId)) return null;
+    if (badgesHidden || titleId.isEmpty || (anonymous && titleId == kPointRankBadgeId)) return null;
     return [...badges, ...snowBadges(snowTier), ...pointBadges].where((b) => b.id == titleId && b.isUnlocked).firstOrNull;
   }
 }
@@ -212,6 +218,7 @@ class UserProfile {
   int snowPoints; // 슬로프 파우더 포인트
   String riderTitle; // 라이더 등급/칭호
   String titleBadgeId; // 🎖️ 칭호로 고른 뱃지 id (없으면 빈 값)
+  bool badgesHidden; // 🙈 다른 사람에게 칭호와 뱃지 숨기기
   List<String> blockedUsers; // 차단한 사용자 닉네임 목록
   bool matchNotification; // 🌱 뉴비존 신청·수락 및 동행·파티 매칭 알림 수신 여부
   bool chatNotification; // 💬 대화방 새 채팅 메시지 알림 수신 여부
@@ -305,6 +312,7 @@ class UserProfile {
     this.lastPostPointDate,
     this.rankingNamePublic = false,
     this.titleBadgeId = '',
+    this.badgesHidden = false,
     this.lastAttendanceDate,
     this.sanctionCount = 0,
     this.sanctionUntil,
@@ -444,6 +452,7 @@ class UserProfile {
       'lastPostPointDate': lastPostPointDate?.toIso8601String(),
       'rankingNamePublic': rankingNamePublic,
       'titleBadge': titleBadgeId,
+      'badgesHidden': badgesHidden,
       'lastAttendanceDate': lastAttendanceDate?.toIso8601String(),
       'sanctionCount': sanctionCount,
       'sanctionUntil': sanctionUntil?.toIso8601String(),
@@ -498,6 +507,7 @@ class UserProfile {
       lastPostPointDate: DateTime.tryParse('${json['lastPostPointDate'] ?? ''}'),
       rankingNamePublic: json['rankingNamePublic'] == true,
       titleBadgeId: '${json['titleBadge'] ?? ''}',
+      badgesHidden: json['badgesHidden'] == true,
       lastAttendanceDate: json['lastAttendanceDate'] != null
           ? DateTime.tryParse(json['lastAttendanceDate'])
           : null,
