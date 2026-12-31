@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:39:23+09:00",
+  "updatedAt": "2027-01-01T00:09:21+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -70,7 +70,7 @@
     "vivaldi": {
       "status": "ok",
       "sourceUrl": "https://www.sonohotelsresorts.com/skiboard/status",
-      "openCount": 7,
+      "openCount": 8,
       "totalCount": 11,
       "dayOpen": true,
       "nightOpen": true,
@@ -96,9 +96,9 @@
         },
         {
           "name": "클래식",
-          "day": false,
-          "night": false,
-          "late": false
+          "day": true,
+          "night": true,
+          "late": true
         },
         {
           "name": "레게",
@@ -429,11 +429,11 @@
     "wellihilli": {
       "status": "ok",
       "sourceUrl": "https://www.wellihillipark.com/snowpark/ski-school/schedule/open-slope",
-      "openCount": 5,
+      "openCount": 0,
       "totalCount": 20,
-      "dayOpen": true,
+      "dayOpen": false,
       "nightOpen": false,
-      "lateOpen": true,
+      "lateOpen": false,
       "slopes": [
         {
           "name": "S2",
@@ -473,9 +473,9 @@
         },
         {
           "name": "D+",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "D3",
@@ -491,15 +491,15 @@
         },
         {
           "name": "D1",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "C5",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "C4",
@@ -527,9 +527,9 @@
         },
         {
           "name": "B2",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "B1",
@@ -545,9 +545,9 @@
         },
         {
           "name": "A2",
-          "day": true,
+          "day": false,
           "night": false,
-          "late": true
+          "late": false
         },
         {
           "name": "A1",
@@ -789,7 +789,7 @@
         },
         {
           "name": "서역기행하단",
-          "day": false,
+          "day": true,
           "night": true,
           "late": true
         },
@@ -807,7 +807,7 @@
         },
         {
           "name": "웨스턴",
-          "day": false,
+          "day": true,
           "night": true,
           "late": true
         },
