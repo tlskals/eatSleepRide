@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T02:09:30+09:00",
+  "updatedAt": "2027-01-01T03:09:28+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -365,9 +365,7 @@
           "type": "hls",
           "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "no stream urls in latest response"
+      ]
     },
     "jisan": {
       "status": "ok",
