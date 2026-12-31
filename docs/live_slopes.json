@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:09:25+09:00",
+  "updatedAt": "2026-12-31T09:39:22+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -769,7 +769,7 @@
     "muju": {
       "status": "ok",
       "sourceUrl": "https://www.mdysresort.com/convert_main_slope_221207.asp",
-      "openCount": 9,
+      "openCount": 8,
       "totalCount": 24,
       "dayOpen": true,
       "nightOpen": true,
@@ -832,8 +832,8 @@
         {
           "name": "터보",
           "day": false,
-          "night": true,
-          "late": true
+          "night": false,
+          "late": false
         },
         {
           "name": "커넥션",
