@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T04:39:22+09:00",
+  "updatedAt": "2027-01-01T05:09:42+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -182,7 +182,7 @@
         {
           "name": "골드파라다이스",
           "day": true,
-          "night": true,
+          "night": false,
           "late": false
         },
         {
@@ -1017,7 +1017,8 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00"
+      "nightHours": "18:30~22:00",
+      "carriedSince": "2027-01-01T04:39:22+09:00"
     },
     "edenvalley": {
       "status": "ok",
