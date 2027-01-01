@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T23:09:20+09:00",
+  "updatedAt": "2027-01-02T00:09:39+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -717,18 +717,6 @@
       "lateOpen": true,
       "slopes": [
         {
-          "name": "팬더",
-          "day": true,
-          "night": true,
-          "late": true
-        },
-        {
-          "name": "래빗",
-          "day": true,
-          "night": true,
-          "late": true
-        },
-        {
           "name": "드래곤/래빗",
           "day": true,
           "night": true,
@@ -763,6 +751,18 @@
           "day": false,
           "night": false,
           "late": false
+        },
+        {
+          "name": "팬더",
+          "day": true,
+          "night": true,
+          "late": true
+        },
+        {
+          "name": "래빗",
+          "day": true,
+          "night": true,
+          "late": true
         }
       ]
     },
@@ -1017,7 +1017,8 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00"
+      "nightHours": "18:30~22:00",
+      "carriedSince": "2027-01-01T23:09:20+09:00"
     },
     "edenvalley": {
       "status": "ok",
