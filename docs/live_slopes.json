@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T22:39:19+09:00",
+  "updatedAt": "2027-01-01T23:09:20+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -560,7 +560,7 @@
     "jisan": {
       "status": "ok",
       "sourceUrl": "https://www.jisanresort.co.kr/w/ski/slopes/info.asp",
-      "openCount": 5,
+      "openCount": 6,
       "totalCount": 8,
       "dayOpen": true,
       "nightOpen": true,
@@ -611,8 +611,8 @@
         {
           "name": "7번 슬로프",
           "day": false,
-          "night": false,
-          "late": false
+          "night": true,
+          "late": true
         }
       ],
       "dayHours": "09:00~17:00",
