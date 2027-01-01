@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T08:39:38+09:00",
+  "updatedAt": "2027-01-01T09:09:50+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -365,9 +365,7 @@
           "type": "hls",
           "url": "https://live.wellihillipark.com/wellihillipark/_definst_/cam07.stream/playlist.m3u8"
         }
-      ],
-      "carriedOver": true,
-      "reason": "HTTP Error 502: Proxy Error"
+      ]
     },
     "jisan": {
       "status": "ok",
@@ -598,7 +596,9 @@
           "type": "hls",
           "url": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8"
         }
-      ]
+      ],
+      "carriedOver": true,
+      "reason": "<urlopen error timed out>"
     }
   }
 }
