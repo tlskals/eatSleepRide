@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:09:21+09:00",
+  "updatedAt": "2027-01-01T12:09:18+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -621,7 +621,7 @@
     "o2": {
       "status": "ok",
       "sourceUrl": "https://www.o2resort.com/SKI/slopeOpen.jsp",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 13,
       "dayOpen": true,
       "nightOpen": true,
@@ -677,7 +677,7 @@
         },
         {
           "name": "패션2",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
