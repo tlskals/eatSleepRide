@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T23:09:18+09:00",
+  "updatedAt": "2027-01-03T00:09:20+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -555,7 +555,8 @@
           "night": false,
           "late": false
         }
-      ]
+      ],
+      "carriedSince": "2027-01-02T23:09:18+09:00"
     },
     "jisan": {
       "status": "ok",
@@ -717,6 +718,18 @@
       "lateOpen": true,
       "slopes": [
         {
+          "name": "팬더",
+          "day": true,
+          "night": true,
+          "late": true
+        },
+        {
+          "name": "래빗",
+          "day": true,
+          "night": true,
+          "late": true
+        },
+        {
           "name": "드래곤/래빗",
           "day": true,
           "night": true,
@@ -751,18 +764,6 @@
           "day": false,
           "night": false,
           "late": false
-        },
-        {
-          "name": "팬더",
-          "day": true,
-          "night": true,
-          "late": true
-        },
-        {
-          "name": "래빗",
-          "day": true,
-          "night": true,
-          "late": true
         }
       ]
     },
