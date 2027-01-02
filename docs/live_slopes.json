@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T13:39:39+09:00",
+  "updatedAt": "2027-01-02T14:09:19+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -1017,8 +1017,7 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00",
-      "carriedSince": "2027-01-02T13:09:20+09:00"
+      "nightHours": "18:30~22:00"
     },
     "edenvalley": {
       "status": "ok",
