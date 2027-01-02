@@ -1298,7 +1298,7 @@ class _ResortLiveSnowReviewSectionState extends State<ResortLiveSnowReviewSectio
     // 🛡️ 실시간 비속어/유해 콘텐츠 자동 필터링 (Apple Guideline 1.2)
     final filterError = text.isEmpty ? null : ContentFilterService.validate(text);
     if (filterError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(backgroundColor: context.pal.danger, content: Text('$filterError')));
+      showTapNotice(context, filterError, danger: true);
       return;
     }
 

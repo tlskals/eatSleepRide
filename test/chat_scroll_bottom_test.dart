@@ -148,4 +148,23 @@ void main() {
     expect(first, lessThan(tester.getTopLeft(find.textContaining('메시지 2')).dy));
     expect(first, lessThan(300));
   });
+
+  testWidgets('금칙어 안내는 입력창 위에 뜨고 누르면 사라진다', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: ChatRoomScreen(post: _room(5))));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '야 이 씨발');
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    final notice = find.textContaining('부적절한 단어');
+    expect(notice, findsOneWidget);
+    expect(tester.getBottomLeft(notice).dy, lessThan(tester.getTopLeft(find.byType(TextField)).dy));
+    expect(find.text('야 이 씨발'), findsOneWidget);
+
+    await tester.tap(notice);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(notice, findsNothing);
+  });
 }

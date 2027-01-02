@@ -47,19 +47,40 @@ class AppUpdateService {
     return AppUpdateKind.none;
   }
 
+  /// 스토어에 올라간 최신 버전 (아직 못 읽었으면 빈 문자열)
+  static final ValueNotifier<String> latestVersion = ValueNotifier<String>('');
+
+  static bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
+  static bool get _isSupported => !kIsWeb && (_isIos || defaultTargetPlatform == TargetPlatform.android);
+
+  static Future<Map<String, dynamic>?> _fetchConfig() async {
+    final doc = await FirebaseFirestore.instance
+        .collection('app_config')
+        .doc('app_update')
+        .get()
+        .timeout(const Duration(seconds: 8));
+    final data = doc.data();
+    final latest = (data?[_isIos ? 'ios_latest' : 'android_latest'] ?? '').toString().trim();
+    if (latest.isNotEmpty) latestVersion.value = latest;
+    return data;
+  }
+
+  /// 설정 화면의 최신 버전 표시를 새로 읽음. 못 읽으면 이전 값을 그대로 둠
+  static Future<void> refreshLatestVersion() async {
+    if (!_isSupported) return;
+    try {
+      await _fetchConfig();
+    } catch (e) {
+      debugPrint('Latest version load skipped: $e');
+    }
+  }
+
   /// 앱 시작 시 1회 확인. 설정을 못 읽으면(오프라인 등) 아무것도 하지 않음
   static Future<void> checkAndPrompt(BuildContext context) async {
-    if (kIsWeb) return;
+    if (!_isSupported) return;
     try {
-      final isIos = defaultTargetPlatform == TargetPlatform.iOS;
-      if (!isIos && defaultTargetPlatform != TargetPlatform.android) return;
-      final platform = isIos ? 'ios' : 'android';
-      final doc = await FirebaseFirestore.instance
-          .collection('app_config')
-          .doc('app_update')
-          .get()
-          .timeout(const Duration(seconds: 8));
-      final data = doc.data();
+      final platform = _isIos ? 'ios' : 'android';
+      final data = await _fetchConfig();
       if (data == null) return;
       String field(String key) => (data[key] ?? '').toString().trim();
       final latest = field('${platform}_latest');
@@ -78,7 +99,7 @@ class AppUpdateService {
         builder: (_) => AppUpdateDialog(
           required: kind == AppUpdateKind.required,
           message: field('message'),
-          onUpdate: () => _openStore(isIos: isIos),
+          onUpdate: openStore,
         ),
       );
       if (later == true) {
@@ -90,8 +111,8 @@ class AppUpdateService {
     }
   }
 
-  static Future<bool> _openStore({required bool isIos}) async {
-    final urls = isIos
+  static Future<bool> openStore() async {
+    final urls = _isIos
         ? ['https://apps.apple.com/kr/app/id6808945020']
         : [
             'market://details?id=com.tlskals.eatsleepride',
@@ -105,6 +126,79 @@ class AppUpdateService {
       }
     }
     return false;
+  }
+}
+
+/// 설정 화면 맨 아래 버전 표시. 최신 버전을 아직 모르면 현재 버전만 적음
+String appVersionLabel(String current, String latest) {
+  if (current.isEmpty) return '같이타요';
+  if (latest.isEmpty) return '같이타요 v$current';
+  return AppUpdateService.isLower(current, latest)
+      ? '현재 버전 $current · 최신 버전 $latest'
+      : '같이타요 v$current · 최신 버전이에요';
+}
+
+/// 설정 화면 맨 위: 새 버전이 있을 때만 현재·최신 버전과 업데이트 버튼을 보여줌
+class AppVersionBanner extends StatelessWidget {
+  final ValueListenable<String> current;
+  final Future<bool> Function() onUpdate;
+
+  const AppVersionBanner({super.key, required this.current, this.onUpdate = AppUpdateService.openStore});
+
+  @override
+  Widget build(BuildContext context) {
+    final pal = context.pal;
+    return ListenableBuilder(
+      listenable: Listenable.merge([current, AppUpdateService.latestVersion]),
+      builder: (context, _) {
+        final latest = AppUpdateService.latestVersion.value;
+        if (!AppUpdateService.isLower(current.value, latest)) return const SizedBox.shrink();
+        return Container(
+          key: const ValueKey('settings_update_banner'),
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          decoration: BoxDecoration(
+            color: pal.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: pal.acct, width: 1.2),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('새 버전이 나왔어요', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: pal.text)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '현재 버전은 ${current.value}이고\n최신 버전은 $latest입니다.',
+                      style: TextStyle(fontSize: 13, height: 1.4, color: pal.sub),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              ElevatedButton(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  if (await onUpdate()) return;
+                  messenger?.showSnackBar(const SnackBar(content: Text('스토어를 열지 못했어요. 스토어에서 같이타요를 검색해 주세요.')));
+                },
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  elevation: 0,
+                  backgroundColor: pal.acc,
+                  foregroundColor: pal.on,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('업데이트', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 

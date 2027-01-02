@@ -23,6 +23,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _syncNotificationFlagsFromUser();
     unawaited(_refreshOsNotificationStatus());
+    unawaited(AppUpdateService.refreshLatestVersion());
     if (gCurrentUser != null) {
       unawaited(AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id).then((_) {
         if (mounted) {
@@ -42,6 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_refreshOsNotificationStatus());
+      unawaited(AppUpdateService.refreshLatestVersion());
     }
   }
 
@@ -1165,6 +1167,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                       refreshIndicatorExtent: 45.0,
                       onRefresh: () async {
                         unawaited(HapticFeedback.mediumImpact());
+                        unawaited(AppUpdateService.refreshLatestVersion());
                         if (gCurrentUser != null) {
                           await AppFirebaseService.instance.refreshUserProfile(gCurrentUser!.id);
                           if (mounted) setState(() {});
@@ -1177,6 +1180,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // 새 버전이 있을 때만 보임
+                            AppVersionBanner(current: gAppVersion),
+
                             // 1. 소셜 로그인 계정 프로필 카드
                             _buildProfileCard(user),
 
@@ -1220,10 +1226,10 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
                             const SizedBox(height: 30),
                             Center(
                               // 📦 설치된 앱의 실제 버전(pubspec version)을 그대로 표시
-                              child: ValueListenableBuilder<String>(
-                                valueListenable: gAppVersion,
-                                builder: (context, version, _) => Text(
-                                  '같이타요${version.isEmpty ?'':' v$version'}',
+                              child: ListenableBuilder(
+                                listenable: Listenable.merge([gAppVersion, AppUpdateService.latestVersion]),
+                                builder: (context, _) => Text(
+                                  appVersionLabel(gAppVersion.value, AppUpdateService.latestVersion.value),
                                   key: const ValueKey('settings_app_version_label'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(fontSize: 11.5, color: context.pal.sub, height: 1.4),
@@ -1573,6 +1579,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
       children: [
+        AppVersionBanner(current: gAppVersion),
         _buildSectionTitle('앱 설정'),
         const SizedBox(height: 8),
         _buildAppSettingsCard(),

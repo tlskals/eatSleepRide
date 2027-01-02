@@ -702,16 +702,12 @@ class _WriteFreePostScreenState extends State<WriteFreePostScreen> {
 
     final badTitle = ContentFilterService.validate(title);
     if (badTitle != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: context.pal.danger, content: Text(badTitle)),
-      );
+      showTapNotice(context, badTitle, danger: true);
       return;
     }
     final badContent = ContentFilterService.validate(content);
     if (badContent != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: context.pal.danger, content: Text(badContent)),
-      );
+      showTapNotice(context, badContent, danger: true);
       return;
     }
 
@@ -1133,6 +1129,9 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
     );
   }
 
+  /// 안내창을 댓글 입력창 바로 위에 띄우기 위한 위치 기준
+  final GlobalKey _commentBarKey = GlobalKey();
+
   Future<void> _submitComment() async {
     if (_isSendingComment) return;
     if (!ensureUserLoggedIn(context, actionName: '댓글 작성')) return;
@@ -1143,9 +1142,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
 
     final bad = ContentFilterService.validate(text);
     if (bad != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(backgroundColor: context.pal.danger, content: Text(bad)),
-      );
+      showTapNotice(context, bad, aboveKey: _commentBarKey, danger: true);
       return;
     }
 
@@ -1173,9 +1170,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('댓글 등록에 실패했습니다: $e')),
-        );
+        showTapNotice(context, '댓글 등록에 실패했습니다: $e', aboveKey: _commentBarKey);
       }
     } finally {
       if (mounted) setState(() => _isSendingComment = false);
@@ -1626,6 +1621,7 @@ class _FreePostDetailScreenState extends State<FreePostDetailScreen> {
 
           // 하단 댓글/대댓글 입력 바
           SafeArea(
+            key: _commentBarKey,
             top: false,
             child: Container(
               decoration: BoxDecoration(

@@ -408,3 +408,49 @@ class ThemeModeMenuTile extends StatelessWidget {
     );
   }
 }
+
+/// 하단 안내창. 누르면 바로 닫히고, [aboveKey]를 주면 그 입력창을 가리지 않게 바로 위에 뜬다.
+void showTapNotice(BuildContext context, String message, {GlobalKey? aboveKey, bool danger = false}) {
+  final messenger = ScaffoldMessenger.of(context);
+  // 전송을 여러 번 눌러도 안내가 줄줄이 쌓이지 않게 앞의 것은 지움
+  messenger.clearSnackBars();
+  messenger.removeCurrentSnackBar();
+
+  EdgeInsets? margin;
+  final box = aboveKey?.currentContext?.findRenderObject();
+  if (box is RenderBox && box.hasSize) {
+    // 안내창 기준선은 키보드 위, 키보드가 없으면 하단 안전영역 위라서 입력창 높이에 든 안전영역만큼 뺌
+    final safeBottom = MediaQuery.viewInsetsOf(context).bottom > 0 ? 0.0 : MediaQuery.viewPaddingOf(context).bottom;
+    final bottom = box.size.height - safeBottom + 8;
+    margin = EdgeInsets.fromLTRB(12, 0, 12, bottom < 8 ? 8 : bottom);
+  }
+
+  final pal = context.pal;
+  messenger.showSnackBar(
+    SnackBar(
+      key: const ValueKey('tap_notice'),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: danger ? pal.danger : null,
+      margin: margin,
+      padding: EdgeInsets.zero,
+      content: Semantics(
+        button: true,
+        hint: '누르면 닫혀요',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: messenger.hideCurrentSnackBar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+            child: Row(
+              children: [
+                Expanded(child: Text(message)),
+                const SizedBox(width: 10),
+                Icon(Icons.close_rounded, size: 18, color: pal.bg),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}

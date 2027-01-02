@@ -206,12 +206,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           additionalDetails: details,
         );
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('신고가 접수됐어요. 24시간 안에 확인할게요.')));
+        showTapNotice(context, '신고가 접수됐어요. 24시간 안에 확인할게요.', aboveKey: _inputBarKey);
       },
     );
   }
 
   final ImagePicker _mediaPicker = ImagePicker();
+
+  /// 안내창을 입력창 바로 위에 띄우기 위한 위치 기준
+  final GlobalKey _inputBarKey = GlobalKey();
 
   /// 📎 사진/동영상 업로드 진행 상태 (null = 업로드 중 아님)
   double? _mediaUploadProgress;
@@ -292,9 +295,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   void _sendMessage() {
     if (_livePost.isRoomEnded) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('종료된 대화방에서는 메시지를 전송할 수 없습니다.')),
-      );
+      showTapNotice(context, '종료된 대화방에서는 메시지를 전송할 수 없습니다.', aboveKey: _inputBarKey);
       return;
     }
     final text = _msgController.text.trim();
@@ -305,12 +306,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     // (운영자 안내에는 업데이트 링크 등이 필요하므로 운영자 방의 운영자만 제외)
     final filterError = widget.post.isOperatorRoom && isOperatorAccount ? null : ContentFilterService.validate(text);
     if (filterError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: context.pal.danger,
-          content: Text(filterError),
-        ),
-      );
+      showTapNotice(context, filterError, aboveKey: _inputBarKey, danger: true);
       return;
     }
 
@@ -351,9 +347,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   bool _ensureCanSend() {
     if (_livePost.isRoomEnded) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('종료된 대화방에서는 메시지를 전송할 수 없습니다.')),
-      );
+      showTapNotice(context, '종료된 대화방에서는 메시지를 전송할 수 없습니다.', aboveKey: _inputBarKey);
       return false;
     }
     return ensureUserLoggedIn(context, actionName: '채팅 메시지를 전송');
@@ -412,9 +406,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('사진·동영상에 접근할 수 없어요. 설정에서 권한을 확인해주세요.')),
-        );
+        showTapNotice(context, '사진·동영상에 접근할 수 없어요. 설정에서 권한을 확인해주세요.', aboveKey: _inputBarKey);
       }
       return;
     }
@@ -443,8 +435,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
     if (url == null) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isVideo ? '동영상 전송에 실패했어요. 다시 시도해주세요.' : '사진 전송에 실패했어요. 다시 시도해주세요.')),
+      showTapNotice(
+        context,
+        isVideo ? '동영상 전송에 실패했어요. 다시 시도해주세요.' : '사진 전송에 실패했어요. 다시 시도해주세요.',
+        aboveKey: _inputBarKey,
       );
       return;
     }
@@ -483,15 +477,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           // 쓴 글을 다시 보낼 수 있게 입력창에 돌려놓음 (그 사이 새로 쓴 글이 있으면 그대로 둠)
           if (newMsg.text.isNotEmpty && _msgController.text.isEmpty) _msgController.text = newMsg.text;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: context.pal.danger,
-            content: Text(
-              isMemberByAccount(participantUids: widget.post.participantUids, participantNames: widget.post.participantNames)
-                  ? '메시지를 보내지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'
-                  : kNotMyRoomNotice,
-            ),
-          ),
+        showTapNotice(
+          context,
+          isMemberByAccount(participantUids: widget.post.participantUids, participantNames: widget.post.participantNames)
+              ? '메시지를 보내지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.'
+              : kNotMyRoomNotice,
+          aboveKey: _inputBarKey,
+          danger: true,
         );
         return;
       }
@@ -1394,6 +1386,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ),
           _livePost.isRoomEnded
               ? Container(
+                  key: _inputBarKey,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: context.pal.card2,
@@ -1409,6 +1402,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   ),
                 )
               : Container(
+                  key: _inputBarKey,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
                     color: context.pal.card,

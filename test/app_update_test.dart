@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:project_t/core/theme/app_theme.dart';
 import 'package:project_t/services/app_update_service.dart';
 
 void main() {
@@ -55,4 +56,37 @@ void main() {
       }
     });
   }
+
+  for (final dark in [false, true]) {
+    testWidgets('설정 버전 안내는 구버전에만 보이고 버튼으로 스토어를 연다 (다크 $dark)', (tester) async {
+      addTearDown(() => AppUpdateService.latestVersion.value = '');
+      final current = ValueNotifier('2.3.4');
+      var opened = 0;
+      await tester.pumpWidget(MaterialApp(
+        theme: dark ? AppTheme.dark() : AppTheme.light(),
+        home: Scaffold(body: AppVersionBanner(current: current, onUpdate: () async { opened++; return true; })),
+      ));
+      final banner = find.byKey(const ValueKey('settings_update_banner'));
+      expect(banner, findsNothing); // 최신 버전을 아직 모름
+
+      AppUpdateService.latestVersion.value = '2.3.4';
+      await tester.pump();
+      expect(banner, findsNothing);
+
+      AppUpdateService.latestVersion.value = '2.3.5';
+      await tester.pump();
+      expect(find.textContaining('현재 버전은 2.3.4이고'), findsOneWidget);
+      expect(find.textContaining('최신 버전은 2.3.5입니다'), findsOneWidget);
+      await tester.tap(find.text('업데이트'));
+      expect(opened, 1);
+    });
+  }
+
+  test('설정 맨 아래 버전 문구', () {
+    expect(appVersionLabel('', '2.3.5'), '같이타요');
+    expect(appVersionLabel('2.3.4', ''), '같이타요 v2.3.4');
+    expect(appVersionLabel('2.3.4', '2.3.4'), '같이타요 v2.3.4 · 최신 버전이에요');
+    expect(appVersionLabel('2.3.5', '2.3.4'), '같이타요 v2.3.5 · 최신 버전이에요');
+    expect(appVersionLabel('2.3.4', '2.3.5'), '현재 버전 2.3.4 · 최신 버전 2.3.5');
+  });
 }
