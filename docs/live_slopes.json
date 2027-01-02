@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T09:39:18+09:00",
+  "updatedAt": "2027-01-02T10:09:18+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -953,13 +953,13 @@
         {
           "name": "델타",
           "day": true,
-          "night": false,
+          "night": true,
           "late": false
         },
         {
           "name": "에코",
-          "day": false,
-          "night": true,
+          "day": true,
+          "night": false,
           "late": false
         },
         {
