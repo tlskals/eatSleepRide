@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T11:39:39+09:00",
+  "updatedAt": "2027-01-02T13:09:20+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
@@ -555,7 +555,8 @@
           "night": false,
           "late": false
         }
-      ]
+      ],
+      "carriedSince": "2027-01-02T11:39:39+09:00"
     },
     "jisan": {
       "status": "ok",
