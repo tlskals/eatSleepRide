@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T13:09:20+09:00",
+  "updatedAt": "2027-01-02T13:39:39+09:00",
   "resorts": {
     "gonjiam": {
       "status": "ok",
       "sourceUrl": "https://www.konjiamresort.co.kr/ski/slopeOpenClose.dev",
-      "openCount": 4,
+      "openCount": 5,
       "totalCount": 9,
       "dayOpen": true,
       "nightOpen": true,
@@ -25,7 +25,7 @@
         },
         {
           "name": "씽큐 1",
-          "day": false,
+          "day": true,
           "night": true,
           "late": false
         },
@@ -37,7 +37,7 @@
         },
         {
           "name": "홈봇 1/2",
-          "day": false,
+          "day": true,
           "night": false,
           "late": false
         },
@@ -555,8 +555,7 @@
           "night": false,
           "late": false
         }
-      ],
-      "carriedSince": "2027-01-02T11:39:39+09:00"
+      ]
     },
     "jisan": {
       "status": "ok",
@@ -1018,7 +1017,8 @@
         }
       ],
       "dayHours": "09:00~17:00",
-      "nightHours": "18:30~22:00"
+      "nightHours": "18:30~22:00",
+      "carriedSince": "2027-01-02T13:09:20+09:00"
     },
     "edenvalley": {
       "status": "ok",
